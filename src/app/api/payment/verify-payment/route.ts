@@ -7,12 +7,15 @@ import {
   checkRateLimit,
   createOrderAccessToken,
   getClientIp,
+  sanitizeOrderForClient,
   sanitizeString,
   verifyHexSignature,
   verifySameOrigin,
 } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
+
+const activePaymentVerifications = new Set<string>();
 
 export async function POST(req: NextRequest) {
   if (!verifySameOrigin(req)) {
@@ -31,6 +34,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  let lockedPaymentId = '';
   try {
     const body = await req.json();
     const razorpay_order_id = sanitizeString(body?.razorpay_order_id, 100);
@@ -53,6 +57,18 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    if (activePaymentVerifications.has(razorpay_payment_id)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Payment verification is already in progress for this transaction.',
+        },
+        { status: 409 }
+      );
+    }
+    activePaymentVerifications.add(razorpay_payment_id);
+    lockedPaymentId = razorpay_payment_id;
 
     const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
@@ -176,13 +192,35 @@ export async function POST(req: NextRequest) {
 
     // 5. Server-to-Server Razorpay Payment & Order Verification
     const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
-    let paymentDetails = await razorpay.payments.fetch(razorpay_payment_id);
+    const [rzpOrderDetails, initialPaymentDetails] = await Promise.all([
+      razorpay.orders.fetch(razorpay_order_id),
+      razorpay.payments.fetch(razorpay_payment_id),
+    ]);
+    let paymentDetails = initialPaymentDetails;
 
     const expectedRupees =
       paymentPurpose === 'balance'
         ? Number(order.remainingBalance)
         : Number(order.amountPaidToday);
     const expectedPaise = Math.round(expectedRupees * 100);
+
+    // Cryptographically bind Razorpay order metadata back to this exact VALCURA order
+    const boundValcuraOrderId = String(rzpOrderDetails?.notes?.valcuraOrderId || '');
+    const boundReceipt = String(rzpOrderDetails?.receipt || '');
+    if (
+      (boundValcuraOrderId && boundValcuraOrderId !== order.id) ||
+      (boundReceipt && boundReceipt !== order.id.slice(0, 40)) ||
+      rzpOrderDetails?.currency !== 'INR' ||
+      Number(rzpOrderDetails?.amount) !== expectedPaise
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Security validation failed: Gateway order reference does not match this order.',
+        },
+        { status: 400 }
+      );
+    }
 
     // Reject failed, refunded, or incomplete payments immediately and log reason
     if (paymentDetails.status === 'failed' || paymentDetails.status === 'refunded' || paymentDetails.status === 'created') {
@@ -318,7 +356,7 @@ export async function POST(req: NextRequest) {
       verified: true,
       orderId: order.id,
       orderToken,
-      order,
+      order: sanitizeOrderForClient(order),
       paymentId: razorpay_payment_id,
       redirectUrl: `/order-confirmation/${order.id}?token=${encodeURIComponent(orderToken)}`,
     });
@@ -327,9 +365,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: err.message || 'Server error while verifying official payment.',
+        error: 'Server error while verifying official payment.',
       },
       { status: 500 }
     );
+  } finally {
+    if (lockedPaymentId) {
+      activePaymentVerifications.delete(lockedPaymentId);
+    }
   }
 }

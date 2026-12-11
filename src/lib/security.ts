@@ -19,13 +19,23 @@ function getSigningSecret(): string {
     process.env.RAZORPAY_KEY_SECRET;
 
   if (envSecret && envSecret.trim().length >= 16) {
-    return envSecret.trim();
+    return crypto
+      .createHmac('sha256', 'valcura-signing-key-domain-v2')
+      .update(envSecret.trim(), 'utf8')
+      .digest('hex');
   }
 
   if (!globalForSecurity.__valcuraEphemeralSecret) {
     globalForSecurity.__valcuraEphemeralSecret = crypto.randomBytes(32).toString('hex');
   }
   return globalForSecurity.__valcuraEphemeralSecret;
+}
+
+export function sanitizeOrderForClient<T extends Record<string, any>>(order: T): T {
+  if (!order || typeof order !== 'object') return order;
+  const copy = { ...order };
+  delete (copy as Record<string, any>).razorpaySignature;
+  return copy;
 }
 
 const MAX_TRACKED_KEYS = 10000;

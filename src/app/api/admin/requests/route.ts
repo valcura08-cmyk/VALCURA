@@ -60,18 +60,23 @@ export async function POST(req: NextRequest) {
 
     const currentReq = db.settings.contactInquiries[index];
 
-    // Determine new status
-    let newStatus = status || currentReq.status || 'New';
+    const ALLOWED_REQUEST_STATUSES = new Set(['New', 'In Progress', 'Resolved']);
+    let newStatus = sanitizeString(status, 40) || currentReq.status || 'New';
     if (resolved === true) {
       newStatus = 'Resolved';
     } else if (resolved === false) {
       newStatus = 'In Progress';
+    } else if (!ALLOWED_REQUEST_STATUSES.has(newStatus)) {
+      return NextResponse.json({ error: 'Invalid inquiry status value.' }, { status: 400 });
     }
 
     const updated = {
       ...currentReq,
       status: newStatus,
-      adminNote: adminNote !== undefined ? adminNote : (currentReq.adminNote || ''),
+      adminNote:
+        adminNote !== undefined
+          ? sanitizeString(adminNote, 1000)
+          : currentReq.adminNote || '',
       updatedAt: new Date().toISOString(),
       resolvedAt: newStatus === 'Resolved' ? (currentReq.resolvedAt || new Date().toISOString()) : null,
     };

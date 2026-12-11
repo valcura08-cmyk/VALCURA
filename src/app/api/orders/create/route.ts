@@ -35,7 +35,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ success: false, error: 'Invalid JSON request payload.' }, { status: 400 });
+    }
     const { customer, items } = body;
 
     const fullName = sanitizeString(customer?.fullName, 100);
@@ -79,14 +84,27 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Aggregate quantities per productId so split arrays cannot bypass quantity/inventory caps
+    const mergedQuantities = new Map<string, number>();
+    for (const item of items) {
+      const productId = sanitizeString(item?.productId, 64);
+      const qty = Number(item?.quantity);
+      if (!productId || !Number.isInteger(qty) || qty < 1 || qty > 10) {
+        return NextResponse.json(
+          { success: false, error: 'Quantity per product must be between 1 and 10.' },
+          { status: 400 }
+        );
+      }
+      mergedQuantities.set(productId, (mergedQuantities.get(productId) || 0) + qty);
+    }
+
     const db = getDb();
     const orderItems: OrderItem[] = [];
     let overallPaidToday = 0;
     let overallTotalValue = 0;
     let totalQty = 0;
 
-    for (const item of items) {
-      const productId = sanitizeString(item?.productId, 64);
+    for (const [productId, requestedQty] of Array.from(mergedQuantities.entries())) {
       const product = db.products.find((p) => p.id === productId);
 
       if (!product || (!product.isPreorder && !product.isAvailable)) {
@@ -99,10 +117,9 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const requestedQty = Number(item?.quantity);
-      if (!Number.isInteger(requestedQty) || requestedQty < 1 || requestedQty > 10) {
+      if (requestedQty > 20 || totalQty + requestedQty > 20) {
         return NextResponse.json(
-          { success: false, error: 'Quantity per product must be between 1 and 10.' },
+          { success: false, error: 'Maximum 20 bottles per checkout order.' },
           { status: 400 }
         );
       }

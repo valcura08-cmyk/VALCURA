@@ -4,6 +4,19 @@ import { getDb, saveDb, Order } from '@/lib/db';
 import { syncOrderToCloud, getOrderFromCloud } from '@/lib/cloudDb';
 import { verifyAdminSessionToken, sanitizeString, verifySameOrigin } from '@/lib/security';
 
+const ALLOWED_ORDER_STATUSES = new Set([
+  'Payment Pending',
+  'Deposit Paid — Awaiting Availability',
+  'Ready for Balance Payment',
+  'Fully Paid',
+  'Ready for Fulfilment',
+  'Shipped',
+  'Completed',
+  'Delivered',
+  'Cancelled',
+  'Refunded',
+]);
+
 export async function POST(req: NextRequest) {
   if (!verifySameOrigin(req)) {
     return NextResponse.json({ error: 'Forbidden: Invalid request origin' }, { status: 403 });
@@ -21,15 +34,16 @@ export async function POST(req: NextRequest) {
     const { orderId, newStatus, note, isDelivered, trackingNumber, trackingPartner } = body;
 
     const cleanOrderId = sanitizeString(orderId, 64);
+    const cleanNote = sanitizeString(note || '', 300);
     if (!cleanOrderId) {
       return NextResponse.json({ error: 'Order ID is required' }, { status: 400 });
     }
 
     const db = getDb();
-    let order: any = db.orders.find((o) => o.id === orderId);
+    let order: any = db.orders.find((o) => o.id === cleanOrderId);
 
     if (!order) {
-      const cloudOrder = await getOrderFromCloud(orderId);
+      const cloudOrder = await getOrderFromCloud(cleanOrderId);
       if (cloudOrder) {
         order = cloudOrder;
         db.orders.unshift(cloudOrder);
@@ -50,7 +64,7 @@ export async function POST(req: NextRequest) {
         order.history.push({
           status: 'Delivered',
           timestamp: new Date().toISOString(),
-          note: note || `Admin ticked order as DELIVERED to client ${order.customer?.fullName || ''}.`,
+          note: cleanNote || `Admin ticked order as DELIVERED to client ${order.customer?.fullName || ''}.`,
         });
       } else {
         order.orderStatus = 'Ready for Fulfilment';
@@ -59,40 +73,44 @@ export async function POST(req: NextRequest) {
         order.history.push({
           status: 'Ready for Fulfilment',
           timestamp: new Date().toISOString(),
-          note: note || 'Admin unticked delivered status. Order reset to Ready for Fulfilment.',
+          note: cleanNote || 'Admin unticked delivered status. Order reset to Ready for Fulfilment.',
         });
       }
     } else if (newStatus) {
-      order.orderStatus = newStatus;
+      const cleanStatus = sanitizeString(newStatus, 80);
+      if (!ALLOWED_ORDER_STATUSES.has(cleanStatus)) {
+        return NextResponse.json({ error: 'Invalid order status value.' }, { status: 400 });
+      }
+      order.orderStatus = cleanStatus;
 
-      if (newStatus === 'Delivered') {
+      if (cleanStatus === 'Delivered') {
         order.isDelivered = true;
         order.deliveredAt = new Date().toISOString();
-      } else if (newStatus === 'Fully Paid') {
+      } else if (cleanStatus === 'Fully Paid') {
         order.paymentStatus = 'Fully Paid';
         order.remainingBalance = 0;
-      } else if (newStatus === 'Cancelled') {
+      } else if (cleanStatus === 'Cancelled') {
         order.orderStatus = 'Cancelled';
         order.paymentStatus = 'Cancelled';
-      } else if (newStatus === 'Refunded') {
+      } else if (cleanStatus === 'Refunded') {
         order.orderStatus = 'Cancelled';
         order.paymentStatus = 'Refunded';
       }
 
       if (!order.history) order.history = [];
       order.history.push({
-        status: newStatus,
+        status: cleanStatus,
         timestamp: new Date().toISOString(),
-        note: note || `Admin updated order status to "${newStatus}".`,
+        note: cleanNote || `Admin updated order status to "${cleanStatus}".`,
       });
     }
 
-    // Handle courier tracking info
+    // Handle courier tracking info safely
     if (trackingNumber !== undefined) {
-      order.trackingNumber = trackingNumber.trim();
+      order.trackingNumber = sanitizeString(trackingNumber, 100);
     }
     if (trackingPartner !== undefined) {
-      order.trackingPartner = trackingPartner.trim();
+      order.trackingPartner = sanitizeString(trackingPartner, 100);
     }
 
     const finalIndex = db.orders.findIndex((o) => o.id === order.id);

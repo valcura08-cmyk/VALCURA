@@ -3,6 +3,8 @@ import { cookies } from 'next/headers';
 import { getDb, saveDb } from '@/lib/db';
 import { verifyAdminSessionToken, sanitizeString, verifySameOrigin } from '@/lib/security';
 
+const ALLOWED_PRODUCT_STATUSES = new Set(['Pre-order', 'Available', 'Coming Soon'] as const);
+
 export async function POST(req: NextRequest) {
   if (!verifySameOrigin(req)) {
     return NextResponse.json({ error: 'Forbidden: Invalid request origin' }, { status: 403 });
@@ -25,7 +27,7 @@ export async function POST(req: NextRequest) {
     }
 
     const db = getDb();
-    const productIndex = db.products.findIndex((p) => p.id === productId);
+    const productIndex = db.products.findIndex((p) => p.id === cleanProductId);
 
     if (productIndex === -1) {
       return NextResponse.json({ error: 'Product not found' }, { status: 404 });
@@ -35,17 +37,39 @@ export async function POST(req: NextRequest) {
     const oldStatus = product.status;
 
     if (status) {
+      if (!ALLOWED_PRODUCT_STATUSES.has(status)) {
+        return NextResponse.json({ error: 'Invalid product status value.' }, { status: 400 });
+      }
       product.status = status;
       product.isAvailable = status === 'Available';
       product.isPreorder = status === 'Pre-order';
       product.isComingSoon = status === 'Coming Soon';
     }
 
-    if (typeof inventory === 'number') product.inventory = inventory;
-    if (shortDescription !== undefined) product.shortDescription = shortDescription;
-    if (Array.isArray(notes)) product.notes = notes;
-    if (typeof fullPrice === 'number') product.fullPrice = fullPrice;
-    if (typeof standardPrice === 'number') product.standardPrice = standardPrice;
+    if (typeof inventory === 'number') {
+      if (!Number.isFinite(inventory) || inventory < 0 || inventory > 100000) {
+        return NextResponse.json({ error: 'Inventory must be between 0 and 100,000.' }, { status: 400 });
+      }
+      product.inventory = Math.floor(inventory);
+    }
+    if (shortDescription !== undefined) {
+      product.shortDescription = sanitizeString(shortDescription, 1000);
+    }
+    if (Array.isArray(notes)) {
+      product.notes = notes.slice(0, 20).map((n: unknown) => sanitizeString(n, 80)).filter(Boolean);
+    }
+    if (typeof fullPrice === 'number') {
+      if (!Number.isFinite(fullPrice) || fullPrice < 1 || fullPrice > 100000) {
+        return NextResponse.json({ error: 'Selling price must be between ₹1 and ₹100,000.' }, { status: 400 });
+      }
+      product.fullPrice = Math.round(fullPrice);
+    }
+    if (typeof standardPrice === 'number') {
+      if (!Number.isFinite(standardPrice) || standardPrice < 1 || standardPrice > 100000) {
+        return NextResponse.json({ error: 'Standard MRP must be between ₹1 and ₹100,000.' }, { status: 400 });
+      }
+      product.standardPrice = Math.round(standardPrice);
+    }
 
     db.products[productIndex] = product;
 

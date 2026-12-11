@@ -61,6 +61,7 @@ export default function AccountPage() {
   // Email login state for non-logged-in view
   const [emailInput, setEmailInput] = useState('');
   const [nameInput, setNameInput] = useState('');
+  const [phoneInput, setPhoneInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loginLoading, setLoginLoading] = useState(false);
@@ -111,7 +112,7 @@ export default function AccountPage() {
     }
     setLoginLoading(true);
     try {
-      await loginWithEmail(emailInput, nameInput || emailInput.split('@')[0], '', passwordInput);
+      await loginWithEmail(emailInput, nameInput || emailInput.split('@')[0], phoneInput, passwordInput);
     } catch (err: any) {
       setLoginError(err.message || 'Invalid email or password.');
     } finally {
@@ -198,6 +199,18 @@ export default function AccountPage() {
                     placeholder="your.email@domain.com"
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
+                    className="w-full bg-[#FAF8F5] border border-[#D5CDC2] px-3.5 py-2.5 text-xs text-[#110D09] focus:outline-none focus:border-[#110D09]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-mono uppercase tracking-wider text-[#110D09]/75 mb-1">
+                    10-Digit Mobile (If Verifying Existing Orders)
+                  </label>
+                  <input
+                    type="tel"
+                    placeholder="9876543210"
+                    value={phoneInput}
+                    onChange={(e) => setPhoneInput(e.target.value)}
                     className="w-full bg-[#FAF8F5] border border-[#D5CDC2] px-3.5 py-2.5 text-xs text-[#110D09] focus:outline-none focus:border-[#110D09]"
                   />
                 </div>

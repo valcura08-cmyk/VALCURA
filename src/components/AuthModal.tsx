@@ -160,41 +160,41 @@ export default function AuthModal() {
           {/* Standard Email Form */}
           <form onSubmit={handleEmailSubmit} className="space-y-3">
             {mode === 'signup' && (
-              <>
-                <div>
-                  <label className="block text-[10px] font-mono uppercase tracking-wider text-[#110D09]/75 mb-1">
-                    Full Name *
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      required
-                      placeholder="Your full name"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      className="w-full bg-white border border-[#D5CDC2] px-3 py-2 text-xs text-[#110D09] placeholder:text-[#110D09]/30 focus:outline-none focus:border-[#110D09] rounded-sm"
-                    />
-                    <User className="w-3.5 h-3.5 text-[#8C6D42] absolute right-3 top-2.5" />
-                  </div>
+              <div>
+                <label className="block text-[10px] font-mono uppercase tracking-wider text-[#110D09]/75 mb-1">
+                  Full Name *
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Your full name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="w-full bg-white border border-[#D5CDC2] px-3 py-2 text-xs text-[#110D09] placeholder:text-[#110D09]/30 focus:outline-none focus:border-[#110D09] rounded-sm"
+                  />
+                  <User className="w-3.5 h-3.5 text-[#8C6D42] absolute right-3 top-2.5" />
                 </div>
-
-                <div>
-                  <label className="block text-[10px] font-mono uppercase tracking-wider text-[#110D09]/75 mb-1">
-                    Mobile Number (For Delivery Updates)
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="tel"
-                      placeholder="9876543210"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      className="w-full bg-white border border-[#D5CDC2] px-3 py-2 text-xs text-[#110D09] placeholder:text-[#110D09]/30 focus:outline-none focus:border-[#110D09] rounded-sm"
-                    />
-                    <Phone className="w-3.5 h-3.5 text-[#8C6D42] absolute right-3 top-2.5" />
-                  </div>
-                </div>
-              </>
+              </div>
             )}
+
+            <div>
+              <label className="block text-[10px] font-mono uppercase tracking-wider text-[#110D09]/75 mb-1">
+                {mode === 'signup'
+                  ? 'Mobile Number (For Delivery Updates)'
+                  : '10-Digit Mobile (If Verifying Existing Orders)'}
+              </label>
+              <div className="relative">
+                <input
+                  type="tel"
+                  placeholder="9876543210"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full bg-white border border-[#D5CDC2] px-3 py-2 text-xs text-[#110D09] placeholder:text-[#110D09]/30 focus:outline-none focus:border-[#110D09] rounded-sm"
+                />
+                <Phone className="w-3.5 h-3.5 text-[#8C6D42] absolute right-3 top-2.5" />
+              </div>
+            </div>
 
             <div>
               <label className="block text-[10px] font-mono uppercase tracking-wider text-[#110D09]/75 mb-1">

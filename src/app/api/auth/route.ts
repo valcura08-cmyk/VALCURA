@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb, saveDb } from '@/lib/db';
-import { upsertCustomerProfile } from '@/lib/cloudDb';
+import { getUserOrdersFromCloud, upsertCustomerProfile } from '@/lib/cloudDb';
 import {
   checkRateLimit,
   createCustomerSessionToken,
@@ -8,6 +8,7 @@ import {
   getClientIp,
   hashPassword,
   isValidEmail,
+  normalizeIndianPhone,
   sanitizeString,
   verifyPassword,
   verifySameOrigin,
@@ -42,9 +43,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
     }
 
-    if (!password || password.length < 6) {
+    if (!password || password.length < 6 || password.length > 128) {
       return NextResponse.json(
-        { error: 'Please enter a password of at least 6 characters.' },
+        { error: 'Please enter a password between 6 and 128 characters.' },
         { status: 400 }
       );
     }
@@ -84,6 +85,27 @@ export async function POST(req: NextRequest) {
       if (phone) userRecord.phone = phone;
       db.settings.registeredUsers[existingIndex] = userRecord;
     } else {
+      // Cold serverless lambda protection: if this email already has orders on Supabase,
+      // require matching 10-digit checkout phone before issuing a customer session cookie.
+      const existingCloudOrders = await getUserOrdersFromCloud(email);
+      if (existingCloudOrders.length > 0) {
+        const normalizedProvided = normalizeIndianPhone(phone);
+        const matchesOrderPhone =
+          normalizedProvided.length === 10 &&
+          existingCloudOrders.some(
+            (ord) => normalizeIndianPhone(ord.customer?.phone || '') === normalizedProvided
+          );
+        if (!matchesOrderPhone) {
+          return NextResponse.json(
+            {
+              error:
+                'Security verification required: This email already has orders on file. Please include your checkout 10-digit mobile number to verify ownership, or use Guest Order Lookup.',
+            },
+            { status: 401 }
+          );
+        }
+      }
+
       userRecord = {
         id: generateSecureId('usr'),
         email,

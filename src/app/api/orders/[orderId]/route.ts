@@ -6,6 +6,7 @@ import {
   checkRateLimit,
   getClientIp,
   normalizeIndianPhone,
+  sanitizeOrderForClient,
   sanitizeString,
   verifyAdminSessionToken,
   verifyCustomerSessionToken,
@@ -75,7 +76,7 @@ export async function GET(
       );
     }
 
-    return NextResponse.json(order);
+    return NextResponse.json(sanitizeOrderForClient(order));
   } catch (err: any) {
     console.error('Fetch order error:', err);
     return NextResponse.json({ error: 'Server error' }, { status: 500 });

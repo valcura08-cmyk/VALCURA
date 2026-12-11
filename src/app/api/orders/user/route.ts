@@ -4,6 +4,7 @@ import { getDb, Order } from '@/lib/db';
 import { getUserOrdersFromCloud } from '@/lib/cloudDb';
 import {
   isValidEmail,
+  sanitizeOrderForClient,
   sanitizeString,
   verifyAdminSessionToken,
   verifyCustomerSessionToken,
@@ -58,7 +59,7 @@ export async function GET(req: NextRequest) {
       }
     });
 
-    const userOrders = Array.from(orderMap.values());
+    const userOrders = Array.from(orderMap.values()).map((o) => sanitizeOrderForClient(o));
     userOrders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     return NextResponse.json({
@@ -66,8 +67,9 @@ export async function GET(req: NextRequest) {
       orders: userOrders,
     });
   } catch (err: any) {
+    console.error('Failed to retrieve user orders:', err);
     return NextResponse.json(
-      { error: err.message || 'Failed to retrieve orders' },
+      { error: 'Failed to retrieve orders' },
       { status: 500 }
     );
   }
