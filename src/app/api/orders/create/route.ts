@@ -129,6 +129,16 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      if (product.isAvailable && !product.isPreorder && product.inventory > 0 && requestedQty > product.inventory) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Only ${product.inventory} bottle(s) of ${product.name} remaining in this batch.`,
+          },
+          { status: 400 }
+        );
+      }
+
       totalQty += requestedQty;
 
       // Compute price strictly on server from product catalog

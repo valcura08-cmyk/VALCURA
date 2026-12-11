@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 /**
  * Official Razorpay Webhook Handler
  * Verifies x-razorpay-signature over the raw request body using RAZORPAY_WEBHOOK_SECRET.
+ * Handles: payment.captured, order.paid, payment.failed, refund.processed, payment.dispute.created
  */
 export async function POST(req: NextRequest) {
   try {
@@ -39,55 +40,128 @@ export async function POST(req: NextRequest) {
     const event = JSON.parse(rawBody);
     const eventType: string = event?.event || '';
 
+    const paymentEntity = event?.payload?.payment?.entity;
+    const orderEntity = event?.payload?.order?.entity;
+    const refundEntity = event?.payload?.refund?.entity;
+    const disputeEntity = event?.payload?.dispute?.entity;
+
+    const valcuraOrderId =
+      paymentEntity?.notes?.valcuraOrderId ||
+      orderEntity?.notes?.valcuraOrderId ||
+      refundEntity?.notes?.valcuraOrderId ||
+      orderEntity?.receipt;
+
+    const db = getDb();
+    let order: Order | undefined = valcuraOrderId
+      ? db.orders.find((o) => o.id === valcuraOrderId)
+      : undefined;
+
+    // Fallback lookup by razorpayOrderId or paymentTransactionId
+    if (!order) {
+      const rzpOrderId = paymentEntity?.order_id || orderEntity?.id;
+      const rzpPayId = paymentEntity?.id || refundEntity?.payment_id || disputeEntity?.payment_id;
+      order = db.orders.find(
+        (o) =>
+          (rzpOrderId && o.razorpayOrderId === rzpOrderId) ||
+          (rzpPayId && o.paymentTransactionId === rzpPayId)
+      );
+    }
+
+    if (!order && valcuraOrderId) {
+      order = (await getOrderFromCloud(valcuraOrderId)) || undefined;
+    }
+
+    if (!order) {
+      return NextResponse.json({ received: true });
+    }
+
+    if (!Array.isArray(order.history)) order.history = [];
+
+    // 1. Successful capture / paid order
     if (eventType === 'payment.captured' || eventType === 'order.paid') {
-      const paymentEntity = event?.payload?.payment?.entity;
-      const orderEntity = event?.payload?.order?.entity;
-
-      const valcuraOrderId =
-        paymentEntity?.notes?.valcuraOrderId ||
-        orderEntity?.notes?.valcuraOrderId ||
-        orderEntity?.receipt;
-
       const rzpPaymentId = paymentEntity?.id;
       const rzpOrderId = paymentEntity?.order_id || orderEntity?.id;
       const amountPaise = Number(paymentEntity?.amount || orderEntity?.amount_paid || 0);
+      const isCaptured =
+        eventType === 'order.paid'
+          ? orderEntity?.status === 'paid'
+          : paymentEntity?.status === 'captured' && paymentEntity?.captured === true;
 
-      if (valcuraOrderId && rzpPaymentId) {
-        const db = getDb();
-        let order: Order | undefined = db.orders.find((o) => o.id === valcuraOrderId);
-        if (!order) {
-          order = (await getOrderFromCloud(valcuraOrderId)) || undefined;
-        }
+      if (
+        rzpPaymentId &&
+        isCaptured &&
+        order.paymentStatus !== 'Fully Paid' &&
+        order.orderStatus !== 'Cancelled'
+      ) {
+        const expectedPaise = Math.round(
+          Number(order.amountPaidToday || order.totalOrderValue) * 100
+        );
+        const currencyOk = (paymentEntity?.currency || orderEntity?.currency) === 'INR';
 
-        if (order && order.paymentStatus !== 'Fully Paid') {
-          const expectedPaise = Math.round(Number(order.amountPaidToday || order.totalOrderValue) * 100);
-          if (amountPaise >= expectedPaise && paymentEntity?.currency === 'INR') {
-            order.paymentStatus = 'Fully Paid';
-            order.orderStatus = 'Ready for Fulfilment';
-            order.remainingBalance = 0;
-            order.paymentTransactionId = rzpPaymentId;
-            if (rzpOrderId) order.razorpayOrderId = rzpOrderId;
-            order.paymentMethod = `Razorpay Webhook (${(paymentEntity?.method || 'VERIFIED').toUpperCase()})`;
+        if (currencyOk && amountPaise >= expectedPaise) {
+          order.paymentStatus = 'Fully Paid';
+          order.orderStatus = 'Ready for Fulfilment';
+          order.remainingBalance = 0;
+          order.paymentTransactionId = rzpPaymentId;
+          if (rzpOrderId) order.razorpayOrderId = rzpOrderId;
+          order.paymentMethod = `Razorpay Webhook (${(paymentEntity?.method || 'VERIFIED').toUpperCase()})`;
 
-            if (!Array.isArray(order.history)) order.history = [];
-            order.history.push({
-              status: 'Fully Paid',
-              timestamp: new Date().toISOString(),
-              note: `Webhook confirmed payment ${rzpPaymentId} (₹${(amountPaise / 100).toFixed(0)}).`,
-            });
-
-            const idx = db.orders.findIndex((o) => o.id === order!.id);
-            if (idx >= 0) {
-              db.orders[idx] = order;
-            } else {
-              db.orders.unshift(order);
-            }
-            saveDb(db);
-            await syncOrderToCloud(order);
-          }
+          order.history.push({
+            status: 'Fully Paid',
+            timestamp: new Date().toISOString(),
+            note: `Webhook confirmed captured payment ${rzpPaymentId} (₹${(amountPaise / 100).toFixed(0)}).`,
+          });
         }
       }
     }
+
+    // 2. Payment failed (low balance, bank decline, OTP cancel, timeout)
+    else if (eventType === 'payment.failed') {
+      if (order.paymentStatus !== 'Fully Paid') {
+        const reason =
+          paymentEntity?.error_description ||
+          paymentEntity?.error_reason ||
+          paymentEntity?.error_code ||
+          'Declined by bank / insufficient funds';
+
+        order.paymentStatus = 'Payment Pending';
+        order.orderStatus = 'Payment Pending';
+        order.history.push({
+          status: 'Payment Failed',
+          timestamp: new Date().toISOString(),
+          note: `Razorpay payment ${paymentEntity?.id || ''} failed (${reason}). Order NOT booked.`,
+        });
+      }
+    }
+
+    // 3. Refund processed
+    else if (eventType === 'refund.processed') {
+      order.paymentStatus = 'Refunded';
+      order.orderStatus = 'Cancelled';
+      order.history.push({
+        status: 'Refunded',
+        timestamp: new Date().toISOString(),
+        note: `Razorpay refund ${refundEntity?.id || ''} processed (₹${((Number(refundEntity?.amount) || 0) / 100).toFixed(0)}).`,
+      });
+    }
+
+    // 4. Chargeback / Dispute alert
+    else if (eventType === 'payment.dispute.created') {
+      order.history.push({
+        status: 'Dispute Alert',
+        timestamp: new Date().toISOString(),
+        note: `Razorpay dispute ${disputeEntity?.id || ''} opened (${disputeEntity?.reason_code || 'review required'}).`,
+      });
+    }
+
+    const idx = db.orders.findIndex((o) => o.id === order!.id);
+    if (idx >= 0) {
+      db.orders[idx] = order;
+    } else {
+      db.orders.unshift(order);
+    }
+    saveDb(db);
+    await syncOrderToCloud(order);
 
     return NextResponse.json({ received: true });
   } catch (err: any) {

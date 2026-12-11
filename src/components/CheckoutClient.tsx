@@ -101,6 +101,11 @@ export default function CheckoutClient({ products }: Props) {
     'idle' | 'creating_order' | 'opening_gateway' | 'verifying_payment' | 'success'
   >('idle');
   const [errorMsg, setErrorMsg] = useState('');
+  const [pendingOrder, setPendingOrder] = useState<{
+    orderId: string;
+    orderToken: string;
+    fingerprint: string;
+  } | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -202,34 +207,44 @@ export default function CheckoutClient({ products }: Props) {
             },
           ];
 
+    const customerPayload = {
+      fullName: fullName.trim(),
+      email: email.trim().toLowerCase(),
+      phone: cleanPhone,
+      addressLine1: addressLine1.trim(),
+      addressLine2: addressLine2.trim(),
+      landmark: landmark.trim(),
+      city: city.trim(),
+      state: selectedState.trim(),
+      pincode: pincode.trim(),
+    };
+    const fingerprint = JSON.stringify({ customerPayload, orderItems });
+
     try {
-      // Step 1: Create protected order on server
-      setProcessingStage('creating_order');
-      const orderRes = await fetch('/api/orders/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          customer: {
-            fullName: fullName.trim(),
-            email: email.trim().toLowerCase(),
-            phone: cleanPhone,
-            addressLine1: addressLine1.trim(),
-            addressLine2: addressLine2.trim(),
-            landmark: landmark.trim(),
-            city: city.trim(),
-            state: selectedState.trim(),
-            pincode: pincode.trim(),
-          },
-          items: orderItems,
-        }),
-      });
+      // Step 1: Reuse existing unpaid order if details didn't change (prevents duplicate orders on retry)
+      let orderId = pendingOrder?.fingerprint === fingerprint ? pendingOrder.orderId : '';
+      let orderToken = pendingOrder?.fingerprint === fingerprint ? pendingOrder.orderToken : '';
 
-      const orderData = await orderRes.json();
-      if (!orderRes.ok || !orderData.success) {
-        throw new Error(orderData.error || 'Could not initialize your order.');
+      if (!orderId || !orderToken) {
+        setProcessingStage('creating_order');
+        const orderRes = await fetch('/api/orders/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            customer: customerPayload,
+            items: orderItems,
+          }),
+        });
+
+        const orderData = await orderRes.json();
+        if (!orderRes.ok || !orderData.success) {
+          throw new Error(orderData.error || 'Could not initialize your order.');
+        }
+
+        orderId = orderData.orderId;
+        orderToken = orderData.orderToken;
+        setPendingOrder({ orderId, orderToken, fingerprint });
       }
-
-      const { orderId, orderToken } = orderData;
 
       // Step 2: Create Razorpay Order on server (amount computed strictly server-side)
       setProcessingStage('opening_gateway');
@@ -245,6 +260,10 @@ export default function CheckoutClient({ products }: Props) {
 
       const rzpData = await rzpRes.json();
       if (!rzpRes.ok || !rzpData.success) {
+        // Clear cached order if server says order is no longer payable
+        if (rzpRes.status === 400 || rzpRes.status === 404) {
+          setPendingOrder(null);
+        }
         throw new Error(rzpData.error || 'Could not initialize Razorpay gateway.');
       }
 
@@ -333,8 +352,10 @@ export default function CheckoutClient({ products }: Props) {
         const reason =
           failResp?.error?.description ||
           failResp?.error?.reason ||
-          'Payment declined by bank.';
-        setErrorMsg(`Payment unsuccessful: ${reason}`);
+          'Payment declined by bank or insufficient balance';
+        setErrorMsg(
+          `Payment failed (${reason}). No amount was captured and your order is NOT booked — you may retry with another UPI ID, card, or bank.`
+        );
       });
 
       rzpInstance.open();

@@ -85,6 +85,48 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pr
     );
   }
 
+  // Strictly block unpaid, failed, cancelled, or refunded orders from showing as "Booked / Paid"
+  if (order.paymentStatus !== 'Fully Paid') {
+    const isRefunded = order.paymentStatus === 'Refunded';
+    const isCancelled = order.paymentStatus === 'Cancelled' || order.orderStatus === 'Cancelled';
+    return (
+      <div className="bg-[#FAF7F2] text-[#110D09] min-h-screen py-20 px-4 flex items-center justify-center">
+        <div className="max-w-md w-full bg-white border border-amber-300 rounded-2xl p-8 text-center space-y-4 shadow-md">
+          <div className="w-14 h-14 rounded-full bg-amber-50 border border-amber-300 mx-auto flex items-center justify-center">
+            <Clock className="w-6 h-6 text-amber-800" />
+          </div>
+          <span className="text-[10px] tracking-luxury uppercase text-amber-900 font-mono font-bold block">
+            Order #{order.id} • {order.paymentStatus}
+          </span>
+          <h1 className="text-2xl font-serif font-bold uppercase text-[#110D09]">
+            {isRefunded
+              ? 'Order Refunded'
+              : isCancelled
+              ? 'Order Cancelled'
+              : 'Payment Not Completed'}
+          </h1>
+          <p className="text-xs text-[#554D45] leading-relaxed">
+            {isRefunded
+              ? 'This order has been refunded and is no longer scheduled for dispatch.'
+              : isCancelled
+              ? 'This order was cancelled and will not be processed.'
+              : 'Your payment was not captured by the bank (for example, due to bank decline, timeout, or insufficient balance). Your bottle is not booked until payment succeeds.'}
+          </p>
+          <div className="pt-2 flex flex-col gap-2.5">
+            {!isRefunded && !isCancelled && (
+              <Link href="/checkout" className="btn-luxury-primary text-xs">
+                Retry Payment Securely
+              </Link>
+            )}
+            <Link href="/account" className="btn-luxury-outline text-xs">
+              View Account &amp; Orders
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-[#FAF8F5] text-[#110D09] min-h-screen pb-24">
       {/* Top Hero Banner */}

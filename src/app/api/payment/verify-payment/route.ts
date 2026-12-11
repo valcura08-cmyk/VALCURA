@@ -102,6 +102,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (order.orderStatus === 'Cancelled' || order.paymentStatus === 'Refunded') {
+      return NextResponse.json(
+        { success: false, error: 'This order is cancelled or refunded and cannot be verified.' },
+        { status: 400 }
+      );
+    }
+
     // 3. Ensure razorpay_order_id matches the one generated for this VALCURA order
     if (order.razorpayOrderId && order.razorpayOrderId !== razorpay_order_id) {
       return NextResponse.json(
@@ -130,7 +137,6 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Check that this razorpay_payment_id hasn't been used on a different order
     const duplicateLocal = db.orders.find(
       (o) =>
         o.id !== order!.id &&
@@ -168,9 +174,9 @@ export async function POST(req: NextRequest) {
       // Continue if cloud lookup unavailable
     }
 
-    // 5. Server-to-Server Razorpay Payment API Verification (Amount, Currency & Status)
+    // 5. Server-to-Server Razorpay Payment & Order Verification
     const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
-    const paymentDetails = await razorpay.payments.fetch(razorpay_payment_id);
+    let paymentDetails = await razorpay.payments.fetch(razorpay_payment_id);
 
     const expectedRupees =
       paymentPurpose === 'balance'
@@ -178,18 +184,77 @@ export async function POST(req: NextRequest) {
         : Number(order.amountPaidToday);
     const expectedPaise = Math.round(expectedRupees * 100);
 
+    // Reject failed, refunded, or incomplete payments immediately and log reason
+    if (paymentDetails.status === 'failed' || paymentDetails.status === 'refunded' || paymentDetails.status === 'created') {
+      const failureReason =
+        paymentDetails.error_description ||
+        paymentDetails.error_reason ||
+        `Payment status is ${paymentDetails.status}`;
+
+      if (!Array.isArray(order.history)) order.history = [];
+      order.history.push({
+        status: 'Payment Failed',
+        timestamp: new Date().toISOString(),
+        note: `Attempted Razorpay payment ${razorpay_payment_id} was not successful (${failureReason}). Order remains unpaid.`,
+      });
+      const failIdx = db.orders.findIndex((o) => o.id === order!.id);
+      if (failIdx >= 0) db.orders[failIdx] = order;
+      saveDb(db);
+      await syncOrderToCloud(order);
+
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Payment was not completed (${failureReason}). No order has been booked.`,
+        },
+        { status: 402 }
+      );
+    }
+
+    // Validate exact order ID, currency, and exact paise amount
     if (
       paymentDetails.order_id !== razorpay_order_id ||
       paymentDetails.currency !== 'INR' ||
-      Number(paymentDetails.amount) !== expectedPaise ||
-      (paymentDetails.status !== 'captured' && paymentDetails.status !== 'authorized')
+      Number(paymentDetails.amount) !== expectedPaise
     ) {
       return NextResponse.json(
         {
           success: false,
-          error: 'Payment amount or bank status could not be verified with Razorpay.',
+          error: 'Payment amount or currency mismatch detected by Razorpay verification.',
         },
         { status: 400 }
+      );
+    }
+
+    // If payment is only authorized (not yet captured), capture it immediately on server
+    if (paymentDetails.status === 'authorized') {
+      try {
+        paymentDetails = await razorpay.payments.capture(
+          razorpay_payment_id,
+          expectedPaise,
+          'INR'
+        );
+      } catch (capErr: any) {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              capErr?.error?.description ||
+              'Bank authorization could not be captured. Please retry payment.',
+          },
+          { status: 402 }
+        );
+      }
+    }
+
+    // Require final status === 'captured' so uncaptured payments NEVER mark an order paid
+    if (paymentDetails.status !== 'captured' || !paymentDetails.captured) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Payment funds were not captured by the bank. Order remains unpaid.',
+        },
+        { status: 402 }
       );
     }
 
@@ -217,8 +282,26 @@ export async function POST(req: NextRequest) {
     order.history.push({
       status: 'Fully Paid',
       timestamp: new Date().toISOString(),
-      note: `Official payment captured via ${methodLabel}. Payment ID: ${razorpay_payment_id}, Order ID: ${razorpay_order_id}.`,
+      note: `Captured ₹${expectedRupees} via ${methodLabel}. Payment ID: ${razorpay_payment_id}, Order ID: ${razorpay_order_id}.`,
     });
+
+    // Decrement tracked inventory for live available (non-preorder) items
+    if (paymentPurpose !== 'balance') {
+      for (const item of order.items) {
+        const prodIdx = db.products.findIndex((p) => p.id === item.productId);
+        if (prodIdx >= 0) {
+          const prod = db.products[prodIdx];
+          if (prod.isAvailable && !prod.isPreorder && prod.inventory > 0) {
+            prod.inventory = Math.max(0, prod.inventory - item.quantity);
+            if (prod.inventory === 0) {
+              prod.isAvailable = false;
+              (prod as any).status = 'Out of Stock';
+            }
+            db.products[prodIdx] = prod;
+          }
+        }
+      }
+    }
 
     const index = db.orders.findIndex((o) => o.id === order!.id);
     if (index >= 0) {
@@ -235,6 +318,7 @@ export async function POST(req: NextRequest) {
       verified: true,
       orderId: order.id,
       orderToken,
+      order,
       paymentId: razorpay_payment_id,
       redirectUrl: `/order-confirmation/${order.id}?token=${encodeURIComponent(orderToken)}`,
     });
