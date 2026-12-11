@@ -22,8 +22,7 @@ export default function AuthModal() {
   } = useAuth();
 
   const [mode, setMode] = useState<'signin' | 'signup'>(authModalMode || 'signin');
-  // Default to 'google' view so whenever the modal opens, it directly asks which Google ID to use!
-  const [socialProvider, setSocialProvider] = useState<'google' | 'microsoft' | 'email'>('google');
+  const [socialProvider, setSocialProvider] = useState<'google' | 'microsoft' | 'email'>('email');
   const [showAddAccountForm, setShowAddAccountForm] = useState(false);
 
   // Standard email fields
@@ -63,7 +62,7 @@ export default function AuthModal() {
       }
       setErrorMsg('');
       setSuccessMsg('');
-      setSocialProvider('google'); // Always prioritize Google Account selection
+      setSocialProvider('email');
       setShowAddAccountForm(false);
       setSocialEmail('');
       setSocialName('');

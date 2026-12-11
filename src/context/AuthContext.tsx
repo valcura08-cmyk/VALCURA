@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup'>('signin');
 
-  // Load saved login on initial mount & automatically show login popup on website open
+  // Restore saved login silently on initial mount (no intrusive popup on startup)
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -54,30 +54,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (parsed && parsed.email) {
           setUser(parsed);
           fetchOrdersForEmail(parsed.email);
-          return; // Already logged in, no need to show login popup
         }
       }
     } catch (e) {
       console.error('Failed to parse saved auth session', e);
-    }
-
-    // If user is not logged in and hasn't dismissed in this session, show login popup on website open
-    try {
-      const dismissed = sessionStorage.getItem('valcura_login_popup_dismissed');
-      if (!dismissed) {
-        const timer = setTimeout(() => {
-          setIsAuthModalOpen(true);
-          setAuthModalMode('signin');
-        }, 700);
-        return () => clearTimeout(timer);
-      }
-    } catch (e) {
-      // Fallback
-      const timer = setTimeout(() => {
-        setIsAuthModalOpen(true);
-        setAuthModalMode('signin');
-      }, 700);
-      return () => clearTimeout(timer);
     }
   }, []);
 

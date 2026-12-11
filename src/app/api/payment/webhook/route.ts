@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { getDb, saveDb, Order } from '@/lib/db';
-import { getOrderFromCloud, syncOrderToCloud } from '@/lib/cloudDb';
+import { getOrderFromCloud, getOrdersFromCloud, syncOrderToCloud } from '@/lib/cloudDb';
 import { verifyHexSignature } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
@@ -51,6 +51,9 @@ export async function POST(req: NextRequest) {
       refundEntity?.notes?.valcuraOrderId ||
       orderEntity?.receipt;
 
+    const rzpOrderId = paymentEntity?.order_id || orderEntity?.id;
+    const rzpPayId = paymentEntity?.id || refundEntity?.payment_id || disputeEntity?.payment_id;
+
     const db = getDb();
     let order: Order | undefined = valcuraOrderId
       ? db.orders.find((o) => o.id === valcuraOrderId)
@@ -58,17 +61,30 @@ export async function POST(req: NextRequest) {
 
     // Fallback lookup by razorpayOrderId or paymentTransactionId
     if (!order) {
-      const rzpOrderId = paymentEntity?.order_id || orderEntity?.id;
-      const rzpPayId = paymentEntity?.id || refundEntity?.payment_id || disputeEntity?.payment_id;
       order = db.orders.find(
         (o) =>
           (rzpOrderId && o.razorpayOrderId === rzpOrderId) ||
-          (rzpPayId && o.paymentTransactionId === rzpPayId)
+          (rzpPayId &&
+            (o.paymentTransactionId === rzpPayId || o.balanceTransactionId === rzpPayId))
       );
     }
 
     if (!order && valcuraOrderId) {
       order = (await getOrderFromCloud(valcuraOrderId)) || undefined;
+    }
+
+    if (!order && (rzpOrderId || rzpPayId)) {
+      try {
+        const cloudOrders = await getOrdersFromCloud();
+        order = cloudOrders.find(
+          (o) =>
+            (rzpOrderId && o.razorpayOrderId === rzpOrderId) ||
+            (rzpPayId &&
+              (o.paymentTransactionId === rzpPayId || o.balanceTransactionId === rzpPayId))
+        );
+      } catch {
+        // Ignore cloud scan failure
+      }
     }
 
     if (!order) {

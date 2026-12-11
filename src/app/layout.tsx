@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next';
-import Script from 'next/script';
 import './globals.css';
 import { CartProvider } from '@/context/CartContext';
 import { AuthProvider } from '@/context/AuthContext';
@@ -40,8 +39,6 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&family=Caveat:wght@400;600;700&family=Cinzel:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
           rel="stylesheet"
         />
-        {/* Official Google Identity Services SDK for Real One-Tap & Google Login */}
-        <Script src="https://accounts.google.com/gsi/client" strategy="lazyOnload" />
       </head>
       <body className="bg-white text-[#110D09] min-h-screen flex flex-col font-sans antialiased selection:bg-[#110D09] selection:text-[#FAF7F2] overflow-x-hidden w-full max-w-full">
         <AuthProvider>
