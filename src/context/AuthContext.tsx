@@ -8,7 +8,7 @@ export interface UserProfile {
   email: string;
   fullName: string;
   avatar?: string;
-  provider: 'google' | 'microsoft' | 'email';
+  provider: 'email';
   phone?: string;
   address?: string;
   city?: string;
@@ -25,8 +25,6 @@ interface AuthContextType {
   authModalMode: 'signin' | 'signup';
   openAuthModal: (mode?: 'signin' | 'signup') => void;
   closeAuthModal: () => void;
-  loginWithGoogle: (email?: string, name?: string) => Promise<UserProfile>;
-  loginWithMicrosoft: (email?: string, name?: string) => Promise<UserProfile>;
   loginWithEmail: (email: string, fullName: string, phone?: string, password?: string) => Promise<UserProfile>;
   logout: () => void;
   updateProfile: (updatedData: Partial<UserProfile>) => void;
@@ -45,14 +43,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup'>('signin');
 
-  // Restore saved login silently on initial mount (no intrusive popup on startup)
+  // Restore saved login silently on initial mount
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && parsed.email) {
-          setUser(parsed);
+          setUser({ ...parsed, provider: 'email' });
           fetchOrdersForEmail(parsed.email);
         }
       }
@@ -74,7 +72,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // Also read local client orders saved in browser for this email
       let localOrders: Order[] = [];
       try {
         const localKey = `valcura_orders_${email.toLowerCase().trim()}`;
@@ -86,7 +83,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         console.error('Failed to read local orders', e);
       }
 
-      // Merge and deduplicate by order ID
       const orderMap = new Map<string, Order>();
       [...serverOrders, ...localOrders].forEach((ord) => {
         if (ord && ord.id) {
@@ -112,104 +108,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.error('Failed to save auth session', e);
     }
     fetchOrdersForEmail(profile.email);
-  };
-
-  const loginWithGoogle = async (googleEmail: string, googleName?: string): Promise<UserProfile> => {
-    if (!googleEmail || !googleEmail.includes('@')) {
-      throw new Error('Please enter a valid Google Account email.');
-    }
-    const cleanEmail = googleEmail.trim().toLowerCase();
-    const cleanName = googleName?.trim() || cleanEmail.split('@')[0];
-
-    try {
-      await fetch('/api/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'login',
-          email: cleanEmail,
-          fullName: cleanName,
-          provider: 'google',
-        }),
-      });
-    } catch (e) {
-      console.error('Failed to register Google login to server', e);
-    }
-
-    // Remember in device Google accounts list
-    try {
-      const saved = JSON.parse(localStorage.getItem('valcura_saved_google_accounts') || '[]');
-      const filtered = saved.filter((a: any) => a.email?.toLowerCase() !== cleanEmail);
-      filtered.unshift({
-        email: cleanEmail,
-        name: cleanName,
-        lastUsed: new Date().toISOString(),
-      });
-      localStorage.setItem('valcura_saved_google_accounts', JSON.stringify(filtered.slice(0, 5)));
-    } catch (e) {
-      // Ignore localStorage error
-    }
-
-    const profile: UserProfile = {
-      id: `usr_g_${Math.floor(100000 + Math.random() * 900000)}`,
-      email: cleanEmail,
-      fullName: cleanName,
-      provider: 'google',
-      memberSince: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-    };
-
-    saveSession(profile);
-    setIsAuthModalOpen(false);
-    return profile;
-  };
-
-  const loginWithMicrosoft = async (msEmail: string, msName?: string): Promise<UserProfile> => {
-    if (!msEmail || !msEmail.includes('@')) {
-      throw new Error('Please enter a valid Microsoft Account email.');
-    }
-    const cleanEmail = msEmail.trim().toLowerCase();
-    const cleanName = msName?.trim() || cleanEmail.split('@')[0];
-
-    try {
-      await fetch('/api/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'login',
-          email: cleanEmail,
-          fullName: cleanName,
-          provider: 'microsoft',
-        }),
-      });
-    } catch (e) {
-      console.error('Failed to register Microsoft login to server', e);
-    }
-
-    // Remember in device Microsoft accounts list
-    try {
-      const saved = JSON.parse(localStorage.getItem('valcura_saved_microsoft_accounts') || '[]');
-      const filtered = saved.filter((a: any) => a.email?.toLowerCase() !== cleanEmail);
-      filtered.unshift({
-        email: cleanEmail,
-        name: cleanName,
-        lastUsed: new Date().toISOString(),
-      });
-      localStorage.setItem('valcura_saved_microsoft_accounts', JSON.stringify(filtered.slice(0, 5)));
-    } catch (e) {
-      // Ignore localStorage error
-    }
-
-    const profile: UserProfile = {
-      id: `usr_ms_${Math.floor(100000 + Math.random() * 900000)}`,
-      email: cleanEmail,
-      fullName: cleanName,
-      provider: 'microsoft',
-      memberSince: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-    };
-
-    saveSession(profile);
-    setIsAuthModalOpen(false);
-    return profile;
   };
 
   const loginWithEmail = async (
@@ -284,7 +182,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const saveOrderToAccount = (newOrder: Order) => {
     setOrders((prev) => {
       const updated = [newOrder, ...prev.filter((o) => o.id !== newOrder.id)];
-      // Also persist to localStorage
       if (user?.email) {
         try {
           const localKey = `valcura_orders_${user.email.toLowerCase().trim()}`;
@@ -304,11 +201,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const closeAuthModal = () => {
     setIsAuthModalOpen(false);
-    try {
-      sessionStorage.setItem('valcura_login_popup_dismissed', 'true');
-    } catch (e) {
-      console.error('Failed to save popup dismissal', e);
-    }
   };
 
   return (
@@ -321,8 +213,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         authModalMode,
         openAuthModal,
         closeAuthModal,
-        loginWithGoogle,
-        loginWithMicrosoft,
         loginWithEmail,
         logout,
         updateProfile,

@@ -8,9 +8,21 @@ import AuthModal from '@/components/AuthModal';
 import Footer from '@/components/Footer';
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://www.valcura.shop'),
   title: 'VALCURA | A Scent for Every Side of You',
   description:
     'VALCURA is a modern fragrance house built around individuality, moods and personal expression. Discover Cacaoaveil and our flagship fragrance, Cacao Citrine.',
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    url: 'https://www.valcura.shop',
+    siteName: 'VALCURA',
+    title: 'VALCURA | A Scent for Every Side of You',
+    description:
+      'Modern Indian fragrance house crafting Eau de Parfum collections built around moods and personal expression.',
+  },
   icons: {
     icon: '/brand/valcura-emblem-dark.png',
   },

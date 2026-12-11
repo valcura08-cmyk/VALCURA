@@ -37,10 +37,16 @@ export async function POST(req: NextRequest) {
     const fullName = sanitizeString(body?.fullName, 100);
     const phone = sanitizeString(body?.phone || '', 20);
     const password = typeof body?.password === 'string' ? body.password : '';
-    const provider = sanitizeString(body?.provider || 'email', 20);
 
     if (!isValidEmail(email)) {
       return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
+    }
+
+    if (!password || password.length < 6) {
+      return NextResponse.json(
+        { error: 'Please enter a password of at least 6 characters.' },
+        { status: 400 }
+      );
     }
 
     const cleanName = fullName || email.split('@')[0];
@@ -61,18 +67,18 @@ export async function POST(req: NextRequest) {
     if (existingIndex !== -1) {
       userRecord = db.settings.registeredUsers[existingIndex];
 
-      // If account has a stored password hash and caller is using email login, verify password
-      if (provider === 'email' && userRecord.passwordHash) {
-        if (!password || !verifyPassword(password, userRecord.passwordHash)) {
+      if (userRecord.passwordHash) {
+        if (!verifyPassword(password, userRecord.passwordHash)) {
           return NextResponse.json(
             { error: 'Invalid email or password.' },
             { status: 401 }
           );
         }
-      } else if (provider === 'email' && password && password.length >= 6 && !userRecord.passwordHash) {
+      } else {
         userRecord.passwordHash = hashPassword(password);
       }
 
+      userRecord.provider = 'email';
       userRecord.lastLoginAt = timestamp;
       if (fullName) userRecord.fullName = cleanName;
       if (phone) userRecord.phone = phone;
@@ -83,8 +89,8 @@ export async function POST(req: NextRequest) {
         email,
         fullName: cleanName,
         phone,
-        provider: provider || 'email',
-        passwordHash: password && password.length >= 6 ? hashPassword(password) : undefined,
+        provider: 'email',
+        passwordHash: hashPassword(password),
         registeredAt: timestamp,
         lastLoginAt: timestamp,
         memberSince: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),

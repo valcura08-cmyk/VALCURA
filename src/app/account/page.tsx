@@ -27,8 +27,6 @@ export default function AccountPage() {
     user,
     orders,
     isLoadingOrders,
-    loginWithGoogle,
-    loginWithMicrosoft,
     loginWithEmail,
     logout,
     updateProfile,
@@ -63,6 +61,8 @@ export default function AccountPage() {
   // Email login state for non-logged-in view
   const [emailInput, setEmailInput] = useState('');
   const [nameInput, setNameInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [loginError, setLoginError] = useState<string | null>(null);
   const [loginLoading, setLoginLoading] = useState(false);
 
   const handleLookup = async (e: React.FormEvent) => {
@@ -104,9 +104,16 @@ export default function AccountPage() {
   const handleInlineEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!emailInput.trim()) return;
+    setLoginError(null);
+    if (passwordInput.length < 6) {
+      setLoginError('Please enter a password of at least 6 characters.');
+      return;
+    }
     setLoginLoading(true);
     try {
-      await loginWithEmail(emailInput, nameInput || emailInput.split('@')[0]);
+      await loginWithEmail(emailInput, nameInput || emailInput.split('@')[0], '', passwordInput);
+    } catch (err: any) {
+      setLoginError(err.message || 'Invalid email or password.');
     } finally {
       setLoginLoading(false);
     }
@@ -118,10 +125,10 @@ export default function AccountPage() {
       productId: 'cacao-citrine',
       name: 'Cacao Citrine',
       slug: 'cacao-citrine',
-      image: '/products/cacao-citrine-1.jpg',
+      image: '/products/cacao-citrine-1-v3.jpg',
       category: 'Unisex',
       volume: '50 ML',
-      paymentPlan: 'full',
+      paymentPlan: 'standard_full',
       quantity: 1,
     });
   };
@@ -139,7 +146,7 @@ export default function AccountPage() {
               Account & Order History
             </h1>
             <p className="text-xs sm:text-sm text-[#110D09]/75 font-light max-w-lg mx-auto leading-relaxed">
-              Sign in with your Google, Microsoft, or Email account to access your running profile, track past orders, and manage shipping addresses.
+              Sign in with your VALCURA email account or verify a guest order to view shipment updates and saved addresses.
             </p>
           </div>
         </section>
@@ -151,66 +158,21 @@ export default function AccountPage() {
             <div className="md:col-span-7 bg-white border border-[#E8DFD3] p-6 sm:p-8 shadow-sm space-y-6">
               <div className="space-y-1">
                 <span className="text-[10px] font-mono uppercase text-[#8C6D42] tracking-wider font-semibold block">
-                  Quick Authentication
+                  Client Authentication
                 </span>
                 <h2 className="text-xl sm:text-2xl font-serif font-bold uppercase text-[#110D09]">
-                  Sign In with One Click
+                  Sign In Or Register
                 </h2>
                 <p className="text-xs text-[#110D09]/65 font-light">
-                  Your running account and previous order history will be immediately loaded.
+                  Your running VALCURA account and order history will be immediately loaded.
                 </p>
               </div>
 
-              {/* Social Login Buttons */}
-              <div className="space-y-3">
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('signin')}
-                  className="w-full flex items-center justify-center space-x-3 py-3.5 px-4 bg-[#FAF7F2] border border-[#D5CDC2] hover:border-[#110D09] hover:bg-white text-[#110D09] text-xs font-serif font-bold tracking-wider transition-all duration-200"
-                >
-                  <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
-                    <path
-                      fill="#4285F4"
-                      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.16 0 9.97 0 12s.45 3.84 1.25 5.42l4.03-3.15z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
-                    />
-                  </svg>
-                  <span>Continue with Google</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('signin')}
-                  className="w-full flex items-center justify-center space-x-3 py-3.5 px-4 bg-[#FAF7F2] border border-[#D5CDC2] hover:border-[#110D09] hover:bg-white text-[#110D09] text-xs font-serif font-bold tracking-wider transition-all duration-200"
-                >
-                  <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 23 23">
-                    <path fill="#f35325" d="M1 1h10v10H1z" />
-                    <path fill="#81bc06" d="M12 1h10v10H12z" />
-                    <path fill="#05a6f0" d="M1 12h10v10H1z" />
-                    <path fill="#ffba08" d="M12 12h10v10H12z" />
-                  </svg>
-                  <span>Continue with Microsoft</span>
-                </button>
-              </div>
-
-              {/* Divider */}
-              <div className="relative flex items-center justify-center pt-2">
-                <div className="w-full border-t border-[#E8DFD3]" />
-                <span className="absolute px-3 bg-white text-[10px] font-mono uppercase text-[#8C6D42] tracking-widest">
-                  Or Email Sign In
-                </span>
-              </div>
+              {loginError && (
+                <div className="p-3 bg-red-50 border border-red-200 text-xs text-red-700">
+                  {loginError}
+                </div>
+              )}
 
               {/* Email Form */}
               <form onSubmit={handleInlineEmailLogin} className="space-y-3.5">
@@ -228,7 +190,7 @@ export default function AccountPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-mono uppercase tracking-wider text-[#110D09]/75 mb-1">
-                    Email Address
+                    Email Address *
                   </label>
                   <input
                     type="email"
@@ -239,15 +201,38 @@ export default function AccountPage() {
                     className="w-full bg-[#FAF8F5] border border-[#D5CDC2] px-3.5 py-2.5 text-xs text-[#110D09] focus:outline-none focus:border-[#110D09]"
                   />
                 </div>
+                <div>
+                  <label className="block text-[11px] font-mono uppercase tracking-wider text-[#110D09]/75 mb-1">
+                    Password *
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    placeholder="Minimum 6 characters"
+                    value={passwordInput}
+                    onChange={(e) => setPasswordInput(e.target.value)}
+                    className="w-full bg-[#FAF8F5] border border-[#D5CDC2] px-3.5 py-2.5 text-xs text-[#110D09] focus:outline-none focus:border-[#110D09]"
+                  />
+                </div>
                 <button
                   type="submit"
                   disabled={loginLoading}
                   className="w-full btn-luxury-primary py-3 text-xs font-serif font-bold uppercase tracking-[0.2em] flex items-center justify-center space-x-2 shadow-sm"
                 >
-                  <span>{loginLoading ? 'Opening Account...' : 'Open Running Account'}</span>
+                  <span>{loginLoading ? 'Opening Account...' : 'Sign In To Account'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </form>
+
+              <div className="pt-2 border-t border-[#E8DFD3] text-center">
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('signup')}
+                  className="text-[11px] font-mono uppercase tracking-wider text-[#8C6D42] hover:text-[#110D09] underline"
+                >
+                  New to VALCURA? Create Account →
+                </button>
+              </div>
             </div>
 
             {/* Right: Guest Order Lookup */}
@@ -499,10 +484,10 @@ export default function AccountPage() {
                                 <Image
                                   src={
                                     item.productId === 'cacao-citrine'
-                                      ? '/products/cacao-citrine-1.jpg'
+                                      ? '/products/cacao-citrine-1-v3.jpg'
                                       : item.productId === 'silken-sambac'
-                                      ? '/products/silken-sambac-1.jpg'
-                                      : '/products/roasted-zest-1.jpg'
+                                      ? '/products/silken-sambac-teaser.jpg'
+                                      : '/products/roasted-zest-teaser.jpg'
                                   }
                                   alt={item.productName}
                                   fill
@@ -524,7 +509,7 @@ export default function AccountPage() {
 
                             <div className="text-left sm:text-right space-y-2">
                               <div className="text-sm font-serif font-bold text-[#110D09]">
-                                Total: ₹{item.totalItemValue || (item.quantity * 450)}
+                                Total: ₹{item.totalItemValue || (item.quantity * 499)}
                               </div>
                               <button
                                 type="button"
@@ -753,10 +738,18 @@ export default function AccountPage() {
                 <input
                   type="text"
                   required
-                  placeholder="VAL-XXXXXX"
+                  placeholder="Order ID (e.g. VAL-ORD-XXXXXX)"
                   value={lookupId}
                   onChange={(e) => setLookupId(e.target.value)}
                   className="w-full bg-[#FAF8F5] border border-[#D5CDC2] p-3 text-xs uppercase font-mono tracking-wider text-[#110D09] focus:outline-none focus:border-[#110D09]"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Checkout Email or 10-digit Mobile"
+                  value={lookupVerify}
+                  onChange={(e) => setLookupVerify(e.target.value)}
+                  className="w-full bg-[#FAF8F5] border border-[#D5CDC2] p-3 text-xs font-mono text-[#110D09] focus:outline-none focus:border-[#110D09]"
                 />
                 <button
                   type="submit"
