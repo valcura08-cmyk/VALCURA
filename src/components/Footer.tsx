@@ -149,6 +149,11 @@ export default function Footer() {
                   Refunds &amp; Exchange
                 </Link>
               </li>
+              <li>
+                <Link href="/payment-info" className="hover:text-[#8C6D42] transition-colors">
+                  Payment &amp; Security
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
@@ -202,10 +207,13 @@ export default function Footer() {
               )}
             </div>
 
-            {/* Copyright Sign-off */}
-            <div className="border-t border-black/15 pt-6 mt-10 sm:mt-14">
+            {/* Copyright & Trust Sign-off */}
+            <div className="border-t border-black/15 pt-6 mt-10 sm:mt-14 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <p className="text-xs sm:text-[13px] text-[#111111] font-light">
-                © VALCURA 2026
+                © VALCURA 2026 • Jaipur, Rajasthan, India
+              </p>
+              <p className="text-[11px] font-mono uppercase tracking-wider text-[#554D45]">
+                Payments Powered by Razorpay · 256-Bit SSL
               </p>
             </div>
           </div>

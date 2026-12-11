@@ -780,13 +780,13 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
                         </h5>
                         <div className="flex items-baseline space-x-3">
                           <span className="text-2xl font-serif font-bold text-[#110D09]">
-                            ₹{quizResultProduct.fullPrice || 399}
+                            ₹{quizResultProduct.fullPrice || 499}
                           </span>
                           <span className="text-xs font-mono text-[#110D09]/40 line-through">
                             ₹{quizResultProduct.standardPrice || 599}
                           </span>
                           <span className="text-[10px] text-emerald-800 bg-emerald-50 px-2 py-0.5 border border-emerald-200 rounded-md font-mono font-bold">
-                            Save ₹200
+                            Save ₹{(quizResultProduct.standardPrice || 599) - (quizResultProduct.fullPrice || 499)}
                           </span>
                         </div>
 
@@ -809,7 +809,7 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
                               ) : (
                                 <>
                                   <ShoppingBag className="w-3.5 h-3.5" />
-                                  <span>Add Recommended Scent • ₹{quizResultProduct.fullPrice || 399}</span>
+                                  <span>Add Recommended Scent • ₹{quizResultProduct.fullPrice || 499}</span>
                                 </>
                               )}
                             </button>

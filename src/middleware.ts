@@ -48,15 +48,15 @@ const MALICIOUS_PARAM_PATTERNS = [
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.razorpay.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.razorpay.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
-  "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com https://*.supabase.co",
-  "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
+  "connect-src 'self' https://*.razorpay.com https://*.supabase.co",
+  "frame-src 'self' https://*.razorpay.com",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  "form-action 'self' https://*.razorpay.com",
   "frame-ancestors 'none'",
   'upgrade-insecure-requests',
 ].join('; ');
@@ -116,8 +116,8 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  // 4. Reject excessively long query strings
-  if (search && search.length > 2048) {
+  // 4. Reject excessively long query strings (generous 4096 cap for ad UTM params)
+  if (search && search.length > 4096) {
     return new NextResponse(
       JSON.stringify({ error: 'Bad Request: Query string exceeds limit.' }),
       { status: 400, headers: { 'Content-Type': 'application/json' } }
@@ -158,7 +158,7 @@ export function middleware(request: NextRequest) {
   response.headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   response.headers.set(
     'Permissions-Policy',
-    'camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.razorpay.com"), interest-cohort=()'
+    'camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.razorpay.com" "https://api.razorpay.com"), interest-cohort=()'
   );
   response.headers.set('X-Permitted-Cross-Domain-Policies', 'none');
   response.headers.set('Content-Security-Policy', CONTENT_SECURITY_POLICY);

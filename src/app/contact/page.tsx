@@ -53,8 +53,8 @@ export default function ContactUsPage() {
             Contact Us
           </h1>
           <p className="text-xs sm:text-sm text-[#554D45] font-light">
-            Our customer concierge is dedicated to assisting you with order inquiries, pre-order
-            reservations, and bespoke scent recommendations.
+            Our customer concierge is dedicated to assisting you with order tracking, Razorpay payment
+            queries, shipping updates, and fragrance recommendations.
           </p>
         </div>
       </section>
@@ -188,11 +188,11 @@ export default function ContactUsPage() {
                           className="w-full bg-[#FAF8F5] border border-[#D5CDC2] p-3 text-[#110D09] focus:outline-none focus:border-[#8C6D3F]"
                         >
                           <option value="General Inquiry">General Inquiry</option>
-                          <option value="Pre-Order Status">Pre-Order & Delivery Status</option>
+                          <option value="Order & Delivery Status">Order &amp; Delivery Status</option>
                           <option value="24-Hour Cancellation">24-Hour Free Cancellation Request</option>
                           <option value="Damaged Bottle Guarantee">Damaged Bottle (100% Money Back Claim)</option>
                           <option value="Address Update">Delivery Address / Landmark Update</option>
-                          <option value="Fragrance Consultation">Bespoke Fragrance Consultation</option>
+                          <option value="Fragrance Consultation">Fragrance Consultation</option>
                         </select>
                       </div>
                     </div>
@@ -202,7 +202,7 @@ export default function ContactUsPage() {
                         type="text"
                         value={form.subject}
                         onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                        placeholder="e.g. Cacao Citrine Pre-order inquiry"
+                        placeholder="e.g. Cacao Citrine order inquiry"
                         className="w-full bg-[#FAF8F5] border border-[#D5CDC2] p-3 text-[#110D09] focus:outline-none focus:border-[#8C6D3F]"
                       />
                     </div>

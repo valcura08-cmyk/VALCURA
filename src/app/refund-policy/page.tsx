@@ -13,7 +13,7 @@ export default function RefundPolicyPage() {
             Cancellation & Refund Policy
           </h1>
           <p className="text-xs sm:text-sm text-[#554D45] font-light">
-            Last Updated: November 2026 • Transparent Reservation Protections
+            Last Updated: December 2026 • Transparent Client Order Protections
           </p>
         </div>
       </section>
@@ -26,18 +26,17 @@ export default function RefundPolicyPage() {
               1. 24-Hour Complimentary Cancellation
             </h2>
             <p>
-              We provide free, zero-fee cancellation within 24 hours of placing your pre-order.
-              If you wish to cancel or modify your reservation for any reason, simply send an email
-              to our concierge at{' '}
+              We provide free, zero-fee cancellation within 24 hours of placing your order.
+              If you wish to cancel or modify your order for any reason before dispatch, simply send
+              an email to our concierge at{' '}
               <a
                 href="mailto:valcura08@gmail.com"
                 className="text-[#110D09] font-medium underline hover:text-[#8C6D3F]"
               >
                 valcura08@gmail.com
               </a>{' '}
-              within 24 hours mentioning your Order ID and the reason for cancellation. We will
-              promptly cancel your order and initiate a 100% full refund back to your original
-              payment method.
+              within 24 hours mentioning your Order ID. We will promptly cancel your order and
+              initiate a 100% full refund back to your original Razorpay payment method.
             </p>
           </div>
 
