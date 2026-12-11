@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ChevronLeft,
   ChevronRight,
@@ -16,15 +17,14 @@ import {
   Bookmark,
   Check,
   ShoppingBag,
-  Bell,
   Lock,
-  Mail,
-  Phone,
+  Truck,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 
 export default function CacaoCitrineProductPage() {
-  const { addToCart } = useCart();
+  const router = useRouter();
+  const { addToCart, setIsCartOpen } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -35,48 +35,6 @@ export default function CacaoCitrineProductPage() {
   const [isLiked, setIsLiked] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [shareFeedback, setShareFeedback] = useState(false);
-
-  // Next Slot Waitlist & Restock Alert State
-  const [waitlistEmail, setWaitlistEmail] = useState('');
-  const [waitlistPhone, setWaitlistPhone] = useState('');
-  const [waitlistStatus, setWaitlistStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
-  const [waitlistMessage, setWaitlistMessage] = useState('');
-
-  const handleNotifySubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!waitlistEmail || !waitlistEmail.includes('@')) {
-      setWaitlistStatus('error');
-      setWaitlistMessage('Kindly enter a valid email address.');
-      return;
-    }
-    setWaitlistStatus('loading');
-    setWaitlistMessage('');
-    try {
-      const res = await fetch('/api/notify-restock', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: waitlistEmail,
-          phone: waitlistPhone,
-          product: 'Cacao Citrine',
-        }),
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setWaitlistStatus('success');
-        setWaitlistMessage(
-          data.message ||
-            `Thank you! We will email you at ${waitlistEmail} as soon as the fresh batch slot unlocks.`
-        );
-      } else {
-        setWaitlistStatus('error');
-        setWaitlistMessage(data.error || 'Could not submit request. Please try again.');
-      }
-    } catch {
-      setWaitlistStatus('error');
-      setWaitlistMessage('Network error. Kindly try again or WhatsApp Raghav directly at +91 6378582047.');
-    }
-  };
 
   const images = [
     {
@@ -146,7 +104,7 @@ export default function CacaoCitrineProductPage() {
 
   // Pricing constants per unit
   const standardPrice = 599;
-  const fullPrice = 399;
+  const fullPrice = 499;
 
   // Multi-quantity calculations
   const totalStandard = standardPrice * quantity;
@@ -191,12 +149,30 @@ export default function CacaoCitrineProductPage() {
         category: 'Unisex',
         volume: '50 ML',
         quantity: quantity,
-        paymentPlan: 'full',
+        paymentPlan: 'standard_full',
       },
-      'full'
+      'standard_full'
     );
     setIsAdded(true);
     setTimeout(() => setIsAdded(false), 2200);
+  };
+
+  const handleBuyNow = () => {
+    addToCart(
+      {
+        productId: 'cacao-citrine',
+        name: 'Cacao Citrine',
+        slug: 'cacao-citrine',
+        image: images[0].src,
+        category: 'Unisex',
+        volume: '50 ML',
+        quantity: quantity,
+        paymentPlan: 'standard_full',
+      },
+      'standard_full'
+    );
+    setIsCartOpen(false);
+    router.push('/checkout');
   };
 
   return (
@@ -215,7 +191,7 @@ export default function CacaoCitrineProductPage() {
           <span className="text-[#110D09] font-medium font-mono uppercase">Cacao Citrine</span>
         </div>
         <span className="text-[10px] font-mono text-[#8C6D42] uppercase tracking-wider hidden sm:inline">
-          50 ML Extrait Formulation
+          50 ML Eau de Parfum
         </span>
       </div>
 
@@ -333,21 +309,21 @@ export default function CacaoCitrineProductPage() {
             </div>
 
             {/* ========================================================== */}
-            {/* BOUTIQUE ACQUISITION BAR (OUT OF STOCK + NEXT SLOT WAITLIST) */}
+            {/* BOUTIQUE ACQUISITION BAR (AVAILABLE IN STOCK + RAZORPAY) */}
             {/* ========================================================== */}
             <div className="bg-[#FAF8F5] border border-[#E8DFD3] rounded-2xl p-4 sm:p-5 space-y-4 shadow-2xs">
-              {/* Price & Out of Stock Status Badge */}
+              {/* Price & In Stock Badge */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E8DFD3]">
                 <div>
                   <div className="flex items-baseline space-x-2">
                     <span className="text-2xl sm:text-3xl font-serif font-bold text-[#110D09]">
-                      ₹399
+                      ₹499
                     </span>
                     <span className="text-xs font-mono text-[#888075] line-through">
                       MRP ₹599
                     </span>
-                    <span className="text-[10px] tracking-wider uppercase font-mono px-2 py-0.5 bg-[#EFE9DF] text-[#6E532F] border border-[#D5CDC2] rounded-sm font-semibold">
-                      Save ₹200 (Launch Offer)
+                    <span className="text-[10px] tracking-wider uppercase font-mono px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-sm font-semibold">
+                      Save ₹100 (Launch Offer)
                     </span>
                   </div>
                   <span className="text-[10px] text-[#8C6D42] font-mono block mt-0.5">
@@ -355,15 +331,14 @@ export default function CacaoCitrineProductPage() {
                   </span>
                 </div>
 
-                <div className="inline-flex items-center space-x-1.5 px-3 py-1 bg-amber-950/90 text-amber-200 border border-amber-600/40 rounded-full text-[10px] font-mono uppercase tracking-wider font-bold shrink-0 self-start sm:self-auto shadow-2xs">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                  <span>Current Slot Sold Out • Out of Stock</span>
+                <div className="inline-flex items-center space-x-1.5 px-3 py-1 bg-emerald-950 text-emerald-200 border border-emerald-500/40 rounded-full text-[10px] font-mono uppercase tracking-wider font-bold shrink-0 self-start sm:self-auto shadow-2xs">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>In Stock • Ready to Ship</span>
                 </div>
               </div>
 
-              {/* Quantity Selector & Primary Active Acquisition Actions */}
+              {/* Quantity Selector & Active Acquisition Actions */}
               <div className="space-y-3 pt-1">
-                {/* Quantity Control */}
                 <div className="flex items-center justify-between bg-white border border-[#E8DFD3] rounded-xl p-2.5 shadow-2xs">
                   <div className="flex items-center space-x-2">
                     <span className="text-[11px] font-mono uppercase tracking-wider text-[#110D09] font-bold">
@@ -389,7 +364,7 @@ export default function CacaoCitrineProductPage() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => setQuantity(quantity + 1)}
+                        onClick={() => setQuantity(Math.min(10, quantity + 1))}
                         className="w-7 h-7 flex items-center justify-center text-xs font-bold text-[#110D09] hover:bg-[#EFE9DF] transition-colors cursor-pointer select-none"
                         aria-label="Increase quantity"
                       >
@@ -402,142 +377,57 @@ export default function CacaoCitrineProductPage() {
                   </div>
                 </div>
 
-                {/* Primary Button: Pre-Order Next Slot at ₹399 */}
+                {/* Primary CTA: Instant Checkout via Razorpay */}
+                <button
+                  type="button"
+                  onClick={handleBuyNow}
+                  className="w-full h-12 text-xs font-serif font-bold tracking-[0.2em] uppercase flex items-center justify-center space-x-2 rounded-xl bg-[#110D09] hover:bg-[#8C6D42] text-[#FAF7F2] shadow-sm hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
+                >
+                  <Lock className="w-4 h-4 text-[#DFCBB5]" />
+                  <span>Buy Now via Razorpay • ₹{totalFull}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+
+                {/* Secondary CTA: Add to Shopping Bag */}
                 <button
                   type="button"
                   onClick={handleAddToCart}
-                  className="w-full h-12 text-xs font-serif font-bold tracking-[0.2em] uppercase flex items-center justify-center space-x-2 rounded-xl bg-[#110D09] hover:bg-[#8C6D42] text-[#FAF7F2] shadow-sm hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
+                  className="w-full h-11 text-xs font-mono font-bold tracking-wider uppercase flex items-center justify-center space-x-2 rounded-xl bg-white hover:bg-[#FAF6EE] text-[#110D09] border border-[#D5CDC2] hover:border-[#110D09] shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
                 >
                   {isAdded ? (
                     <>
-                      <Check className="w-4 h-4 text-emerald-400" />
+                      <Check className="w-4 h-4 text-emerald-600" />
                       <span>Added to Bag (₹{totalFull})!</span>
                     </>
                   ) : (
                     <>
-                      <ShoppingBag className="w-4 h-4" />
-                      <span>Pre-Order Next Slot • ₹{totalFull}</span>
+                      <ShoppingBag className="w-4 h-4 text-[#8C6D42]" />
+                      <span>Add to Bag • ₹{totalFull}</span>
                     </>
                   )}
                 </button>
-
-                {/* Direct WhatsApp Scanner Request to Raghav */}
-                <a
-                  href={`https://wa.me/916378582047?text=${encodeURIComponent(
-                    `hlo raghav sindhwani i want to reserve my cacao citrine please provide me the scanner to pay`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full h-11 text-xs font-mono font-bold tracking-wider uppercase flex items-center justify-center space-x-2 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white shadow-2xs hover:shadow-sm transition-all active:scale-[0.98] cursor-pointer"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>Reserve on WhatsApp • Ask Raghav for Scanner</span>
-                </a>
               </div>
 
-              {/* Interactive Next Batch Slot Waitlist Card */}
-              <div id="notify" className="bg-[#FAF6EE] border border-[#E8DFD3] hover:border-[#8C6D42] rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-2xs transition-all">
-                <div className="space-y-1">
-                  <div className="flex items-center space-x-1.5 text-[#8C6D42] text-[10px] font-mono uppercase tracking-wider font-bold">
-                    <Bell className="w-3.5 h-3.5" />
-                    <span>Prefer to wait for public restock?</span>
-                  </div>
-                  <h3 className="text-sm sm:text-base font-serif font-bold text-[#110D09] uppercase tracking-wide">
-                    Get Free Email Alert When Next Slot Drops
-                  </h3>
-                  <p className="text-xs text-[#554D45] leading-relaxed">
-                    Leave your email address below. We will inform you the very minute a fresh batch of Cacao Citrine is bottled and released!
-                  </p>
+              {/* Secure Checkout & Shipping Guarantee Card */}
+              <div className="bg-[#FAF6EE] border border-[#E8DFD3] rounded-2xl p-4 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#8C6D42] font-bold">
+                    VALCURA Atelier Guarantee
+                  </span>
+                  <span className="text-[10px] font-mono text-emerald-800 font-semibold">
+                    Powered by Razorpay
+                  </span>
                 </div>
-
-                {waitlistStatus === 'success' ? (
-                  <div className="bg-emerald-50 border border-emerald-300 rounded-xl p-4 text-center space-y-2 animate-fadeIn">
-                    <div className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center mx-auto shadow-xs">
-                      <Check className="w-4 h-4" />
-                    </div>
-                    <p className="text-xs font-sans text-emerald-950 font-semibold">
-                      {waitlistMessage}
-                    </p>
-                    <p className="text-[11px] text-emerald-800 font-light">
-                      We have notified our team at valcura08@gmail.com. You will receive first priority when new bottles arrive!
-                    </p>
-                    <div className="pt-2">
-                      <a
-                        href={`https://wa.me/916378582047?text=${encodeURIComponent(
-                          `Hello Raghav, I have submitted my email (${waitlistEmail}) for Cacao Citrine next slot notification. Kindly give me VIP priority for the next batch!`
-                        )}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center space-x-1.5 text-xs font-mono uppercase tracking-wider bg-[#25D366] text-white py-2 px-4 rounded-lg font-bold shadow-xs hover:bg-[#1EBE5D] transition-colors"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5" />
-                        <span>Ping Raghav on WhatsApp for VIP Priority</span>
-                      </a>
-                    </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[#554D45]">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+                    <span>UPI, Cards, NetBanking &amp; Wallets</span>
                   </div>
-                ) : (
-                  <form onSubmit={handleNotifySubmit} className="space-y-3">
-                    <div>
-                      <label className="block text-[10px] font-mono uppercase tracking-wider text-[#110D09] font-bold mb-1">
-                        Your Email Address <span className="text-rose-600">*</span>
-                      </label>
-                      <div className="relative">
-                        <Mail className="w-4 h-4 text-[#888075] absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                          type="email"
-                          required
-                          placeholder="Enter your email (e.g. name@gmail.com)"
-                          value={waitlistEmail}
-                          onChange={(e) => setWaitlistEmail(e.target.value)}
-                          className="w-full bg-white border border-[#D5CDC2] rounded-xl py-2.5 pl-9 pr-3.5 text-xs font-sans text-[#110D09] placeholder:text-[#110D09]/40 focus:outline-none focus:ring-2 focus:ring-[#110D09]"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-[10px] font-mono uppercase tracking-wider text-[#110D09] font-bold mb-1">
-                        WhatsApp Number <span className="text-[#888075] font-normal">(Optional, for 1-tap WhatsApp alert)</span>
-                      </label>
-                      <div className="relative">
-                        <Phone className="w-4 h-4 text-[#888075] absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                          type="tel"
-                          placeholder="Enter 10-digit mobile number (e.g. 9876543210)"
-                          value={waitlistPhone}
-                          onChange={(e) => setWaitlistPhone(e.target.value)}
-                          className="w-full bg-white border border-[#D5CDC2] rounded-xl py-2.5 pl-9 pr-3.5 text-xs font-sans text-[#110D09] placeholder:text-[#110D09]/40 focus:outline-none focus:ring-2 focus:ring-[#110D09]"
-                        />
-                      </div>
-                    </div>
-
-                    {waitlistStatus === 'error' && (
-                      <p className="text-[11px] font-mono text-rose-600 font-semibold">
-                        {waitlistMessage}
-                      </p>
-                    )}
-
-                    <button
-                      type="submit"
-                      disabled={waitlistStatus === 'loading'}
-                      className="w-full py-3 px-4 bg-[#110D09] hover:bg-[#8C6D42] text-white rounded-xl text-xs font-serif font-bold uppercase tracking-[0.18em] transition-all shadow-sm hover:shadow-md cursor-pointer disabled:opacity-60 flex items-center justify-center space-x-2"
-                    >
-                      <Bell className="w-3.5 h-3.5" />
-                      <span>{waitlistStatus === 'loading' ? 'Saving Your Priority Spot...' : 'Notify Me When Next Slot Drops'}</span>
-                    </button>
-
-                    <div className="flex flex-col sm:flex-row items-center justify-between pt-1 text-[10px] font-mono text-[#554D45] gap-1">
-                      <span>🔒 Zero spam • Instant notification when stock arrives</span>
-                      <a
-                        href="https://wa.me/916378582047?text=Hello%20Raghav,%20when%20will%20the%20next%20slot%20of%20Cacao%20Citrine%20open?"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[#8C6D42] hover:underline font-bold"
-                      >
-                        Direct WhatsApp Support (+91 6378582047)
-                      </a>
-                    </div>
-                  </form>
-                )}
+                  <div className="flex items-center gap-2">
+                    <Truck className="w-4 h-4 text-[#8C6D42] shrink-0" />
+                    <span>Free Insured Courier Across India</span>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -909,7 +799,7 @@ export default function CacaoCitrineProductPage() {
               <ul className="space-y-3.5 text-xs sm:text-sm font-sans text-[#110D09] leading-relaxed pt-1">
                 <li className="flex items-center space-x-3">
                   <span className="w-2 h-2 rounded-full bg-[#8C6D42] shrink-0" />
-                  <span><strong>50 ML Extrait de Parfum</strong> formulated with a concentrated 20% pure oil ratio.</span>
+                  <span><strong>50 ML Eau de Parfum</strong> formulated with a concentrated 20% pure oil ratio.</span>
                 </li>
                 <li className="flex items-center space-x-3">
                   <span className="w-2 h-2 rounded-full bg-[#8C6D42] shrink-0" />

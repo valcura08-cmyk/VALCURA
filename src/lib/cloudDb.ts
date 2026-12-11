@@ -261,7 +261,7 @@ export async function getCustomersFromCloud(): Promise<any[]> {
  */
 function mapCloudRowToOrder(r: any): Order {
   const totalQty = Number(r.total_quantity) || 1;
-  const paidToday = Number(r.amount_paid_today) || 399;
+  const paidToday = Number(r.amount_paid_today) || 499;
   const totalValue = Number(r.total_order_value) || paidToday;
   const remaining = Number(r.remaining_balance) || 0;
 

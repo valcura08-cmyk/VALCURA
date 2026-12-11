@@ -3,18 +3,15 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, Trash2, ShieldCheck, Check } from 'lucide-react';
+import { ArrowRight, Trash2, ShieldCheck } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 
 export default function CartPage() {
   const {
     items,
     updateQuantity,
-    updatePaymentPlan,
     removeFromCart,
     subtotalPayableToday,
-    totalRemainingBalance,
-    totalOrderPlanValue,
     totalStandardValue,
     totalSavings,
   } = useCart();
@@ -35,11 +32,11 @@ export default function CartPage() {
               Your bag is currently empty
             </h2>
             <p className="text-xs text-[#110D09]/70 font-light">
-              Current slot for Cacao Citrine is 100% sold out! Drop your email on the product page to get notified the second our new slot arrives.
+              Discover Cacao Citrine (50 ML Eau de Parfum), now available at ₹499 (MRP ₹599) with complimentary insured delivery.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
-              <Link href="/product/cacao-citrine#notify" className="btn-luxury-primary text-xs">
-                Notify Me For Next Slot
+              <Link href="/product/cacao-citrine" className="btn-luxury-primary text-xs">
+                Shop Cacao Citrine • ₹499
               </Link>
               <Link href="/collections/cacaoaveil" className="btn-luxury-outline text-xs">
                 Explore Cacaoaveil
@@ -48,21 +45,10 @@ export default function CartPage() {
           </div>
         ) : (
           <div className="pt-4 space-y-4">
-            <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl flex items-center space-x-2 text-xs text-amber-950 font-mono shadow-2xs">
-              <span className="font-bold">⚠️ Notice:</span>
-              <span>Current batch slot is sold out! Orders placed today receive first priority in our next batch drop.</span>
-            </div>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-            {/* Items Column */}
-            <div className="lg:col-span-8 space-y-3">
-              {items.map((item) => {
-                const isDeposit = item.paymentPlan === 'deposit';
-                const itemPayable =
-                  (isDeposit ? item.depositUnitPrice : item.fullUnitPrice) * item.quantity;
-                const itemBalance =
-                  (isDeposit ? item.balanceUnitPrice : 0) * item.quantity;
-
-                return (
+              {/* Items Column */}
+              <div className="lg:col-span-8 space-y-3">
+                {items.map((item) => (
                   <div
                     key={item.productId}
                     className="bg-white border border-[#E8DFD3] rounded-2xl p-4 sm:p-6 space-y-4 shadow-2xs hover:shadow-sm transition-all"
@@ -99,7 +85,6 @@ export default function CartPage() {
                           </div>
                         </div>
 
-                        {/* Quantity and Price */}
                         <div className="flex items-center space-x-4 pt-4">
                           <div className="inline-flex items-center border border-[#D5CDC2] bg-[#FAF8F5]">
                             <button
@@ -120,8 +105,8 @@ export default function CartPage() {
                               +
                             </button>
                           </div>
-                          <span className="text-xs text-[#110D09]/50 font-mono">
-                            Standard Retail: ₹{item.standardUnitPrice * item.quantity}
+                          <span className="text-xs text-[#110D09]/50 line-through font-mono">
+                            MRP: ₹{item.standardUnitPrice * item.quantity}
                           </span>
                         </div>
                       </div>
@@ -129,63 +114,64 @@ export default function CartPage() {
 
                     <div className="pt-3 border-t border-[#E8E2D8] flex items-center justify-between text-xs font-mono">
                       <span className="text-[#110D09]/70">Bottle Price: ₹{item.fullUnitPrice}</span>
-                      <span className="text-[#110D09] font-bold text-sm">Total: ₹{item.fullUnitPrice * item.quantity}</span>
+                      <span className="text-[#110D09] font-bold text-sm">
+                        Total: ₹{item.fullUnitPrice * item.quantity}
+                      </span>
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                ))}
+              </div>
 
-            {/* Order Summary & Checkout Box */}
-            <div className="lg:col-span-4">
-              <div className="bg-white border border-[#E8DFD3] rounded-2xl p-6 sm:p-8 space-y-6 sticky top-28 shadow-md">
-                <h3 className="text-xs tracking-luxury uppercase text-[#8C6D42] font-mono border-b border-[#E8DFD3] pb-3 font-medium">
-                  Summary & Calculations
-                </h3>
+              {/* Order Summary & Checkout Box */}
+              <div className="lg:col-span-4">
+                <div className="bg-white border border-[#E8DFD3] rounded-2xl p-6 sm:p-8 space-y-6 sticky top-28 shadow-md">
+                  <h3 className="text-xs tracking-luxury uppercase text-[#8C6D42] font-mono border-b border-[#E8DFD3] pb-3 font-medium">
+                    Summary &amp; Calculations
+                  </h3>
 
-                <div className="space-y-3 text-xs text-[#110D09]/80 font-mono">
-                  <div className="flex justify-between">
-                    <span>Standard List Total:</span>
-                    <span className="line-through text-[#110D09]/40">₹{totalStandardValue}</span>
+                  <div className="space-y-3 text-xs text-[#110D09]/80 font-mono">
+                    <div className="flex justify-between">
+                      <span>MRP List Total:</span>
+                      <span className="line-through text-[#110D09]/40">₹{totalStandardValue}</span>
+                    </div>
+                    <div className="flex justify-between text-[#8C6D42]">
+                      <span>Launch Savings:</span>
+                      <span>- ₹{totalSavings}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Shipping Charges:</span>
+                      <span className="text-emerald-700 font-sans uppercase text-[10px] tracking-wider font-semibold">
+                        Complimentary
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-lg font-serif text-[#110D09] pt-3 border-t border-[#E8E2D8] font-bold">
+                      <span>Total Amount Payable:</span>
+                      <span>₹{subtotalPayableToday}</span>
+                    </div>
                   </div>
-                  <div className="flex justify-between text-[#8C6D42]">
-                    <span>Privilege Savings:</span>
-                    <span>- ₹{totalSavings}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Shipping Charges:</span>
-                    <span className="text-emerald-700 font-sans uppercase text-[10px] tracking-wider font-semibold">
-                      Complimentary
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-lg font-serif text-[#110D09] pt-3 border-t border-[#E8E2D8] font-bold">
-                    <span>Total Amount Payable:</span>
-                    <span>₹{subtotalPayableToday}</span>
-                  </div>
-                </div>
 
-                <div className="p-3 bg-[#FAF8F5] border border-[#E8DFD3] text-[10px] text-[#8C6D42] font-mono text-center">
-                  ✨ Pre-Order Privilege: Flat ₹399 per bottle. Instant UPI, Cards &amp; NetBanking via Razorpay.
-                </div>
+                  <div className="p-3 bg-[#FAF8F5] border border-[#E8DFD3] text-[10px] text-[#8C6D42] font-mono text-center">
+                    ✨ Launch Offer: ₹499 per bottle (MRP ₹599). Instant UPI, Cards &amp; NetBanking via Razorpay.
+                  </div>
 
-                <div className="pt-1">
-                  <Link
-                    href="/checkout"
-                    className="w-full btn-luxury-primary flex items-center justify-center space-x-2 py-4"
-                  >
-                    <span>Proceed to Checkout</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                </div>
+                  <div className="pt-1">
+                    <Link
+                      href="/checkout"
+                      className="w-full btn-luxury-primary flex items-center justify-center space-x-2 py-4"
+                    >
+                      <span>Proceed to Checkout</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                  </div>
 
-                <div className="flex items-center space-x-2 text-[11px] text-[#110D09]/50 font-light justify-center">
-                  <ShieldCheck className="w-4 h-4 text-[#8C6D42]" />
-                  <span>Powered by Razorpay • PCI-DSS Level 1</span>
+                  <div className="flex items-center space-x-2 text-[11px] text-[#110D09]/50 font-light justify-center">
+                    <ShieldCheck className="w-4 h-4 text-[#8C6D42]" />
+                    <span>Powered by Razorpay • PCI-DSS Level 1</span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
         )}
       </div>
     </div>

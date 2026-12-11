@@ -7,16 +7,16 @@
       "collection": "Cacaoaveil",
       "category": "Unisex",
       "volume": "50 ML",
-      "status": "Out of Stock",
-      "isAvailable": false,
+      "status": "Available",
+      "isAvailable": true,
       "isPreorder": false,
       "isComingSoon": false,
       "standardPrice": 599,
-      "fullPrice": 399,
-      "preorderFullPrice": 399,
-      "reserveTotal": 449,
-      "depositToday": 314,
-      "balanceRemaining": 135,
+      "fullPrice": 499,
+      "preorderFullPrice": 499,
+      "reserveTotal": 499,
+      "depositToday": 499,
+      "balanceRemaining": 0,
       "images": [
         "/products/cacao-citrine-1-v3.jpg",
         "/products/cacao-citrine-2-v3.jpg",
@@ -29,10 +29,8 @@
         "Creamy Chocolate & Vanilla",
         "Cacao Shell Veil"
       ],
-      "inventory": 0,
-      "featured": true,
-      "slotStatus": "Current Slot Sold Out • Out of Stock",
-      "nextSlotNotice": "Next batch slot dropping soon. Drop your email to get notified."
+      "inventory": 100,
+      "featured": true
     },
     {
       "id": "silken-sambac",
@@ -253,7 +251,7 @@
     "headquarters": "Jaipur, Rajasthan, India",
     "instagramUrl": "https://www.instagram.com/valcura__?cplk=MWdscXZoN3BqY3Q3NQ==",
     "instagramHandle": "@valcura__",
-    "shipping": "Complimentary standard delivery on all pre-orders across India.",
+    "shipping": "Complimentary insured delivery on all orders across India.",
     "cancellationPolicy": "Free cancellation within 24 hours via email to valcura08@gmail.com with 100% full refund. Due to cosmetic hygiene standards, opened bottles cannot be returned. 100% money back for transit damage reported within 24 hours.",
     "registeredUsers": [
       {

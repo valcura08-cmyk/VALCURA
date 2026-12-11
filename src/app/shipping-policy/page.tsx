@@ -26,24 +26,19 @@ export default function ShippingPolicyPage() {
               1. Complimentary Delivery Across India
             </h2>
             <p>
-              VALCURA provides complimentary insured shipping for all pre-orders within India. There
+              VALCURA provides complimentary insured shipping for all orders within India. There
               are no additional delivery fees or shipping surcharges added at checkout.
             </p>
           </div>
 
           <div className="space-y-3">
             <h2 className="text-base font-serif uppercase tracking-wide text-[#8C6D3F]">
-              2. Pre-Order Dispatch Timeline
+              2. Dispatch Timeline
             </h2>
             <p>
-              Cacao Citrine is currently in pre-order allocation. Bottles are dispatched sequentially
-              based on order confirmation timestamp once bottling is complete. Customers receive
-              instant tracking updates via email and SMS when the consignment is handed over to our
-              express courier partner.
-            </p>
-            <p className="text-[#888075] italic">
-              [Note for Brand Owner: Estimated production completion and batch release dates can be
-              updated directly in the admin settings.]
+              Cacao Citrine (50 ML Eau de Parfum) is in stock and dispatched promptly following
+              verified Razorpay payment confirmation. Customers receive tracking updates via email
+              and SMS once the consignment is handed over to our express courier partner.
             </p>
           </div>
 

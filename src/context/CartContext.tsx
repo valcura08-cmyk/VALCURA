@@ -45,7 +45,6 @@ interface CartContextType {
   clearCart: () => void;
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
-  // Computed values
   totalQuantity: number;
   subtotalPayableToday: number;
   totalRemainingBalance: number;
@@ -57,11 +56,7 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 const STANDARD_PRICE = 599;
-const FULL_PRICE = 399;
-const PREORDER_FULL_PRICE = 399;
-const RESERVE_TOTAL = 449;
-const DEPOSIT_TODAY = 314;
-const BALANCE_REMAINING = 135;
+const SELLING_PRICE = 499;
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -73,7 +68,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     try {
       const stored = localStorage.getItem('valcura_cart');
       if (stored) {
-        setItems(JSON.parse(stored));
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          // Normalize pricing in case stale ₹399 cart data was stored locally
+          const normalized = parsed.map((i: any) => ({
+            ...i,
+            image: i.image && !String(i.image).includes('perfume-front') ? i.image : '/products/cacao-citrine-1-v3.jpg',
+            standardUnitPrice: STANDARD_PRICE,
+            fullUnitPrice: SELLING_PRICE,
+            depositUnitPrice: SELLING_PRICE,
+            balanceUnitPrice: 0,
+            reserveTotalUnitPrice: SELLING_PRICE,
+            paymentPlan: 'standard_full' as CartPaymentPlan,
+          }));
+          setItems(normalized);
+        }
       }
     } catch (e) {
       console.error('Failed to load cart from storage', e);
@@ -99,7 +108,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       | 'balanceUnitPrice'
       | 'reserveTotalUnitPrice'
     >,
-    paymentPlan: CartPaymentPlan = 'preorder_full'
+    _paymentPlan: CartPaymentPlan = 'standard_full'
   ) => {
     setItems((prev) => {
       const existing = prev.find((i) => i.productId === item.productId);
@@ -108,8 +117,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           i.productId === item.productId
             ? {
                 ...i,
-                quantity: i.quantity + item.quantity,
-                paymentPlan: 'preorder_full',
+                quantity: Math.min(10, i.quantity + item.quantity),
+                paymentPlan: 'standard_full',
+                standardUnitPrice: STANDARD_PRICE,
+                fullUnitPrice: SELLING_PRICE,
+                depositUnitPrice: SELLING_PRICE,
+                balanceUnitPrice: 0,
+                reserveTotalUnitPrice: SELLING_PRICE,
               }
             : i
         );
@@ -118,12 +132,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         {
           ...item,
-          paymentPlan: 'preorder_full',
+          paymentPlan: 'standard_full',
           standardUnitPrice: STANDARD_PRICE,
-          fullUnitPrice: PREORDER_FULL_PRICE,
-          depositUnitPrice: PREORDER_FULL_PRICE,
+          fullUnitPrice: SELLING_PRICE,
+          depositUnitPrice: SELLING_PRICE,
           balanceUnitPrice: 0,
-          reserveTotalUnitPrice: PREORDER_FULL_PRICE,
+          reserveTotalUnitPrice: SELLING_PRICE,
         },
       ];
     });
@@ -136,7 +150,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     setItems((prev) =>
-      prev.map((i) => (i.productId === productId ? { ...i, quantity } : i))
+      prev.map((i) => (i.productId === productId ? { ...i, quantity: Math.min(10, quantity) } : i))
     );
   };
 
@@ -147,9 +161,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateAllPaymentPlans = (plan: CartPaymentPlan) => {
-    setItems((prev) =>
-      prev.map((i) => ({ ...i, paymentPlan: plan }))
-    );
+    setItems((prev) => prev.map((i) => ({ ...i, paymentPlan: plan })));
   };
 
   const removeFromCart = (productId: string) => {
@@ -160,12 +172,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setItems([]);
   };
 
-  // Calculations - Flat ₹399 Pre-Order Rate
   const totalQuantity = items.reduce((acc, i) => acc + i.quantity, 0);
-
-  const subtotalPayableToday = totalQuantity * PREORDER_FULL_PRICE; // ₹399 per bottle
-  const totalRemainingBalance = 0; // Flat ₹399, no remaining balance
-  const totalOrderPlanValue = totalQuantity * PREORDER_FULL_PRICE;
+  const subtotalPayableToday = totalQuantity * SELLING_PRICE;
+  const totalRemainingBalance = 0;
+  const totalOrderPlanValue = totalQuantity * SELLING_PRICE;
   const totalStandardValue = totalQuantity * STANDARD_PRICE;
   const totalSavings = Math.max(0, totalStandardValue - totalOrderPlanValue);
 

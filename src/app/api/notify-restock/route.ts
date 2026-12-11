@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
         name: cleanName || 'Waitlist Customer',
         email: cleanEmail,
         subject: `🔔 Restock Slot Request: ${product}`,
-        message: `Customer joined next slot priority waitlist for ${product}. Phone/WhatsApp: ${cleanPhone || 'None'}. Timestamp: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST.`,
+        message: `Customer joined priority waitlist for ${product}. Phone: ${cleanPhone || 'None'}. Timestamp: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST.`,
         createdAt: timestamp,
       });
       await recordNewsletterLead(cleanEmail, `waitlist:${product}`);

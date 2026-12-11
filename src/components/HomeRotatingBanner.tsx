@@ -18,7 +18,7 @@ const slides: BannerSlide[] = [
   {
     id: 'cacaoaveil',
     image: '/brand/home-banner-cacaoaveil.jpg',
-    title: 'Cacao Citrine • Pre-Order Next Batch at ₹399',
+    title: 'Cacao Citrine • Now Available at ₹499',
     link: '/product/cacao-citrine',
     bgColor: '#3D2314',
     objectPosition: 'center center',

@@ -178,7 +178,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pr
             <div className="p-4 bg-white border border-[#E8E2D8] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-mono">
               <div className="flex items-center space-x-2 text-emerald-800">
                 <Sparkles className="w-4 h-4 text-[#8C6D42] shrink-0" />
-                <span className="font-bold">You will be notified soon on WhatsApp &amp; Email</span>
+                <span className="font-bold">You will be notified soon via Email &amp; SMS</span>
               </div>
               <div className="text-[#554D45]">
                 Primary contact: <strong className="text-[#110D09]">+91 {order.customer.phone}</strong>
@@ -224,12 +224,12 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pr
                       {item.productName || 'Cacao Citrine'}
                     </h4>
                     <p className="text-xs text-[#8C6D42] font-mono">
-                      {item.category || '50 ML Extrait de Parfum'} • Qty: {item.quantity} • Flat ₹399 Privilege Rate
+                      {item.category || '50 ML Eau de Parfum'} • Qty: {item.quantity} • ₹499 Launch Rate
                     </p>
                   </div>
                   <div className="text-right text-xs font-mono">
                     <p className="text-[#110D09] font-bold text-sm sm:text-base">
-                      ₹{item.paidToday || 399}
+                      ₹{item.paidToday || 499}
                     </p>
                     <span className="text-[10px] text-emerald-700 font-bold uppercase">
                       ✓ Paid in Full
@@ -242,7 +242,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pr
             <div className="p-3.5 bg-[#FAF8F5] border border-[#E8E2D8] rounded-xl flex items-center justify-between text-xs font-mono">
               <span className="text-[#554D45]">Total Amount Settled:</span>
               <strong className="text-emerald-800 font-bold text-sm sm:text-base">
-                ₹{order.amountPaidToday || 399}
+                ₹{order.amountPaidToday || 499}
               </strong>
             </div>
           </div>
@@ -283,18 +283,16 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pr
                 Updates dispatched to: <strong className="text-[#110D09] font-mono">{order.customer.email}</strong>
               </p>
               <p className="text-[11px] text-[#554D45] leading-relaxed font-light">
-                As soon as your bottle is packaged and sealed for courier dispatch, our concierge will ping you with live AWB tracking and delivery notifications.
+                As soon as your bottle is packaged and sealed for courier dispatch, our concierge will notify you with live AWB tracking details via email and SMS.
               </p>
               <div className="pt-2">
-                <a
-                  href={`https://wa.me/916378582047?text=Hello%20VALCURA%20Concierge,%20regarding%20my%20booked%20order%20${order.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center space-x-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-serif font-bold uppercase tracking-wider transition-colors shadow-md"
+                <Link
+                  href="/contact"
+                  className="inline-flex items-center space-x-2 px-4 py-2.5 bg-[#110D09] hover:bg-[#8C6D42] text-white rounded-xl text-xs font-serif font-bold uppercase tracking-wider transition-colors shadow-sm"
                 >
-                  <MessageCircle className="w-4 h-4 text-emerald-200" />
-                  <span>Chat with Concierge on WhatsApp (+91 6378582047)</span>
-                </a>
+                  <Mail className="w-4 h-4 text-[#DFCBB5]" />
+                  <span>Contact Client Concierge</span>
+                </Link>
               </div>
             </div>
           </div>

@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ShoppingBag, Bell } from 'lucide-react';
+import { ShoppingBag, ArrowRight } from 'lucide-react';
 import { getDb } from '@/lib/db';
 
 export const metadata = {
@@ -34,7 +34,6 @@ export default function CacaoaveilCollectionPage() {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/30" />
 
-          {/* Centered Editorial Typography */}
           <div className="absolute inset-0 flex flex-col justify-end pb-4 sm:pb-6 px-4 sm:px-6 lg:px-8 text-center text-white">
             <div className="max-w-2xl mx-auto space-y-1">
               <span className="text-[9px] tracking-luxury uppercase text-[#E8D7C3] font-mono font-bold block">
@@ -51,7 +50,6 @@ export default function CacaoaveilCollectionPage() {
         </div>
       </section>
 
-      {/* ONLY THE FRAGRANCES */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8">
         <div className="flex items-center justify-between pb-2.5 mb-4 border-b border-[#E8DFD3] text-xs font-mono text-[#110D09]/60">
           <span>Showing {products.length} Fragrances</span>
@@ -61,6 +59,8 @@ export default function CacaoaveilCollectionPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
           {products.map((product) => {
             const isAvailable = product.id === 'cacao-citrine';
+            const price = product.fullPrice || 499;
+            const mrp = product.standardPrice || 599;
 
             if (isAvailable) {
               return (
@@ -68,7 +68,6 @@ export default function CacaoaveilCollectionPage() {
                   key={product.id}
                   className="bg-[#FAF6EE] border border-[#E8DFD3] hover:border-[#8C6D42] rounded-2xl flex flex-col justify-between overflow-hidden shadow-sm hover:shadow-md transition-all duration-300"
                 >
-                  {/* Compact Product Image */}
                   <Link
                     href={`/product/${product.slug}`}
                     className="relative aspect-[16/10] max-h-40 sm:max-h-44 bg-[#F4ECE1] overflow-hidden block group"
@@ -82,13 +81,12 @@ export default function CacaoaveilCollectionPage() {
                       priority
                     />
                     <div className="absolute top-2 left-2">
-                      <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-amber-950 text-amber-200 border border-amber-600/40 font-bold rounded-full shadow-xs">
-                        Current Slot Sold Out • 50 ML
+                      <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-emerald-950 text-emerald-200 border border-emerald-500/40 font-bold rounded-full shadow-xs">
+                        In Stock • 50 ML
                       </span>
                     </div>
                   </Link>
 
-                  {/* Product Card Details */}
                   <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between space-y-2.5">
                     <div className="space-y-0.5 text-center">
                       <span className="text-[9px] text-[#8C6D42] font-mono uppercase tracking-wider font-semibold block">
@@ -102,13 +100,13 @@ export default function CacaoaveilCollectionPage() {
 
                       <div className="pt-1.5 flex items-baseline justify-center space-x-2">
                         <span className="text-lg sm:text-xl font-serif text-[#110D09] font-bold">
-                          ₹{product.fullPrice || 399}
+                          ₹{price}
                         </span>
                         <span className="text-[10px] text-[#110D09]/40 line-through font-mono">
-                          MRP ₹599
+                          MRP ₹{mrp}
                         </span>
-                        <span className="text-[9px] font-mono font-bold text-amber-900 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-300">
-                          Slot Full
+                        <span className="text-[9px] font-mono font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                          Save ₹{mrp - price}
                         </span>
                       </div>
                     </div>
@@ -119,14 +117,14 @@ export default function CacaoaveilCollectionPage() {
                         className="w-full py-2.5 px-3 bg-[#110D09] hover:bg-[#8C6D42] text-white text-[11px] font-serif font-bold uppercase tracking-[0.16em] rounded-xl transition-all shadow-2xs hover:shadow-sm active:scale-[0.98] flex items-center justify-center space-x-1.5 cursor-pointer text-center"
                       >
                         <ShoppingBag className="w-3.5 h-3.5" />
-                        <span>Pre-Order Next Slot • ₹{product.fullPrice || 399}</span>
+                        <span>Order Now • ₹{price}</span>
                       </Link>
                       <Link
-                        href={`/product/${product.slug}#notify`}
+                        href={`/product/${product.slug}`}
                         className="w-full py-1.5 px-3 bg-[#FAF8F5] hover:bg-[#FAF6EE] text-[#8C6D42] hover:text-[#110D09] border border-[#E8DFD3] text-[10px] font-mono font-bold uppercase tracking-wider rounded-lg transition-all active:scale-[0.98] flex items-center justify-center space-x-1 cursor-pointer text-center"
                       >
-                        <Bell className="w-3 h-3" />
-                        <span>Notify Me For Drop</span>
+                        <span>Explore Fragrance</span>
+                        <ArrowRight className="w-3 h-3" />
                       </Link>
                     </div>
                   </div>
@@ -134,7 +132,6 @@ export default function CacaoaveilCollectionPage() {
               );
             }
 
-            // Blurred Teaser Bottles (Silken Sambac / Roasted Zest)
             return (
               <div
                 key={product.id}
@@ -153,7 +150,7 @@ export default function CacaoaveilCollectionPage() {
                   />
                   <div className="absolute top-2 left-2">
                     <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-amber-900 text-white font-bold rounded-full shadow-xs">
-                      Formulation in Progress
+                      Coming Soon
                     </span>
                   </div>
                 </Link>
@@ -178,7 +175,7 @@ export default function CacaoaveilCollectionPage() {
                       href={`/product/${product.slug}`}
                       className="w-full py-2 bg-[#F3EFE8] hover:bg-[#110D09] hover:text-white text-[#110D09] text-[10px] sm:text-xs font-mono font-semibold uppercase tracking-wider rounded-xl transition-all duration-200 block text-center"
                     >
-                      View Private Formulation →
+                      View Teaser →
                     </Link>
                   </div>
                 </div>

@@ -295,7 +295,7 @@ export default function FragranceFinderPage() {
                       className="object-cover"
                     />
                     <div className="absolute top-3 left-3 bg-[#110D09] text-white text-[10px] tracking-widest uppercase font-semibold px-2 py-0.5">
-                      Pre-order Available
+                      In Stock • Ready to Ship
                     </div>
                   </div>
 
@@ -331,11 +331,11 @@ export default function FragranceFinderPage() {
                       </div>
                     </div>
 
-                    {/* Pre-order Pricing */}
+                    {/* Launch Pricing */}
                     <div className="pt-2 border-t border-[#E8E2D8] flex items-baseline justify-between text-xs font-mono">
-                      <span className="text-[#110D09]/60">Full Pre-Order: ₹{result.product.fullPrice}</span>
+                      <span className="text-[#110D09]/60 line-through">MRP: ₹{result.product.standardPrice || 599}</span>
                       <span className="text-[#110D09] font-bold">
-                        Or 70% Reserve: ₹{result.product.depositToday}
+                        Launch Offer: ₹{result.product.fullPrice || 499}
                       </span>
                     </div>
 
@@ -345,7 +345,7 @@ export default function FragranceFinderPage() {
                         href={`/product/${result.product.slug}`}
                         className="btn-luxury-primary text-center flex-1"
                       >
-                        View Fragrance & Pre-Order
+                        View Fragrance &amp; Order Now
                       </Link>
                       <Link
                         href="/collections/cacaoaveil"

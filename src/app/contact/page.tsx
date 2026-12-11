@@ -159,10 +159,10 @@ export default function ContactUsPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-[#554D45] font-light mb-1">Mobile Number (with WhatsApp)</label>
+                        <label className="block text-[#554D45] font-light mb-1">Mobile Number (+91)</label>
                         <input
                           type="tel"
-                          placeholder="+91 98765 43210"
+                          placeholder="+91 9876543210"
                           value={form.phone}
                           onChange={(e) => setForm({ ...form, phone: e.target.value })}
                           className="w-full bg-[#FAF8F5] border border-[#D5CDC2] p-3 text-[#110D09] focus:outline-none focus:border-[#8C6D3F]"

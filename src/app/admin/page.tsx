@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -777,12 +777,12 @@ export default function AdminDashboardPage() {
           {/* KPI 1: Total Revenue */}
           <div className="bg-white border border-[#E8E2D8] p-4 space-y-1.5 shadow-sm">
             <span className="text-[10px] tracking-widest uppercase text-[#110D09]/50 font-mono block">
-              Pre-Order Revenue
+              Total Revenue
             </span>
             <p className="text-2xl font-serif text-[#110D09] font-bold">
               ₹{data.stats.totalRevenueCollected}
             </p>
-            <p className="text-[10px] text-emerald-700 font-mono font-medium">Flat ₹399 Privileges</p>
+            <p className="text-[10px] text-emerald-700 font-mono font-medium">₹499 Launch Price (MRP ₹599)</p>
           </div>
 
           {/* KPI 2: Bottles Reserved */}
@@ -1068,18 +1068,18 @@ export default function AdminDashboardPage() {
                                     {item.productName || 'Cacao Citrine'}
                                   </p>
                                   <p className="text-[11px] text-[#110D09]/60 font-mono">
-                                    {item.category || '50 ML Extrait de Parfum'} • Qty: {item.quantity}
+                                    {item.category || '50 ML Eau de Parfum'} • Qty: {item.quantity}
                                   </p>
                                 </div>
                                 <span className="font-mono font-bold text-[#110D09]">
-                                  ₹{item.paidToday || 399}
+                                  ₹{item.paidToday || 499}
                                 </span>
                               </div>
                             ))}
 
                             <div className="pt-2 border-t border-[#E8E2D8] flex justify-between font-mono">
-                              <span className="text-[#110D09]/60">Pre-Order Amount Paid:</span>
-                              <span className="text-emerald-800 font-bold">₹{order.amountPaidToday || 399}</span>
+                              <span className="text-[#110D09]/60">Amount Paid:</span>
+                              <span className="text-emerald-800 font-bold">₹{order.amountPaidToday || 499}</span>
                             </div>
 
                             {/* UTR / Transaction badge */}
@@ -1087,14 +1087,14 @@ export default function AdminDashboardPage() {
                               <span className="text-[#110D09]/50">UTR / Ref:</span>
                               <div className="flex items-center space-x-1">
                                 <span className="font-bold text-[#110D09]">
-                                  {order.paymentTransactionId || 'Awaiting UTR'}
+                                  {order.paymentTransactionId || 'Pending'}
                                 </span>
                                 {order.paymentTransactionId && (
                                   <button
                                     type="button"
-                                    onClick={() => handleCopy(order.paymentTransactionId, 'UTR')}
+                                    onClick={() => handleCopy(order.paymentTransactionId, 'Transaction ID')}
                                     className="p-1 hover:text-[#8C6D42]"
-                                    title="Copy UTR"
+                                    title="Copy Transaction ID"
                                   >
                                     <Copy className="w-3 h-3" />
                                   </button>
@@ -1122,25 +1122,16 @@ export default function AdminDashboardPage() {
                         {/* Column 2: Client Delivery Address */}
                         <div className="md:col-span-4 space-y-2">
                           <span className="text-[10px] tracking-luxury uppercase text-[#8C6D42] font-mono block font-medium">
-                            Delivery Address & Contact
+                            Delivery Address &amp; Contact
                           </span>
                           <div className="p-3 bg-[#FAF8F5] border border-[#E8E2D8] space-y-1.5">
                             <p className="font-semibold text-sm text-[#110D09]">
                               {order.customer.fullName}
                             </p>
 
-                            {/* Mobile with 1-Click WhatsApp & Call */}
+                            {/* Mobile with 1-Click Call */}
                             <div className="flex items-center space-x-3 text-xs font-mono">
                               <span className="text-[#110D09]">+91 {order.customer.phone}</span>
-                              <a
-                                href={`https://wa.me/91${order.customer.phone?.replace(/[^0-9]/g, '')}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[10px] bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100"
-                              >
-                                <MessageCircle className="w-3 h-3 text-emerald-700" />
-                                <span>WhatsApp</span>
-                              </a>
                               <a
                                 href={`tel:+91${order.customer.phone}`}
                                 className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[10px] bg-blue-50 text-blue-800 border border-blue-300 hover:bg-blue-100"
@@ -1392,13 +1383,11 @@ export default function AdminDashboardPage() {
                             <div className="flex items-center space-x-2 pt-1 font-mono">
                               <span className="text-[#110D09]">+91 {req.phone}</span>
                               <a
-                                href={`https://wa.me/91${req.phone.replace(/[^0-9]/g, '')}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-emerald-700 hover:underline inline-flex items-center space-x-1"
+                                href={`tel:+91${req.phone.replace(/[^0-9]/g, '')}`}
+                                className="text-blue-700 hover:underline inline-flex items-center space-x-1"
                               >
-                                <MessageCircle className="w-3 h-3" />
-                                <span>WhatsApp</span>
+                                <Phone className="w-3 h-3" />
+                                <span>Call</span>
                               </a>
                             </div>
                           )}
@@ -1406,7 +1395,7 @@ export default function AdminDashboardPage() {
 
                         <div className="md:col-span-8 space-y-2">
                           <span className="text-[10px] tracking-luxury uppercase text-[#8C6D42] font-mono block">
-                            Message & Request Details
+                            Message &amp; Request Details
                           </span>
                           <p className="font-serif text-sm font-semibold text-[#110D09]">
                             {req.subject || 'Website Inquiry'}
@@ -1454,15 +1443,11 @@ export default function AdminDashboardPage() {
 
                           {req.phone && (
                             <a
-                              href={`https://wa.me/91${req.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(
-                                req.name
-                              )},%20this%20is%20the%20VALCURA%20Concierge%20regarding%20your%20inquiry.`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="px-3 py-1.5 bg-emerald-50 border border-emerald-300 text-xs font-mono text-emerald-900 hover:bg-emerald-600 hover:text-white transition-colors flex items-center space-x-1"
+                              href={`tel:+91${req.phone.replace(/[^0-9]/g, '')}`}
+                              className="px-3 py-1.5 bg-blue-50 border border-blue-300 text-xs font-mono text-blue-900 hover:bg-blue-600 hover:text-white transition-colors flex items-center space-x-1"
                             >
-                              <MessageCircle className="w-3.5 h-3.5" />
-                              <span>WhatsApp</span>
+                              <Phone className="w-3.5 h-3.5" />
+                              <span>Call</span>
                             </a>
                           )}
                         </div>
@@ -1686,8 +1671,8 @@ export default function AdminDashboardPage() {
                           <span className="text-[#110D09]">{product.inventory} units</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-[#110D09]/50">Flat Pre-Order Price:</span>
-                          <span className="text-[#110D09] font-semibold">₹399 (List ₹599)</span>
+                          <span className="text-[#110D09]/50">Launch Price:</span>
+                          <span className="text-[#110D09] font-semibold">₹{product.fullPrice || 499} (MRP ₹{product.standardPrice || 599})</span>
                         </div>
                         {product.notes.length > 0 && (
                           <div className="pt-1 text-[11px] text-[#110D09]/70">
@@ -1743,7 +1728,7 @@ export default function AdminDashboardPage() {
                         className="w-full py-2 bg-[#FAF8F5] border border-[#D5CDC2] text-xs text-[#110D09] hover:bg-[#F3EFE8] transition-colors flex items-center justify-center space-x-2 font-mono font-medium"
                       >
                         <Edit className="w-3.5 h-3.5" />
-                        <span>Edit Price, Stock & Details</span>
+                        <span>Edit Price, Stock &amp; Details</span>
                       </button>
                     </div>
                   </div>
@@ -1759,13 +1744,13 @@ export default function AdminDashboardPage() {
             <div className="bg-white border border-[#E8E2D8] p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
               <div>
                 <span className="text-[10px] tracking-luxury uppercase text-[#8C6D42] font-mono font-bold block">
-                  Next Batch Priority Leads
+                  Priority Leads
                 </span>
                 <h2 className="text-xl font-serif text-[#110D09] font-bold">
                   Restock Waitlist ({data?.restockWaitlist?.length || 0} Customers)
                 </h2>
                 <p className="text-xs text-[#110D09]/65">
-                  Customers who entered their email to get notified the second Cacao Citrine is back in stock.
+                  Customers who entered their email to get notified about stock updates.
                 </p>
               </div>
 
@@ -1801,14 +1786,14 @@ export default function AdminDashboardPage() {
               {(!data?.restockWaitlist || data.restockWaitlist.length === 0) ? (
                 <div className="py-16 text-center text-[#110D09]/50 font-mono text-xs">
                   <Bell className="w-8 h-8 mx-auto mb-2 text-[#8C6D42] opacity-40" />
-                  <p>No restock requests yet. Submissions from the product page will appear here immediately.</p>
+                  <p>No restock requests yet.</p>
                 </div>
               ) : (
                 <table className="w-full text-left text-xs font-mono border-collapse">
                   <thead>
                     <tr className="bg-[#FAF8F5] border-b border-[#E8E2D8] text-[#8C6D42] uppercase text-[10px] tracking-wider">
                       <th className="py-3 px-4">Customer Email</th>
-                      <th className="py-3 px-4">WhatsApp / Phone</th>
+                      <th className="py-3 px-4">Mobile Number</th>
                       <th className="py-3 px-4">Requested Scent</th>
                       <th className="py-3 px-4">Received Time</th>
                       <th className="py-3 px-4 text-right">Quick Action</th>
@@ -1828,12 +1813,10 @@ export default function AdminDashboardPage() {
                           <td className="py-3.5 px-4 text-[#554D45]">
                             {cleanPhone ? (
                               <a
-                                href={`https://wa.me/91${cleanPhone}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-emerald-700 hover:text-emerald-900 font-bold flex items-center space-x-1"
+                                href={`tel:+91${cleanPhone}`}
+                                className="text-blue-700 hover:text-blue-900 font-bold flex items-center space-x-1"
                               >
-                                <MessageCircle className="w-3.5 h-3.5" />
+                                <Phone className="w-3.5 h-3.5" />
                                 <span>{item.phone}</span>
                               </a>
                             ) : (
@@ -1851,14 +1834,10 @@ export default function AdminDashboardPage() {
                           <td className="py-3.5 px-4 text-right space-x-1.5">
                             {cleanPhone && (
                               <a
-                                href={`https://wa.me/91${cleanPhone}?text=${encodeURIComponent(
-                                  `Hello! Good news from VALCURA: Cacao Citrine fresh slot is now live. Here is your VIP booking link: https://valcura.vercel.app/product/cacao-citrine`
-                                )}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center space-x-1 py-1 px-2.5 bg-emerald-600 text-white rounded text-[10px] font-bold hover:bg-emerald-700 transition-colors"
+                                href={`tel:+91${cleanPhone}`}
+                                className="inline-flex items-center space-x-1 py-1 px-2.5 bg-blue-600 text-white rounded text-[10px] font-bold hover:bg-blue-700 transition-colors"
                               >
-                                <span>WhatsApp Alert</span>
+                                <span>Call</span>
                               </a>
                             )}
                             <button
@@ -1915,17 +1894,6 @@ export default function AdminDashboardPage() {
 
                 {/* Direct Action Contacts */}
                 <div className="flex items-center space-x-2">
-                  {selectedCustomer.phone && (
-                    <a
-                      href={`https://wa.me/91${selectedCustomer.phone.replace(/[^0-9]/g, '')}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3 py-1.5 bg-emerald-50 border border-emerald-300 text-xs font-mono text-emerald-900 hover:bg-emerald-600 hover:text-white transition-colors flex items-center space-x-1"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>WhatsApp</span>
-                    </a>
-                  )}
                   {selectedCustomer.phone && (
                     <a
                       href={`tel:+91${selectedCustomer.phone}`}
@@ -2324,11 +2292,11 @@ export default function AdminDashboardPage() {
 
               <div>
                 <label className="block text-[#110D09]/70 font-mono mb-1">
-                  Pre-Order Privilege Price (₹)
+                  Selling Price (₹)
                 </label>
                 <input
                   type="number"
-                  value={editingProduct.fullPrice || 399}
+                  value={editingProduct.fullPrice || 499}
                   onChange={(e) =>
                     setEditingProduct({ ...editingProduct, fullPrice: Number(e.target.value) })
                   }

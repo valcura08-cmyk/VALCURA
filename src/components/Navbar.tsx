@@ -291,7 +291,7 @@ export default function Navbar() {
               <Search className="w-5 h-5 text-[#8C6D42]" />
               <input
                 type="text"
-                placeholder="Search notes, collections, or moods (e.g. Citrus, Chocolate, Pre-order)..."
+                placeholder="Search notes, collections, or moods (e.g. Citrus, Chocolate, Bergamot)..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 autoFocus
@@ -315,7 +315,7 @@ export default function Navbar() {
                   { name: 'After Hours (Mood 02)', href: '/moods/after-hours' },
                   { name: 'Slow Moments (Mood 04)', href: '/moods/slow-moments' },
                   { name: 'Cacaoaveil Collection', href: '/collections/cacaoaveil' },
-                  { name: 'Join Next Slot Waitlist (₹399)', href: '/product/cacao-citrine#notify' },
+                  { name: 'Order Cacao Citrine (₹499)', href: '/product/cacao-citrine' },
                   { name: 'About VALCURA', href: '/our-story' },
                 ].map((tag) => (
                   <Link

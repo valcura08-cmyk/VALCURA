@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import Script from 'next/script';
@@ -21,14 +21,21 @@ import {
   Wallet,
   CheckCircle2,
   AlertCircle,
-  Bell,
   ArrowRight,
   MapPin,
+  ChevronDown,
+  Search,
+  Check,
+  Cpu,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { Product } from '@/lib/db';
-import { INDIA_STATES_AND_CITIES } from '@/data/indiaLocations';
+import {
+  ALL_INDIAN_STATES,
+  getCitiesForState,
+} from '@/data/indiaLocations';
+import { validateOrderSmartly, normalizeIndianMobile } from '@/lib/smartValidator';
 
 declare global {
   interface Window {
@@ -44,6 +51,138 @@ interface Props {
 }
 
 type PreferredMethod = 'all' | 'upi' | 'card' | 'netbanking' | 'wallet';
+
+interface ScrollSelectProps {
+  label: string;
+  placeholder: string;
+  searchPlaceholder: string;
+  value: string;
+  options: string[];
+  disabled?: boolean;
+  error?: string;
+  onChange: (val: string) => void;
+}
+
+function ScrollSelect({
+  label,
+  placeholder,
+  searchPlaceholder,
+  value,
+  options,
+  disabled = false,
+  error,
+  onChange,
+}: ScrollSelectProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  const filteredOptions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter((opt) => opt.toLowerCase().includes(q));
+  }, [options, query]);
+
+  return (
+    <div ref={containerRef} className="relative">
+      <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold mb-1.5">
+        {label} <span className="text-rose-600">*</span>
+      </label>
+
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => {
+          if (!disabled) {
+            setOpen((prev) => !prev);
+            setQuery('');
+          }
+        }}
+        className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs transition-all text-left cursor-pointer ${
+          disabled
+            ? 'bg-neutral-100 border-[#E8DFD3] text-[#888075] cursor-not-allowed'
+            : error
+            ? 'bg-rose-50/40 border-rose-400 text-[#110D09]'
+            : open
+            ? 'bg-white border-[#110D09] ring-1 ring-[#110D09] text-[#110D09]'
+            : 'bg-[#FAF8F5] border-[#D5CDC2] hover:border-[#8C6D42] text-[#110D09]'
+        }`}
+      >
+        <span className={value ? 'font-medium text-[#110D09] truncate' : 'text-[#888075] truncate'}>
+          {value || placeholder}
+        </span>
+        <ChevronDown
+          className={`w-4 h-4 text-[#8C6D42] shrink-0 transition-transform ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute left-0 right-0 mt-1.5 z-40 bg-white border border-[#D5CDC2] rounded-xl shadow-2xl overflow-hidden animate-fade-in">
+          {/* Search Bar inside Scroll Dropdown */}
+          <div className="p-2 border-b border-[#E8DFD3] bg-[#FAF8F5] flex items-center gap-2">
+            <Search className="w-3.5 h-3.5 text-[#8C6D42] shrink-0" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={searchPlaceholder}
+              autoFocus
+              className="w-full bg-transparent text-xs text-[#110D09] placeholder:text-[#888075] focus:outline-none"
+            />
+          </div>
+
+          {/* Scrollable List */}
+          <div className="max-h-56 overflow-y-auto divide-y divide-[#FAF6EE]">
+            {filteredOptions.length === 0 ? (
+              <div className="px-3.5 py-4 text-xs font-mono text-[#888075] text-center">
+                No match found
+              </div>
+            ) : (
+              filteredOptions.map((opt) => {
+                const isSelected = opt.toLowerCase() === value.toLowerCase();
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => {
+                      onChange(opt);
+                      setOpen(false);
+                      setQuery('');
+                    }}
+                    className={`w-full px-3.5 py-2.5 text-xs text-left flex items-center justify-between transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#110D09] text-[#FAF7F2] font-bold'
+                        : 'text-[#110D09] hover:bg-[#FAF6EE]'
+                    }`}
+                  >
+                    <span className="truncate">{opt}</span>
+                    {isSelected && <Check className="w-3.5 h-3.5 text-[#DFCBB5] shrink-0" />}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+
+      {error && (
+        <p className="text-[11px] text-rose-600 font-mono mt-1">{error}</p>
+      )}
+    </div>
+  );
+}
 
 export default function CheckoutClient({ products }: Props) {
   const router = useRouter();
@@ -62,7 +201,6 @@ export default function CheckoutClient({ products }: Props) {
     [products]
   );
 
-  // Check if checkout items (or flagship product) are open for live ordering
   const activeProductsForCart = useMemo(() => {
     if (items.length === 0) {
       return cacaoCitrine ? [cacaoCitrine] : [];
@@ -77,26 +215,36 @@ export default function CheckoutClient({ products }: Props) {
     return activeProductsForCart.every((p) => p.isAvailable || p.isPreorder);
   }, [activeProductsForCart]);
 
-  const unitPrice = cacaoCitrine?.fullPrice || 399;
+  const unitPrice = cacaoCitrine?.fullPrice || 499;
   const mrpPrice = cacaoCitrine?.standardPrice || 599;
   const bottleCount = totalQuantity > 0 ? totalQuantity : 1;
   const totalPayableAmount = bottleCount * unitPrice;
   const standardTotalValue = bottleCount * mrpPrice;
   const totalSavings = Math.max(0, standardTotalValue - totalPayableAmount);
 
-  // Shipping & Contact Form State
+  // Mandatory Customer Details State
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [email, setEmail] = useState(user?.email || '');
-  const [phone, setPhone] = useState(user?.phone || '');
+  const [phone, setPhone] = useState(user?.phone ? normalizeIndianMobile(user.phone) : '');
   const [addressLine1, setAddressLine1] = useState(user?.address || '');
-  const [addressLine2, setAddressLine2] = useState('');
-  const [landmark, setLandmark] = useState('');
-  const [selectedState, setSelectedState] = useState(user?.state || 'Delhi (NCT)');
-  const [city, setCity] = useState(user?.city || '');
   const [pincode, setPincode] = useState(user?.pincode || '');
+  const [selectedState, setSelectedState] = useState(user?.state || '');
+  const [city, setCity] = useState(user?.city || '');
 
+  // PIN Auto-detection State
+  const [pinLookupLoading, setPinLookupLoading] = useState(false);
+  const [pinDetectedInfo, setPinDetectedInfo] = useState<{
+    pincode: string;
+    state: string;
+    city: string;
+    postOffice?: string;
+  } | null>(null);
+  const [pinLookupError, setPinLookupError] = useState('');
+
+  // UI & Payment State
   const [preferredMethod, setPreferredMethod] = useState<PreferredMethod>('all');
   const [rzpScriptLoaded, setRzpScriptLoaded] = useState(false);
+  const [showFieldErrors, setShowFieldErrors] = useState(false);
   const [processingStage, setProcessingStage] = useState<
     'idle' | 'creating_order' | 'opening_gateway' | 'verifying_payment' | 'success'
   >('idle');
@@ -111,7 +259,7 @@ export default function CheckoutClient({ products }: Props) {
     if (user) {
       if (!fullName && user.fullName) setFullName(user.fullName);
       if (!email && user.email) setEmail(user.email);
-      if (!phone && user.phone) setPhone(user.phone);
+      if (!phone && user.phone) setPhone(normalizeIndianMobile(user.phone));
       if (!addressLine1 && user.address) setAddressLine1(user.address);
       if (!selectedState && user.state) setSelectedState(user.state);
       if (!city && user.city) setCity(user.city);
@@ -125,10 +273,95 @@ export default function CheckoutClient({ products }: Props) {
     }
   }, []);
 
+  // Automatically detect State & City when 6-digit Indian PIN code is entered
+  useEffect(() => {
+    const cleanPin = pincode.trim();
+    if (!/^[1-9]\d{5}$/.test(cleanPin)) {
+      setPinDetectedInfo(null);
+      setPinLookupError('');
+      return;
+    }
+
+    let cancelled = false;
+    setPinLookupLoading(true);
+    setPinLookupError('');
+
+    fetch(`/api/pincode?code=${encodeURIComponent(cleanPin)}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled) return;
+        if (data.success && data.state) {
+          setPinDetectedInfo({
+            pincode: cleanPin,
+            state: data.state,
+            city: data.city || '',
+            postOffice: data.postOffice || '',
+          });
+          setSelectedState(data.state);
+          if (data.city) {
+            setCity(data.city);
+          }
+        } else {
+          setPinDetectedInfo(null);
+          setPinLookupError(data.error || 'Could not detect PIN code region.');
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPinLookupError('');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setPinLookupLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pincode]);
+
+  // Cities shown in City scrollbar: strictly cities belonging to selectedState (+ detected city if not yet listed)
   const availableCities = useMemo(() => {
-    const match = INDIA_STATES_AND_CITIES.find((s) => s.state === selectedState);
-    return match ? match.cities : [];
-  }, [selectedState]);
+    if (!selectedState) return [];
+    const baseCities = getCitiesForState(selectedState);
+    if (
+      pinDetectedInfo &&
+      pinDetectedInfo.state.toLowerCase() === selectedState.toLowerCase() &&
+      pinDetectedInfo.city &&
+      !baseCities.some((c) => c.toLowerCase() === pinDetectedInfo.city.toLowerCase())
+    ) {
+      return [pinDetectedInfo.city, ...baseCities];
+    }
+    if (
+      city &&
+      !baseCities.some((c) => c.toLowerCase() === city.toLowerCase())
+    ) {
+      return [city, ...baseCities];
+    }
+    return baseCities;
+  }, [selectedState, pinDetectedInfo, city]);
+
+  // Live Smart AI Verification Report
+  const smartReport = useMemo(() => {
+    return validateOrderSmartly({
+      fullName,
+      email,
+      phone,
+      addressLine1,
+      pincode,
+      state: selectedState,
+      city,
+      detectedPinState: pinDetectedInfo?.state || null,
+    });
+  }, [fullName, email, phone, addressLine1, pincode, selectedState, city, pinDetectedInfo]);
+
+  const handleStateChange = (newState: string) => {
+    setSelectedState(newState);
+    const validCities = getCitiesForState(newState);
+    if (!validCities.some((c) => c.toLowerCase() === city.toLowerCase())) {
+      setCity('');
+    }
+  };
 
   const handleQuickAddCacaoCitrine = () => {
     if (!cacaoCitrine) return;
@@ -140,70 +373,50 @@ export default function CheckoutClient({ products }: Props) {
       category: cacaoCitrine.category,
       volume: cacaoCitrine.volume,
       quantity: 1,
-      paymentPlan: 'preorder_full',
+      paymentPlan: 'standard_full',
     });
-  };
-
-  const validateForm = (): string | null => {
-    if (fullName.trim().length < 2) return 'Please enter your full name.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      return 'Please enter a valid email address for your receipt and tracking updates.';
-    }
-    const cleanPhone = phone.replace(/\D/g, '').replace(/^91/, '').replace(/^0/, '');
-    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
-      return 'Please enter a valid 10-digit Indian mobile number.';
-    }
-    if (addressLine1.trim().length < 5) {
-      return 'Please enter your complete house/flat number and street address.';
-    }
-    if (!selectedState.trim() || !city.trim()) {
-      return 'Please select your State and enter your City.';
-    }
-    if (!/^[1-9]\d{5}$/.test(pincode.trim())) {
-      return 'Please enter a valid 6-digit Indian PIN code.';
-    }
-    return null;
   };
 
   const handleRazorpayCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
+    setShowFieldErrors(true);
     setErrorMsg('');
 
     if (!isStoreAcceptingOrders) {
-      setErrorMsg(
-        'This batch slot is currently sold out. Please join the VIP restock waitlist to be notified the moment our next batch opens.'
-      );
+      setErrorMsg('This fragrance is currently unavailable for checkout.');
       return;
     }
 
-    const validationError = validateForm();
-    if (validationError) {
-      setErrorMsg(validationError);
+    if (!smartReport.valid) {
+      const firstError =
+        Object.values(smartReport.errors)[0] ||
+        'Please complete all mandatory customer details accurately.';
+      setErrorMsg(firstError);
       return;
     }
 
     if (!window.Razorpay && !rzpScriptLoaded) {
       setErrorMsg(
-        'Razorpay payment gateway is still loading. Please wait a moment and try again.'
+        'Razorpay secure payment gateway is loading. Please wait a second and try again.'
       );
       return;
     }
 
-    const cleanPhone = phone.replace(/\D/g, '').replace(/^91/, '').replace(/^0/, '');
+    const cleanPhone = normalizeIndianMobile(phone);
     const orderItems =
       items.length > 0
         ? items.map((i) => ({
             productId: i.productId,
             name: i.name,
             quantity: i.quantity || 1,
-            paymentPlan: 'preorder_full',
+            paymentPlan: 'standard_full',
           }))
         : [
             {
               productId: cacaoCitrine?.id || 'cacao-citrine',
               name: cacaoCitrine?.name || 'Cacao Citrine',
               quantity: 1,
-              paymentPlan: 'preorder_full',
+              paymentPlan: 'standard_full',
             },
           ];
 
@@ -212,8 +425,6 @@ export default function CheckoutClient({ products }: Props) {
       email: email.trim().toLowerCase(),
       phone: cleanPhone,
       addressLine1: addressLine1.trim(),
-      addressLine2: addressLine2.trim(),
-      landmark: landmark.trim(),
       city: city.trim(),
       state: selectedState.trim(),
       pincode: pincode.trim(),
@@ -221,7 +432,6 @@ export default function CheckoutClient({ products }: Props) {
     const fingerprint = JSON.stringify({ customerPayload, orderItems });
 
     try {
-      // Step 1: Reuse existing unpaid order if details didn't change (prevents duplicate orders on retry)
       let orderId = pendingOrder?.fingerprint === fingerprint ? pendingOrder.orderId : '';
       let orderToken = pendingOrder?.fingerprint === fingerprint ? pendingOrder.orderToken : '';
 
@@ -246,7 +456,6 @@ export default function CheckoutClient({ products }: Props) {
         setPendingOrder({ orderId, orderToken, fingerprint });
       }
 
-      // Step 2: Create Razorpay Order on server (amount computed strictly server-side)
       setProcessingStage('opening_gateway');
       const rzpRes = await fetch('/api/payment/create-order', {
         method: 'POST',
@@ -260,7 +469,6 @@ export default function CheckoutClient({ products }: Props) {
 
       const rzpData = await rzpRes.json();
       if (!rzpRes.ok || !rzpData.success) {
-        // Clear cached order if server says order is no longer payable
         if (rzpRes.status === 400 || rzpRes.status === 404) {
           setPendingOrder(null);
         }
@@ -271,7 +479,6 @@ export default function CheckoutClient({ products }: Props) {
         throw new Error('Razorpay Checkout SDK failed to load. Please refresh and try again.');
       }
 
-      // Step 3: Launch Official Razorpay Checkout Modal
       const rzpOptions: Record<string, any> = {
         key: rzpData.keyId,
         amount: rzpData.amount,
@@ -281,8 +488,8 @@ export default function CheckoutClient({ products }: Props) {
         image: '/brand/valcura-emblem-dark.png',
         order_id: rzpData.rzpOrderId,
         prefill: {
-          name: fullName.trim(),
-          email: email.trim().toLowerCase(),
+          name: customerPayload.fullName,
+          email: customerPayload.email,
           contact: `+91${cleanPhone}`,
         },
         notes: {
@@ -297,7 +504,7 @@ export default function CheckoutClient({ products }: Props) {
           confirm_close: true,
           ondismiss: () => {
             setProcessingStage('idle');
-            setErrorMsg('Payment window closed before completion. You can retry securely below.');
+            setErrorMsg('Payment window closed before completion. You can retry safely below.');
           },
         },
         handler: async (response: {
@@ -340,7 +547,7 @@ export default function CheckoutClient({ products }: Props) {
             setProcessingStage('idle');
             setErrorMsg(
               verifyErr.message ||
-                'Could not verify payment signature. If money was deducted, contact valcura08@gmail.com.'
+                'Could not verify payment signature. If money was deducted, email valcura08@gmail.com.'
             );
           }
         },
@@ -398,23 +605,24 @@ export default function CheckoutClient({ products }: Props) {
   ];
 
   const isBusy = processingStage !== 'idle';
+  const phoneDigitsCount = normalizeIndianMobile(phone).length;
 
   return (
-    <div className="bg-[#FAF7F2] text-[#110D09] min-h-screen pb-14">
+    <div className="bg-[#FAF7F2] text-[#110D09] min-h-screen pb-16">
       <Script
         src="https://checkout.razorpay.com/v1/checkout.js"
         strategy="afterInteractive"
         onLoad={() => setRzpScriptLoaded(true)}
       />
 
-      {/* Top Security Strip */}
+      {/* Clean Editorial Security Header */}
       <div className="border-b border-[#E8DFD3] bg-white/95 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
           <Link
             href="/shop"
             className="text-xs tracking-luxury uppercase text-[#110D09] hover:text-[#8C6D42] font-semibold transition-colors"
           >
-            ← Return to Fragrances
+            ← Back to Fragrances
           </Link>
 
           <div className="flex items-center gap-2 text-[11px] font-mono text-[#554D45]">
@@ -427,87 +635,73 @@ export default function CheckoutClient({ products }: Props) {
         </div>
       </div>
 
-      {/* Main Content */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
-        {/* Luxury Editorial Header */}
-        <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8 space-y-1.5">
+      {/* Main Container */}
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-9">
+        {/* Luxury Title Block */}
+        <div className="text-center max-w-2xl mx-auto mb-7 sm:mb-9 space-y-2">
           <span className="text-[10px] tracking-[0.28em] uppercase text-[#8C6D42] font-mono font-bold block">
-            VALCURA Atelier Checkout
+            VALCURA • Authenticated Checkout
           </span>
-          <h1 className="text-2xl sm:text-4xl font-serif font-bold uppercase tracking-wide text-[#110D09]">
-            Secure Payment &amp; Delivery
+          <h1 className="text-3xl sm:text-4xl font-serif font-bold uppercase tracking-wide text-[#110D09]">
+            Delivery &amp; Razorpay Payment
           </h1>
           <p className="text-xs sm:text-sm text-[#554D45] font-light">
-            Pay seamlessly via UPI, Credit/Debit Cards, NetBanking, or Wallets — protected by Razorpay bank-grade verification.
+            Enter your PIN code for automatic city &amp; state detection, verified in real time before secure Razorpay checkout.
           </p>
         </div>
 
-        {/* Batch Availability Notice if Out of Stock */}
-        {!isStoreAcceptingOrders && (
-          <div className="mb-6 bg-amber-50 border border-amber-300 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-            <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-full bg-amber-900 text-amber-100 flex items-center justify-center shrink-0">
-                <Bell className="w-4 h-4" />
-              </div>
-              <div className="space-y-0.5">
-                <h2 className="text-xs sm:text-sm font-serif font-bold uppercase text-amber-950">
-                  Current Batch Slot Sold Out
-                </h2>
-                <p className="text-xs text-amber-900/85 font-light">
-                  Cacao Citrine is currently sold out for this slot. Join the priority waitlist so we notify you the instant the next slot opens.
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/product/cacao-citrine#notify"
-              className="btn-luxury-primary py-2.5 px-5 text-[11px] shrink-0"
-            >
-              Notify Me For Next Slot →
-            </Link>
-          </div>
-        )}
-
-        <form onSubmit={handleRazorpayCheckout}>
+        <form onSubmit={handleRazorpayCheckout} noValidate>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-            {/* LEFT COLUMN: Shipping + Razorpay Gateway */}
+            {/* LEFT COLUMN: Mandatory Customer Details + Smart AI Guard + Razorpay */}
             <div className="lg:col-span-7 space-y-5">
-              {/* STEP 1: Shipping & Contact */}
-              <div className="bg-white border border-[#E8DFD3] rounded-2xl p-5 sm:p-7 shadow-xs space-y-4">
+              {/* STEP 1: Mandatory Delivery Details */}
+              <div className="bg-white border border-[#E8DFD3] rounded-2xl p-5 sm:p-7 shadow-xs space-y-5">
                 <div className="flex items-center justify-between pb-3 border-b border-[#E8DFD3]">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-6 h-6 rounded-full bg-[#110D09] text-[#FAF7F2] text-[11px] font-mono font-bold flex items-center justify-center">
+                  <div className="flex items-center gap-3">
+                    <span className="w-7 h-7 rounded-full bg-[#110D09] text-[#FAF7F2] text-xs font-mono font-bold flex items-center justify-center">
                       1
                     </span>
                     <div>
                       <h2 className="text-sm sm:text-base font-serif font-bold uppercase tracking-wide text-[#110D09]">
-                        Delivery &amp; Contact Details
+                        Customer &amp; Delivery Details
                       </h2>
                       <p className="text-[11px] text-[#554D45] font-light">
-                        Where should we dispatch your sealed 50 ML flacon?
+                        All fields marked <span className="text-rose-600 font-bold">*</span> are mandatory
                       </p>
                     </div>
                   </div>
                   <MapPin className="w-4 h-4 text-[#8C6D42]" />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Full Name */}
                   <div className="sm:col-span-2">
-                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold mb-1">
-                      Full Name *
+                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold mb-1.5">
+                      Full Name <span className="text-rose-600">*</span>
                     </label>
                     <input
                       type="text"
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="e.g. Aarav Sharma"
-                      className="w-full bg-[#FAF8F5] border border-[#D5CDC2] rounded-xl px-3.5 py-2.5 text-xs text-[#110D09] focus:outline-none focus:border-[#110D09] focus:bg-white transition-colors"
+                      placeholder="Enter your full name"
+                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#110D09] border focus:outline-none transition-colors ${
+                        showFieldErrors && smartReport.errors.fullName
+                          ? 'bg-rose-50/40 border-rose-400 focus:border-rose-600'
+                          : 'bg-[#FAF8F5] border-[#D5CDC2] focus:border-[#110D09] focus:bg-white'
+                      }`}
                     />
+                    {showFieldErrors && smartReport.errors.fullName && (
+                      <p className="text-[11px] text-rose-600 font-mono mt-1">
+                        {smartReport.errors.fullName}
+                      </p>
+                    )}
                   </div>
 
+                  {/* Email Address */}
                   <div>
-                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold mb-1">
-                      Email Address *
+                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold mb-1.5">
+                      Email Address <span className="text-rose-600">*</span>
                     </label>
                     <input
                       type="email"
@@ -515,145 +709,224 @@ export default function CheckoutClient({ products }: Props) {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@domain.com"
-                      className="w-full bg-[#FAF8F5] border border-[#D5CDC2] rounded-xl px-3.5 py-2.5 text-xs text-[#110D09] focus:outline-none focus:border-[#110D09] focus:bg-white transition-colors"
+                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#110D09] border focus:outline-none transition-colors ${
+                        showFieldErrors && smartReport.errors.email
+                          ? 'bg-rose-50/40 border-rose-400 focus:border-rose-600'
+                          : 'bg-[#FAF8F5] border-[#D5CDC2] focus:border-[#110D09] focus:bg-white'
+                      }`}
                     />
+                    {smartReport.emailSuggestion && (
+                      <button
+                        type="button"
+                        onClick={() => setEmail(smartReport.emailSuggestion!)}
+                        className="mt-1 text-[11px] font-mono text-[#8C6D42] hover:text-[#110D09] underline"
+                      >
+                        Did you mean {smartReport.emailSuggestion}? Tap to fix
+                      </button>
+                    )}
+                    {showFieldErrors && smartReport.errors.email && (
+                      <p className="text-[11px] text-rose-600 font-mono mt-1">
+                        {smartReport.errors.email}
+                      </p>
+                    )}
                   </div>
 
+                  {/* Indian +91 10-Digit Mobile Number */}
                   <div>
-                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold mb-1">
-                      Mobile Number (WhatsApp / Tracking) *
-                    </label>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold">
+                        Mobile Number (+91) <span className="text-rose-600">*</span>
+                      </label>
+                      <span
+                        className={`text-[10px] font-mono font-bold ${
+                          phoneDigitsCount === 10 ? 'text-emerald-700' : 'text-[#888075]'
+                        }`}
+                      >
+                        {phoneDigitsCount}/10 digits
+                      </span>
+                    </div>
                     <div className="flex">
                       <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-[#D5CDC2] bg-[#F4ECE1] text-xs font-mono font-bold text-[#110D09]">
                         +91
                       </span>
                       <input
                         type="tel"
+                        inputMode="numeric"
                         required
                         maxLength={10}
                         value={phone}
                         onChange={(e) =>
                           setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
                         }
-                        placeholder="9876543210"
-                        className="w-full bg-[#FAF8F5] border border-[#D5CDC2] rounded-r-xl px-3.5 py-2.5 text-xs font-mono text-[#110D09] focus:outline-none focus:border-[#110D09] focus:bg-white transition-colors"
+                        placeholder="10-digit Indian mobile"
+                        className={`w-full rounded-r-xl px-3.5 py-2.5 text-xs font-mono text-[#110D09] border focus:outline-none transition-colors ${
+                          showFieldErrors && smartReport.errors.phone
+                            ? 'bg-rose-50/40 border-rose-400 focus:border-rose-600'
+                            : 'bg-[#FAF8F5] border-[#D5CDC2] focus:border-[#110D09] focus:bg-white'
+                        }`}
                       />
                     </div>
+                    {showFieldErrors && smartReport.errors.phone && (
+                      <p className="text-[11px] text-rose-600 font-mono mt-1">
+                        {smartReport.errors.phone}
+                      </p>
+                    )}
                   </div>
 
+                  {/* Mandatory Address Line */}
                   <div className="sm:col-span-2">
-                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold mb-1">
-                      House / Flat No., Building &amp; Street *
+                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold mb-1.5">
+                      Delivery Address Line <span className="text-rose-600">*</span>
                     </label>
                     <input
                       type="text"
                       required
                       value={addressLine1}
                       onChange={(e) => setAddressLine1(e.target.value)}
-                      placeholder="e.g. 42, Roseview Apartments, MG Road"
-                      className="w-full bg-[#FAF8F5] border border-[#D5CDC2] rounded-xl px-3.5 py-2.5 text-xs text-[#110D09] focus:outline-none focus:border-[#110D09] focus:bg-white transition-colors"
+                      placeholder="House / Flat No., Building, Street, Locality & Landmark"
+                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#110D09] border focus:outline-none transition-colors ${
+                        showFieldErrors && smartReport.errors.addressLine1
+                          ? 'bg-rose-50/40 border-rose-400 focus:border-rose-600'
+                          : 'bg-[#FAF8F5] border-[#D5CDC2] focus:border-[#110D09] focus:bg-white'
+                      }`}
                     />
+                    {showFieldErrors && smartReport.errors.addressLine1 && (
+                      <p className="text-[11px] text-rose-600 font-mono mt-1">
+                        {smartReport.errors.addressLine1}
+                      </p>
+                    )}
                   </div>
 
-                  <div>
-                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold mb-1">
-                      Area / Locality (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={addressLine2}
-                      onChange={(e) => setAddressLine2(e.target.value)}
-                      placeholder="Colony, Sector, Phase"
-                      className="w-full bg-[#FAF8F5] border border-[#D5CDC2] rounded-xl px-3.5 py-2.5 text-xs text-[#110D09] focus:outline-none focus:border-[#110D09] focus:bg-white transition-colors"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold mb-1">
-                      Landmark (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={landmark}
-                      onChange={(e) => setLandmark(e.target.value)}
-                      placeholder="Near Park / Metro / Hospital"
-                      className="w-full bg-[#FAF8F5] border border-[#D5CDC2] rounded-xl px-3.5 py-2.5 text-xs text-[#110D09] focus:outline-none focus:border-[#110D09] focus:bg-white transition-colors"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold mb-1">
-                      State *
-                    </label>
-                    <select
-                      required
-                      value={selectedState}
-                      onChange={(e) => {
-                        setSelectedState(e.target.value);
-                        setCity('');
-                      }}
-                      className="w-full bg-[#FAF8F5] border border-[#D5CDC2] rounded-xl px-3.5 py-2.5 text-xs text-[#110D09] focus:outline-none focus:border-[#110D09] focus:bg-white transition-colors"
-                    >
-                      {INDIA_STATES_AND_CITIES.map((item) => (
-                        <option key={item.state} value={item.state}>
-                          {item.state}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold mb-1">
-                      City *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      list="valcura-city-list"
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      placeholder="Select or type city"
-                      className="w-full bg-[#FAF8F5] border border-[#D5CDC2] rounded-xl px-3.5 py-2.5 text-xs text-[#110D09] focus:outline-none focus:border-[#110D09] focus:bg-white transition-colors"
-                    />
-                    <datalist id="valcura-city-list">
-                      {availableCities.map((c) => (
-                        <option key={c} value={c} />
-                      ))}
-                    </datalist>
-                  </div>
-
+                  {/* 6-Digit PIN Code (Auto-detects State & City) */}
                   <div className="sm:col-span-2">
-                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold mb-1">
-                      6-Digit PIN Code *
-                    </label>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold">
+                        PIN Code (6 Digits — Auto-Detects City &amp; State){' '}
+                        <span className="text-rose-600">*</span>
+                      </label>
+                      {pinLookupLoading && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[#8C6D42] font-semibold">
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          Detecting location...
+                        </span>
+                      )}
+                      {!pinLookupLoading && pinDetectedInfo && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-700 font-bold">
+                          <CheckCircle2 className="w-3 h-3" />
+                          Detected: {pinDetectedInfo.city}, {pinDetectedInfo.state}
+                        </span>
+                      )}
+                    </div>
+
                     <input
                       type="text"
+                      inputMode="numeric"
                       required
                       maxLength={6}
                       value={pincode}
                       onChange={(e) =>
                         setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))
                       }
-                      placeholder="e.g. 110001"
-                      className="w-full bg-[#FAF8F5] border border-[#D5CDC2] rounded-xl px-3.5 py-2.5 text-xs font-mono text-[#110D09] focus:outline-none focus:border-[#110D09] focus:bg-white transition-colors"
+                      placeholder="Enter 6-digit PIN code (e.g. 301001, 110001, 400001)"
+                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs font-mono text-[#110D09] border focus:outline-none transition-colors ${
+                        (showFieldErrors && smartReport.errors.pincode) || pinLookupError
+                          ? 'bg-rose-50/40 border-rose-400 focus:border-rose-600'
+                          : 'bg-[#FAF8F5] border-[#D5CDC2] focus:border-[#110D09] focus:bg-white'
+                      }`}
                     />
+                    {pinLookupError && (
+                      <p className="text-[11px] text-rose-600 font-mono mt-1">{pinLookupError}</p>
+                    )}
+                    {showFieldErrors && smartReport.errors.pincode && !pinLookupError && (
+                      <p className="text-[11px] text-rose-600 font-mono mt-1">
+                        {smartReport.errors.pincode}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* State Scrollable Dropdown */}
+                  <ScrollSelect
+                    label="State / Union Territory"
+                    placeholder="Select State (Scrollable)"
+                    searchPlaceholder="Search Indian State..."
+                    value={selectedState}
+                    options={ALL_INDIAN_STATES}
+                    error={showFieldErrors ? smartReport.errors.state : undefined}
+                    onChange={handleStateChange}
+                  />
+
+                  {/* City Scrollable Dropdown (Filtered by Selected State) */}
+                  <ScrollSelect
+                    label="City / Town"
+                    placeholder={
+                      selectedState
+                        ? `Select City in ${selectedState}`
+                        : 'Select State First'
+                    }
+                    searchPlaceholder="Search city..."
+                    value={city}
+                    options={availableCities}
+                    disabled={!selectedState}
+                    error={showFieldErrors ? smartReport.errors.city : undefined}
+                    onChange={(val) => setCity(val)}
+                  />
+                </div>
+
+                {/* VALCURA Smart AI Verification Bar */}
+                <div className="bg-[#FAF6EE] border border-[#E8DFD3] rounded-xl p-3.5 sm:p-4 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Cpu className="w-4 h-4 text-[#8C6D42]" />
+                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#110D09]">
+                        VALCURA Smart Guard Verification
+                      </span>
+                    </div>
+                    <span
+                      className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${
+                        smartReport.valid
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                          : 'bg-white text-[#8C6D42] border-[#D5CDC2]'
+                      }`}
+                    >
+                      {smartReport.score}% Verified
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {smartReport.checks.map((chk) => (
+                      <div
+                        key={chk.id}
+                        className={`flex items-center gap-2 text-[11px] px-2.5 py-1.5 rounded-lg border ${
+                          chk.passed
+                            ? 'bg-white border-emerald-200 text-emerald-950'
+                            : 'bg-white/70 border-[#E8DFD3] text-[#554D45]'
+                        }`}
+                      >
+                        {chk.passed ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        ) : (
+                          <span className="w-3.5 h-3.5 rounded-full border border-[#D5CDC2] shrink-0" />
+                        )}
+                        <span className="truncate font-medium">{chk.label}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
 
-              {/* STEP 2: Powered by Razorpay Payment Gateway */}
+              {/* STEP 2: Powered by Razorpay */}
               <div className="bg-white border border-[#E8DFD3] rounded-2xl p-5 sm:p-7 shadow-xs space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E8DFD3]">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-6 h-6 rounded-full bg-[#110D09] text-[#FAF7F2] text-[11px] font-mono font-bold flex items-center justify-center">
+                  <div className="flex items-center gap-3">
+                    <span className="w-7 h-7 rounded-full bg-[#110D09] text-[#FAF7F2] text-xs font-mono font-bold flex items-center justify-center">
                       2
                     </span>
                     <div>
                       <h2 className="text-sm sm:text-base font-serif font-bold uppercase tracking-wide text-[#110D09]">
-                        Payment Method
+                        Razorpay Secure Payment
                       </h2>
                       <p className="text-[11px] text-[#554D45] font-light">
-                        All Indian payment modes supported seamlessly
+                        Instant UPI, Cards, NetBanking &amp; Wallets
                       </p>
                     </div>
                   </div>
@@ -695,7 +968,6 @@ export default function CheckoutClient({ products }: Props) {
                   })}
                 </div>
 
-                {/* Error Alert */}
                 {errorMsg && (
                   <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-2.5">
                     <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
@@ -703,7 +975,6 @@ export default function CheckoutClient({ products }: Props) {
                   </div>
                 )}
 
-                {/* Pay Now CTA */}
                 <div className="space-y-3 pt-1">
                   <button
                     type="submit"
@@ -714,10 +985,10 @@ export default function CheckoutClient({ products }: Props) {
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
                         <span>
-                          {processingStage === 'creating_order' && 'Securing Your Order...'}
+                          {processingStage === 'creating_order' && 'Verifying & Locking Order...'}
                           {processingStage === 'opening_gateway' && 'Connecting to Razorpay...'}
-                          {processingStage === 'verifying_payment' && 'Verifying Bank Signature...'}
-                          {processingStage === 'success' && 'Payment Confirmed! Redirecting...'}
+                          {processingStage === 'verifying_payment' && 'Confirming Bank Capture...'}
+                          {processingStage === 'success' && 'Payment Verified! Redirecting...'}
                         </span>
                       </>
                     ) : (
@@ -751,7 +1022,7 @@ export default function CheckoutClient({ products }: Props) {
               </div>
             </div>
 
-            {/* RIGHT COLUMN: Sticky Bag & Security Summary */}
+            {/* RIGHT COLUMN: Sticky Luxury Order Summary */}
             <div className="lg:col-span-5 space-y-4">
               <div className="bg-white border border-[#E8DFD3] rounded-2xl p-5 sm:p-6 shadow-xs sticky top-20 space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[#E8DFD3]">
@@ -861,8 +1132,8 @@ export default function CheckoutClient({ products }: Props) {
                         <p className="text-[10px] text-[#8C6D42] font-mono">
                           Unisex • 50 ML Eau de Parfum
                         </p>
-                        <span className="inline-block px-2 py-0.5 mt-1 rounded bg-[#FAF6EE] border border-[#E8DFD3] text-[9px] font-mono font-bold text-[#8C6D42]">
-                          Launch Privilege: ₹{unitPrice}
+                        <span className="inline-block px-2 py-0.5 mt-1 rounded bg-emerald-50 border border-emerald-200 text-[9px] font-mono font-bold text-emerald-800">
+                          In Stock • ₹{unitPrice}
                         </span>
                       </div>
                       <div className="text-right shrink-0">
@@ -873,33 +1144,31 @@ export default function CheckoutClient({ products }: Props) {
                       </div>
                     </div>
 
-                    {isStoreAcceptingOrders && (
-                      <button
-                        type="button"
-                        onClick={handleQuickAddCacaoCitrine}
-                        className="w-full py-2 px-3 rounded-lg bg-white border border-[#8C6D42] hover:bg-[#8C6D42] hover:text-white text-[11px] font-serif font-bold text-[#8C6D42] transition-colors flex items-center justify-center gap-1"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Add to Bag</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={handleQuickAddCacaoCitrine}
+                      className="w-full py-2 px-3 rounded-lg bg-white border border-[#8C6D42] hover:bg-[#8C6D42] hover:text-white text-[11px] font-serif font-bold text-[#8C6D42] transition-colors flex items-center justify-center gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add 1 Bottle to Bag</span>
+                    </button>
                   </div>
                 )}
 
                 {/* Totals */}
                 <div className="space-y-2 pt-3 border-t border-[#E8DFD3] text-xs font-mono">
                   <div className="flex justify-between text-[#554D45]">
-                    <span>Standard Retail Value:</span>
+                    <span>MRP Value:</span>
                     <span className="line-through">₹{standardTotalValue}</span>
                   </div>
                   <div className="flex justify-between text-[#8C6D42] font-bold">
-                    <span>Launch Privilege Savings:</span>
+                    <span>Launch Offer Discount:</span>
                     <span>- ₹{totalSavings}</span>
                   </div>
                   <div className="flex justify-between text-[#554D45]">
                     <span>Pan-India Insured Courier:</span>
                     <span className="text-emerald-700 font-bold uppercase text-[10px]">
-                      COMPLIMENTARY (₹0)
+                      FREE (₹0)
                     </span>
                   </div>
 
@@ -923,7 +1192,7 @@ export default function CheckoutClient({ products }: Props) {
                   <div className="p-2.5 bg-[#FAF8F5] border border-[#E8DFD3] rounded-xl text-center space-y-0.5">
                     <Lock className="w-4 h-4 text-[#8C6D42] mx-auto" />
                     <p className="text-[10px] font-bold text-[#110D09]">HMAC-SHA256</p>
-                    <p className="text-[9px] text-[#554D45] font-mono">Bank Verified</p>
+                    <p className="text-[9px] text-[#554D45] font-mono">Capture Verified</p>
                   </div>
                   <div className="p-2.5 bg-[#FAF8F5] border border-[#E8DFD3] rounded-xl text-center space-y-0.5">
                     <Truck className="w-4 h-4 text-[#8C6D42] mx-auto" />
@@ -933,12 +1202,12 @@ export default function CheckoutClient({ products }: Props) {
                   <div className="p-2.5 bg-[#FAF8F5] border border-[#E8DFD3] rounded-xl text-center space-y-0.5">
                     <Sparkles className="w-4 h-4 text-[#8C6D42] mx-auto" />
                     <p className="text-[10px] font-bold text-[#110D09]">100% Authentic</p>
-                    <p className="text-[9px] text-[#554D45] font-mono">Atelier Direct</p>
+                    <p className="text-[9px] text-[#554D45] font-mono">50 ML Eau de Parfum</p>
                   </div>
                 </div>
 
                 <div className="p-2.5 rounded-xl bg-[#FAF6EE] border border-[#E8DFD3] text-center font-mono text-[10px] text-[#554D45]">
-                  Concierge Support: <strong className="text-[#110D09]">valcura08@gmail.com</strong>
+                  Concierge Email: <strong className="text-[#110D09]">valcura08@gmail.com</strong>
                 </div>
               </div>
             </div>

@@ -153,11 +153,11 @@ export function saveDb(data: StoreData): void {
   }
 }
 
-// Pricing calculation helper function - flat ₹399 for pre-order
+// Pricing calculation helper function - ₹499 launch price (MRP ₹599)
 export function calculatePreorderPricing(quantity: number, plan?: PaymentPlanMode) {
   const qty = Math.max(1, quantity);
   const standardUnitPrice = 599;
-  const unitPrice = 399; // Flat ₹399 pre-order privilege price
+  const unitPrice = 499;
 
   return {
     standardTotal: standardUnitPrice * qty,

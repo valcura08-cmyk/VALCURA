@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ShoppingBag, Bell } from 'lucide-react';
+import { ShoppingBag, ArrowRight } from 'lucide-react';
 import { getDb } from '@/lib/db';
 
 export default function ShopAllFragrancesPage() {
@@ -36,12 +36,14 @@ export default function ShopAllFragrancesPage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8">
         <div className="flex items-center justify-between pb-2.5 mb-4 border-b border-[#E8E2D8] text-xs text-[#110D09]/60 font-mono">
           <span>Showing {products.length} Fragrance Profiles</span>
-          <span>Collection: Cacao Edition</span>
+          <span>Collection: Cacaoaveil Edition</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
           {products.map((product) => {
             const isAvailable = product.id === 'cacao-citrine';
+            const price = product.fullPrice || 499;
+            const mrp = product.standardPrice || 599;
 
             if (isAvailable) {
               return (
@@ -49,7 +51,6 @@ export default function ShopAllFragrancesPage() {
                   key={product.id}
                   className="bg-white border border-[#E8DFD3] hover:border-[#8C6D42] rounded-2xl max-w-[270px] sm:max-w-[280px] w-full mx-auto flex flex-col justify-between overflow-hidden shadow-2xs hover:shadow-md transition-all duration-300"
                 >
-                  {/* Compact Image */}
                   <Link href={`/product/${product.slug}`} className="relative aspect-[16/10] max-h-40 sm:max-h-44 bg-[#F8F5F0] overflow-hidden block group">
                     <Image
                       src={product.images[0]}
@@ -60,13 +61,12 @@ export default function ShopAllFragrancesPage() {
                       priority
                     />
                     <div className="absolute top-2 left-2">
-                      <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-amber-950 text-amber-200 border border-amber-600/40 font-bold rounded-full shadow-xs">
-                        Current Slot Sold Out • 50 ML
+                      <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-emerald-950 text-emerald-200 border border-emerald-500/40 font-bold rounded-full shadow-xs">
+                        In Stock • 50 ML
                       </span>
                     </div>
                   </Link>
 
-                  {/* Details */}
                   <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between space-y-2.5">
                     <div className="space-y-0.5 text-center">
                       <span className="text-[9px] text-[#8C6D42] font-mono uppercase tracking-wider font-semibold block">
@@ -81,13 +81,13 @@ export default function ShopAllFragrancesPage() {
 
                       <div className="pt-1.5 flex items-baseline justify-center space-x-2">
                         <span className="text-lg sm:text-xl font-serif text-[#110D09] font-bold">
-                          ₹{product.fullPrice || 399}
+                          ₹{price}
                         </span>
                         <span className="text-[10px] text-[#110D09]/40 line-through font-mono">
-                          MRP ₹{product.standardPrice || 599}
+                          MRP ₹{mrp}
                         </span>
-                        <span className="text-[9px] text-amber-900 bg-amber-50 px-1.5 py-0.2 border border-amber-300 font-mono font-bold rounded">
-                          Slot Full
+                        <span className="text-[9px] text-emerald-800 bg-emerald-50 px-1.5 py-0.2 border border-emerald-200 font-mono font-bold rounded">
+                          Save ₹{mrp - price}
                         </span>
                       </div>
                     </div>
@@ -98,14 +98,14 @@ export default function ShopAllFragrancesPage() {
                         className="w-full py-2.5 px-3 bg-[#110D09] hover:bg-[#8C6D42] text-white text-[11px] font-serif font-bold uppercase tracking-[0.16em] rounded-xl transition-all shadow-2xs hover:shadow-sm active:scale-[0.98] flex items-center justify-center space-x-1.5 cursor-pointer text-center"
                       >
                         <ShoppingBag className="w-3.5 h-3.5" />
-                        <span>Pre-Order Next Slot • ₹{product.fullPrice || 399}</span>
+                        <span>Order Now • ₹{price}</span>
                       </Link>
                       <Link
-                        href={`/product/${product.slug}#notify`}
+                        href={`/product/${product.slug}`}
                         className="w-full py-1.5 px-3 bg-[#FAF6EE] hover:bg-[#EFE9DF] text-[#8C6D42] hover:text-[#110D09] border border-[#E8DFD3] text-[10px] font-mono font-bold uppercase tracking-wider rounded-lg transition-all active:scale-[0.98] flex items-center justify-center space-x-1 cursor-pointer text-center"
                       >
-                        <Bell className="w-3 h-3" />
-                        <span>Notify Me For Drop</span>
+                        <span>View Details</span>
+                        <ArrowRight className="w-3 h-3" />
                       </Link>
                     </div>
                   </div>
@@ -113,13 +113,11 @@ export default function ShopAllFragrancesPage() {
               );
             }
 
-            // COMING SOON PERFUMES (Silken Sambac & Roasted Zest)
             return (
               <div
                 key={product.id}
                 className="bg-white border border-[#E8E2D8] rounded-xl max-w-[270px] sm:max-w-[280px] w-full mx-auto flex flex-col justify-between overflow-hidden shadow-2xs transition-all duration-300"
               >
-                {/* Compact Image */}
                 <div className="relative aspect-[16/10] max-h-40 sm:max-h-44 bg-[#F8F5F0] overflow-hidden block">
                   <Image
                     src={product.images[0]}
@@ -135,7 +133,6 @@ export default function ShopAllFragrancesPage() {
                   </div>
                 </div>
 
-                {/* Just perfume name and Coming Soon */}
                 <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between items-center text-center space-y-2.5">
                   <div className="space-y-1 pt-1">
                     <span className="text-[9px] text-[#8C6D42] font-mono uppercase tracking-wider font-semibold block">

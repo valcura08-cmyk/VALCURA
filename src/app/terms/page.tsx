@@ -33,11 +33,11 @@ export default function TermsPage() {
 
           <div className="space-y-3">
             <h2 className="text-base font-serif uppercase tracking-wide text-[#8C6D3F]">
-              2. Pre-Order &amp; Reservation Terms
+              2. Order &amp; Purchase Terms
             </h2>
             <p>
-              Pre-orders for Cacao Citrine grant priority batch allocation at the exclusive promotional
-              rate of ₹399 per bottle. Reservations can be cancelled free of charge within 24 hours of
+              Orders for Cacao Citrine (50 ML Eau de Parfum) are priced at the launch offer rate of
+              ₹499 per bottle (MRP ₹599). Orders can be cancelled free of charge within 24 hours of
               booking by emailing valcura08@gmail.com. Due to strict cosmetic hygiene regulations,
               opened or unsealed bottles cannot be returned. Damaged bottles reported within 24 hours of
               delivery are covered under our 100% money-back guarantee.

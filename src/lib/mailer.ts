@@ -26,7 +26,7 @@ NEW RESTOCK / NEXT SLOT NOTIFICATION REQUEST
 --------------------------------------------
 Product: ${productName}
 Customer Email: ${customerEmail}
-Customer Phone / WhatsApp: ${customerPhone}
+Customer Phone: ${customerPhone}
 Customer Name: ${customerName}
 Source: ${lead.source || 'Website Product Page'}
 Time: ${timestamp} IST
@@ -38,7 +38,7 @@ Please notify this customer as soon as the fresh batch slot is unlocked.
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #E8DFD3; border-radius: 12px; background-color: #FAF7F2; color: #110D09;">
       <div style="border-bottom: 2px solid #8C6D42; padding-bottom: 12px; margin-bottom: 20px;">
         <h2 style="margin: 0; color: #110D09; font-size: 20px; text-transform: uppercase; letter-spacing: 1px;">VALCURA Restock Alert</h2>
-        <p style="margin: 4px 0 0; color: #8C6D42; font-size: 13px; font-weight: bold;">New customer joined the Next Slot Priority Waitlist</p>
+        <p style="margin: 4px 0 0; color: #8C6D42; font-size: 13px; font-weight: bold;">New customer joined the Priority Waitlist</p>
       </div>
       
       <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
@@ -51,8 +51,8 @@ Please notify this customer as soon as the fresh batch slot is unlocked.
           <td style="padding: 10px 0; border-bottom: 1px solid #E8DFD3; color: #110D09; font-weight: bold;"><a href="mailto:${customerEmail}" style="color: #8C6D42; text-decoration: none;">${customerEmail}</a></td>
         </tr>
         <tr>
-          <td style="padding: 10px 0; border-bottom: 1px solid #E8DFD3; font-weight: bold; color: #554D45;">Phone / WhatsApp:</td>
-          <td style="padding: 10px 0; border-bottom: 1px solid #E8DFD3; color: #110D09;">${customerPhone !== 'Not provided' ? `<a href="https://wa.me/${customerPhone.replace(/[^0-9]/g, '')}" style="color: #25D366; text-decoration: none; font-weight: bold;">${customerPhone} (Open WhatsApp)</a>` : 'Not provided'}</td>
+          <td style="padding: 10px 0; border-bottom: 1px solid #E8DFD3; font-weight: bold; color: #554D45;">Customer Mobile:</td>
+          <td style="padding: 10px 0; border-bottom: 1px solid #E8DFD3; color: #110D09;">${customerPhone !== 'Not provided' ? `<a href="tel:${customerPhone.replace(/[^0-9+]/g, '')}" style="color: #110D09; text-decoration: none; font-weight: bold;">${customerPhone}</a>` : 'Not provided'}</td>
         </tr>
         <tr>
           <td style="padding: 10px 0; border-bottom: 1px solid #E8DFD3; font-weight: bold; color: #554D45;">Received At:</td>

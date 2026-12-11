@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ShoppingBag, Check, ArrowRight, Bell } from 'lucide-react';
+import { ShoppingBag, Check } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/lib/db';
 
@@ -13,7 +13,6 @@ interface Props {
 
 export default function ExploreByScents({ products }: Props) {
   const { addToCart, setIsCartOpen } = useCart();
-  const [quantity, setQuantity] = useState(1);
   const [addedSuccess, setAddedSuccess] = useState(false);
 
   const cacaoCitrine = products.find((p) => p.id === 'cacao-citrine');
@@ -28,10 +27,10 @@ export default function ExploreByScents({ products }: Props) {
         image: cacaoCitrine.images[0] || '/products/cacao-citrine-1-v3.jpg',
         category: cacaoCitrine.category,
         volume: cacaoCitrine.volume,
-        quantity: quantity,
-        paymentPlan: 'full',
+        quantity: 1,
+        paymentPlan: 'standard_full',
       },
-      'full'
+      'standard_full'
     );
 
     setAddedSuccess(true);
@@ -42,7 +41,6 @@ export default function ExploreByScents({ products }: Props) {
   return (
     <section id="explore-by-scents" className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-[#FAF7F2] border-t border-[#E8DFD3]">
       <div className="max-w-6xl mx-auto space-y-8 sm:space-y-10">
-        
         {/* Section Header */}
         <div className="text-center max-w-xl mx-auto space-y-2">
           <span className="text-[11px] tracking-luxury uppercase text-[#8C6D42] font-mono font-bold block">
@@ -53,12 +51,12 @@ export default function ExploreByScents({ products }: Props) {
           </h2>
         </div>
 
-        {/* 3 Fragrances Grid - Compact in one view ("one see") */}
+        {/* 3 Fragrances Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 max-w-4xl mx-auto items-stretch">
           {products.map((product) => {
             const isCacaoCitrine = product.id === 'cacao-citrine';
-            const price = 399;
-            const mrp = 599;
+            const price = product.fullPrice || 499;
+            const mrp = product.standardPrice || 599;
 
             if (isCacaoCitrine) {
               return (
@@ -66,7 +64,6 @@ export default function ExploreByScents({ products }: Props) {
                   key={product.id}
                   className="bg-[#FAF6EE] border border-[#18120E] rounded-xl max-w-[270px] sm:max-w-[280px] w-full mx-auto flex flex-col justify-between overflow-hidden shadow-2xs hover:shadow-md transition-all duration-300"
                 >
-                  {/* Smaller compact image for single-view glance */}
                   <Link
                     href={`/product/${product.slug}`}
                     className="relative aspect-[16/10] max-h-40 sm:max-h-44 bg-[#F4ECE1] overflow-hidden block group"
@@ -79,13 +76,12 @@ export default function ExploreByScents({ products }: Props) {
                       priority
                     />
                     <div className="absolute top-2 left-2">
-                      <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-amber-950 text-amber-200 border border-amber-600/40 font-bold rounded-full shadow-xs">
-                        Current Slot Sold Out • 50 ML
+                      <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-emerald-950 text-emerald-200 border border-emerald-500/40 font-bold rounded-full shadow-xs">
+                        In Stock • 50 ML
                       </span>
                     </div>
                   </Link>
 
-                  {/* Clean details */}
                   <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between space-y-2.5">
                     <div className="space-y-0.5 text-center">
                       <span className="text-[9px] font-mono uppercase tracking-wider text-[#8C6D42] font-semibold block">
@@ -98,7 +94,6 @@ export default function ExploreByScents({ products }: Props) {
                       </Link>
                     </div>
 
-                    {/* Pricing & Next Slot Button */}
                     <div className="pt-2 border-t border-[#E8DFD3] space-y-2">
                       <div className="flex items-baseline justify-center space-x-2">
                         <span className="text-lg sm:text-xl font-serif font-bold text-[#110D09]">
@@ -107,18 +102,28 @@ export default function ExploreByScents({ products }: Props) {
                         <span className="text-[10px] text-[#110D09]/40 line-through font-mono">
                           MRP ₹{mrp}
                         </span>
-                        <span className="text-[9px] font-mono font-bold uppercase text-amber-900 bg-amber-50 px-1.5 py-0.2 border border-amber-300 rounded">
-                          Slot Full
+                        <span className="text-[9px] font-mono font-bold uppercase text-emerald-800 bg-emerald-50 px-1.5 py-0.2 border border-emerald-200 rounded">
+                          Save ₹{mrp - price}
                         </span>
                       </div>
 
-                      <Link
-                        href={`/product/${product.slug}#notify`}
+                      <button
+                        type="button"
+                        onClick={handleAddToCart}
                         className="w-full btn-luxury-primary py-2 px-3 text-[11px] font-bold tracking-luxury uppercase flex items-center justify-center space-x-1.5 rounded-lg shadow-2xs"
                       >
-                        <Bell className="w-3.5 h-3.5" />
-                        <span>Notify Me For Next Slot →</span>
-                      </Link>
+                        {addedSuccess ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-emerald-400" />
+                            <span>Added to Bag!</span>
+                          </>
+                        ) : (
+                          <>
+                            <ShoppingBag className="w-3.5 h-3.5" />
+                            <span>Add to Bag • ₹{price}</span>
+                          </>
+                        )}
+                      </button>
 
                       <Link
                         href={`/product/${product.slug}`}
@@ -132,13 +137,11 @@ export default function ExploreByScents({ products }: Props) {
               );
             }
 
-            // COMING SOON PERFUMES (Silken Sambac & Roasted Zest)
             return (
               <div
                 key={product.id}
                 className="bg-[#FAF6EE] border border-[#E8DFD3] rounded-xl max-w-[270px] sm:max-w-[280px] w-full mx-auto flex flex-col justify-between overflow-hidden shadow-2xs hover:border-[#110D09]/40 transition-all duration-300"
               >
-                {/* Smaller compact image for single-view glance */}
                 <div className="relative aspect-[16/10] max-h-40 sm:max-h-44 bg-[#F4ECE1] overflow-hidden block">
                   <Image
                     src={product.images[0]}
@@ -153,7 +156,6 @@ export default function ExploreByScents({ products }: Props) {
                   </div>
                 </div>
 
-                {/* Just perfume name and Coming Soon - NO EXTRA CLUTTER TEXT */}
                 <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between items-center text-center space-y-2.5">
                   <div className="space-y-1 pt-1">
                     <span className="text-[9px] font-mono uppercase tracking-wider text-[#8C6D42] font-semibold block">
@@ -164,7 +166,6 @@ export default function ExploreByScents({ products }: Props) {
                     </h3>
                   </div>
 
-                  {/* Clean Coming Soon Banner */}
                   <div className="w-full pt-2 border-t border-[#E8DFD3]">
                     <div className="w-full py-2 px-3 bg-[#FAF7F2] border border-[#D5CDC2] text-center text-[10px] font-mono font-bold tracking-luxury uppercase text-[#110D09] rounded-lg">
                       Coming Soon

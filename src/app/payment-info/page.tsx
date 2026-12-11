@@ -62,7 +62,7 @@ export default function PaymentInfoPage() {
             </h2>
             <div className="p-4 bg-[#FAF8F5] border border-[#E8DFD3] rounded-xl space-y-1.5 font-mono text-[11px] text-[#110D09]">
               <p className="text-[#8C6D42] font-bold">Standard Retail MRP: ₹599 / 50 ML bottle</p>
-              <p>• Launch / Pre-Order Privilege Rate: ₹399 / bottle (Save ₹200)</p>
+              <p>• Launch Offer Rate: ₹499 / bottle (Save ₹100)</p>
               <p>• Complimentary insured Pan-India courier shipping</p>
               <p>• Free cancellation within 24 hours via concierge with 100% refund</p>
               <p>• 100% replacement or refund for transit damage reported within 24 hours</p>

@@ -6,13 +6,11 @@ import {
   createOrderAccessToken,
   generateSecureOrderId,
   getClientIp,
-  isValidEmail,
-  isValidIndianPhone,
-  isValidPincode,
   normalizeIndianPhone,
   sanitizeString,
   verifySameOrigin,
 } from '@/lib/security';
+import { validateOrderSmartly } from '@/lib/smartValidator';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,51 +42,32 @@ export async function POST(req: NextRequest) {
     const email = sanitizeString(customer?.email, 254).toLowerCase();
     const rawPhone = sanitizeString(customer?.phone, 20);
     const phone = normalizeIndianPhone(rawPhone);
-    const addressLine1 = sanitizeString(customer?.addressLine1 || customer?.address, 250);
-    const addressLine2 = sanitizeString(customer?.addressLine2 || '', 200);
-    const landmark = sanitizeString(customer?.landmark || '', 150);
+    const addressLine1 = sanitizeString(customer?.addressLine1 || customer?.address, 280);
     const city = sanitizeString(customer?.city, 100);
     const state = sanitizeString(customer?.state, 100);
     const pincode = sanitizeString(customer?.pincode, 10);
 
-    if (!fullName || fullName.length < 2) {
-      return NextResponse.json(
-        { success: false, error: 'Please enter your full name (at least 2 characters).' },
-        { status: 400 }
-      );
-    }
+    // Run Smart AI Validation across all mandatory customer fields & PIN-to-State match
+    const smartCheck = validateOrderSmartly({
+      fullName,
+      email,
+      phone,
+      addressLine1,
+      pincode,
+      state,
+      city,
+    });
 
-    if (!isValidEmail(email)) {
+    if (!smartCheck.valid) {
+      const firstError =
+        Object.values(smartCheck.errors)[0] ||
+        'Please complete all mandatory delivery fields accurately.';
       return NextResponse.json(
-        { success: false, error: 'Please enter a valid email address for your receipt and tracking updates.' },
-        { status: 400 }
-      );
-    }
-
-    if (!isValidIndianPhone(phone)) {
-      return NextResponse.json(
-        { success: false, error: 'Please enter a valid 10-digit Indian mobile number.' },
-        { status: 400 }
-      );
-    }
-
-    if (!addressLine1 || addressLine1.length < 5) {
-      return NextResponse.json(
-        { success: false, error: 'Please enter your complete street address / house number.' },
-        { status: 400 }
-      );
-    }
-
-    if (!city || !state) {
-      return NextResponse.json(
-        { success: false, error: 'Please select or enter your City and State.' },
-        { status: 400 }
-      );
-    }
-
-    if (!isValidPincode(pincode)) {
-      return NextResponse.json(
-        { success: false, error: 'Please enter a valid 6-digit Indian PIN code.' },
+        {
+          success: false,
+          error: firstError,
+          fieldErrors: smartCheck.errors,
+        },
         { status: 400 }
       );
     }
@@ -103,7 +82,6 @@ export async function POST(req: NextRequest) {
     const db = getDb();
     const orderItems: OrderItem[] = [];
     let overallPaidToday = 0;
-    let overallRemainingBalance = 0;
     let overallTotalValue = 0;
     let totalQty = 0;
 
@@ -115,7 +93,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           {
             success: false,
-            error: `${product?.name || productId || 'This fragrance'} is currently not open for ordering. Please join the restock notification list.`,
+            error: `${product?.name || productId || 'This fragrance'} is currently not open for ordering.`,
           },
           { status: 400 }
         );
@@ -129,11 +107,16 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (product.isAvailable && !product.isPreorder && product.inventory > 0 && requestedQty > product.inventory) {
+      if (
+        product.isAvailable &&
+        !product.isPreorder &&
+        product.inventory > 0 &&
+        requestedQty > product.inventory
+      ) {
         return NextResponse.json(
           {
             success: false,
-            error: `Only ${product.inventory} bottle(s) of ${product.name} remaining in this batch.`,
+            error: `Only ${product.inventory} bottle(s) of ${product.name} remaining in stock.`,
           },
           { status: 400 }
         );
@@ -141,13 +124,11 @@ export async function POST(req: NextRequest) {
 
       totalQty += requestedQty;
 
-      // Compute price strictly on server from product catalog
+      // Compute price strictly on server from product catalog (₹499)
       const serverUnitPrice =
-        product.isPreorder
-          ? Number(product.fullPrice) || 399
-          : Number(product.fullPrice) || Number(product.standardPrice) || 399;
+        Number(product.fullPrice) || Number(product.standardPrice) || 499;
 
-      const calc = calculatePreorderPricing(requestedQty, 'preorder_full');
+      const calc = calculatePreorderPricing(requestedQty, 'standard_full');
       const lineTotal = serverUnitPrice * requestedQty;
 
       orderItems.push({
@@ -155,7 +136,7 @@ export async function POST(req: NextRequest) {
         productName: product.name,
         category: `${product.category} | ${product.volume}`,
         quantity: requestedQty,
-        paymentPlan: 'preorder_full',
+        paymentPlan: 'standard_full',
         unitDeposit: serverUnitPrice,
         unitBalance: 0,
         unitTotal: serverUnitPrice,
@@ -170,15 +151,7 @@ export async function POST(req: NextRequest) {
 
     const orderId = generateSecureOrderId();
     const orderToken = createOrderAccessToken(orderId);
-
-    const fullAddress = [
-      addressLine1,
-      addressLine2,
-      landmark ? `(Landmark: ${landmark})` : '',
-      `${city}, ${state} - ${pincode}`,
-    ]
-      .filter(Boolean)
-      .join(', ');
+    const fullAddress = `${addressLine1}, ${city}, ${state} - ${pincode}`;
 
     const newOrder: Order = {
       id: orderId,
@@ -189,28 +162,26 @@ export async function POST(req: NextRequest) {
         phone,
         address: fullAddress,
         addressLine1,
-        addressLine2,
-        landmark,
         city,
         state,
         pincode,
       },
       items: orderItems,
-      plan: 'preorder_full',
+      plan: 'standard_full',
       totalQuantity: totalQty,
       amountPaidToday: overallPaidToday,
-      remainingBalance: overallRemainingBalance,
+      remainingBalance: 0,
       totalOrderValue: overallTotalValue,
       paymentStatus: 'Payment Pending',
       orderStatus: 'Payment Pending',
-      paymentMethod: 'Razorpay (Awaiting Checkout)',
+      paymentMethod: 'Razorpay (Awaiting Payment)',
       paymentTransactionId: '',
       availabilityNotified: false,
       history: [
         {
           status: 'Payment Pending',
           timestamp: new Date().toISOString(),
-          note: `Order initialized for Razorpay checkout. Payable total: ₹${overallPaidToday}.`,
+          note: `Order initialized via Smart Checkout for Razorpay. Payable total: ₹${overallPaidToday}.`,
         },
       ],
     };
@@ -225,7 +196,7 @@ export async function POST(req: NextRequest) {
       orderId,
       orderToken,
       amountPayableToday: overallPaidToday,
-      remainingBalance: overallRemainingBalance,
+      remainingBalance: 0,
       totalOrderValue: overallTotalValue,
       currency: 'INR',
     });

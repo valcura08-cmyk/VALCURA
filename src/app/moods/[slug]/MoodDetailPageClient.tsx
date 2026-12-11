@@ -298,7 +298,7 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
               const isAvailable = product.isAvailable;
               const prodQty = quantities[product.id] || 1;
               const isAdded = !!addedStates[product.id];
-              const price = product.fullPrice || 399;
+              const price = product.fullPrice || 499;
               const mrp = product.standardPrice || 599;
 
               if (isAvailable) {
