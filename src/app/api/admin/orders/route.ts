@@ -2,9 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getDb, saveDb, Order } from '@/lib/db';
 import { syncOrderToCloud, getOrderFromCloud } from '@/lib/cloudDb';
-import { verifyAdminSessionToken, sanitizeString } from '@/lib/security';
+import { verifyAdminSessionToken, sanitizeString, verifySameOrigin } from '@/lib/security';
 
 export async function POST(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: 'Forbidden: Invalid request origin' }, { status: 403 });
+  }
+
   try {
     const cookieStore = cookies();
     const sessionCookie = cookieStore.get('valcura_admin_session');
@@ -16,7 +20,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { orderId, newStatus, note, isDelivered, trackingNumber, trackingPartner } = body;
 
-    const cleanOrderId = sanitizeString(orderId);
+    const cleanOrderId = sanitizeString(orderId, 64);
     if (!cleanOrderId) {
       return NextResponse.json({ error: 'Order ID is required' }, { status: 400 });
     }
@@ -114,6 +118,10 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: 'Forbidden: Invalid request origin' }, { status: 403 });
+  }
+
   try {
     const cookieStore = cookies();
     const sessionCookie = cookieStore.get('valcura_admin_session');

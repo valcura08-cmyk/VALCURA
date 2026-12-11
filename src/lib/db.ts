@@ -100,6 +100,8 @@ export interface Order {
     | 'Cancelled';
   paymentMethod: string;
   paymentTransactionId: string;
+  razorpayOrderId?: string;
+  razorpaySignature?: string;
   availabilityNotified: boolean;
   availabilityNotifiedAt?: string;
   balancePaidAt?: string;

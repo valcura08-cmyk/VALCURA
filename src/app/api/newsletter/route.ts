@@ -1,20 +1,39 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb, saveDb } from '@/lib/db';
 import { recordNewsletterLead } from '@/lib/cloudDb';
+import {
+  checkRateLimit,
+  getClientIp,
+  isValidEmail,
+  sanitizeString,
+  verifySameOrigin,
+} from '@/lib/security';
 
 export async function POST(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: 'Forbidden: Invalid request origin' }, { status: 403 });
+  }
+
+  const clientIp = getClientIp(req);
+  const rate = checkRateLimit(`newsletter:${clientIp}`, 10, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Too many requests. Wait ${rate.retryAfterSec}s.` },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = await req.json();
-    const { email, source = 'footer' } = body;
+    const cleanEmail = sanitizeString(body?.email, 254).toLowerCase();
+    const source = sanitizeString(body?.source || 'footer', 50);
 
-    if (!email || !email.includes('@')) {
+    if (!isValidEmail(cleanEmail)) {
       return NextResponse.json({ error: 'Please provide a valid email address.' }, { status: 400 });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
     const timestamp = new Date().toISOString();
 
-    // 1. Store in local database
     const db = getDb();
     if (!db.settings) db.settings = {};
     if (!Array.isArray(db.settings.newsletterSubscribers)) {
@@ -34,7 +53,6 @@ export async function POST(req: NextRequest) {
       saveDb(db);
     }
 
-    // 2. Cloud DB sync (Supabase) if configured
     await recordNewsletterLead(cleanEmail, source);
 
     return NextResponse.json({

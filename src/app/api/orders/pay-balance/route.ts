@@ -1,74 +1,81 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import { getDb, saveDb } from '@/lib/db';
-import { syncOrderToCloud } from '@/lib/cloudDb';
+import { syncOrderToCloud, getOrderFromCloud } from '@/lib/cloudDb';
+import { verifyAdminSessionToken, verifySameOrigin, sanitizeString } from '@/lib/security';
 
+export const dynamic = 'force-dynamic';
+
+/**
+ * Balance settlement is handled via /api/payment/create-order + /api/payment/verify-payment (Razorpay).
+ * Direct manual settlement here is restricted strictly to authenticated Atelier Administrators.
+ */
 export async function POST(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: 'Forbidden: Invalid request origin' }, { status: 403 });
+  }
+
   try {
-    const body = await req.json();
-    const { orderId, balanceTransactionId, paymentMethod } = body;
-
-    if (!orderId) {
-      return NextResponse.json({ error: 'Order ID is required' }, { status: 400 });
-    }
-
-    const db = getDb();
-    const orderIndex = db.orders.findIndex((o) => o.id === orderId);
-
-    if (orderIndex === -1) {
-      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
-    }
-
-    const order = db.orders[orderIndex];
-
-    if (order.remainingBalance <= 0) {
+    const cookieStore = cookies();
+    const auth = verifyAdminSessionToken(cookieStore.get('valcura_admin_session')?.value);
+    if (!auth.valid) {
       return NextResponse.json(
-        { message: 'This order has already been fully paid.', order },
-        { status: 200 }
+        {
+          error:
+            'Unauthorized: Balance payments must be completed via the official Razorpay payment gateway.',
+        },
+        { status: 401 }
       );
     }
 
-    if (!balanceTransactionId || typeof balanceTransactionId !== 'string') {
-      return NextResponse.json({ error: '12-digit UPI Reference / UTR is required.' }, { status: 400 });
-    }
+    const body = await req.json();
+    const orderId = sanitizeString(body?.orderId, 64);
+    const balanceTransactionId = sanitizeString(body?.balanceTransactionId, 100);
+    const paymentMethod = sanitizeString(body?.paymentMethod, 100);
 
-    const cleanUtr = balanceTransactionId.trim().replace(/\D/g, '');
-    if (!/^\d{12}$/.test(cleanUtr)) {
+    if (!orderId || !balanceTransactionId) {
       return NextResponse.json(
-        { error: 'Invalid UTR format. Must be exactly 12 numeric digits.' },
+        { error: 'Order ID and verified transaction reference are required.' },
         { status: 400 }
       );
     }
 
-    const balTxnId = cleanUtr;
+    const db = getDb();
+    let orderIndex = db.orders.findIndex((o) => o.id === orderId);
+    let order = orderIndex >= 0 ? db.orders[orderIndex] : await getOrderFromCloud(orderId);
 
-    const previouslyPaid = order.amountPaidToday;
+    if (!order) {
+      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+    }
+
+    if (order.remainingBalance <= 0) {
+      return NextResponse.json({ message: 'This order is already fully paid.', order });
+    }
+
     const balancePaid = order.remainingBalance;
-
     order.amountPaidToday = order.totalOrderValue;
     order.remainingBalance = 0;
     order.paymentStatus = 'Fully Paid';
     order.orderStatus = 'Ready for Fulfilment';
     order.balancePaidAt = new Date().toISOString();
-    order.balanceTransactionId = balTxnId;
+    order.balanceTransactionId = balanceTransactionId;
 
+    if (!Array.isArray(order.history)) order.history = [];
     order.history.push({
       status: 'Ready for Fulfilment',
       timestamp: new Date().toISOString(),
-      note: `Outstanding balance of ₹${balancePaid} verified and received via ${
-        paymentMethod || 'UPI/Card'
-      }. Total order ₹${order.totalOrderValue} received in full. Marked Ready for Fulfilment.`,
+      note: `Admin verified balance settlement of ₹${balancePaid} (${paymentMethod || 'Razorpay / Bank'}).`,
     });
 
-    db.orders[orderIndex] = order;
+    if (orderIndex >= 0) {
+      db.orders[orderIndex] = order;
+    } else {
+      db.orders.unshift(order);
+    }
     saveDb(db);
-
-    // Sync full payment status to Cloud Database
     await syncOrderToCloud(order);
 
-    return NextResponse.json({
-      success: true,
-      order,
-    });
+    return NextResponse.json({ success: true, order });
   } catch (err: any) {
     console.error('Balance payment error:', err);
     return NextResponse.json({ error: 'Balance payment failed' }, { status: 500 });

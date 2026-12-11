@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import { getDb, Order } from '@/lib/db';
 import { getUserOrdersFromCloud } from '@/lib/cloudDb';
+import {
+  isValidEmail,
+  sanitizeString,
+  verifyAdminSessionToken,
+  verifyCustomerSessionToken,
+} from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -8,29 +15,42 @@ export const revalidate = 0;
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const email = searchParams.get('email');
+    const emailParam = sanitizeString(searchParams.get('email') || '', 254).toLowerCase();
 
-    if (!email) {
-      return NextResponse.json({ error: 'Email parameter required' }, { status: 400 });
+    if (!emailParam || !isValidEmail(emailParam)) {
+      return NextResponse.json({ error: 'Valid email parameter required' }, { status: 400 });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
+    // Require active Admin session OR matching Customer session cookie
+    const cookieStore = cookies();
+    const adminAuth = verifyAdminSessionToken(cookieStore.get('valcura_admin_session')?.value);
+    const customerAuth = verifyCustomerSessionToken(cookieStore.get('valcura_customer_session')?.value);
+
+    const isAuthorizedCustomer =
+      customerAuth.valid &&
+      customerAuth.email &&
+      customerAuth.email.toLowerCase() === emailParam;
+
+    if (!adminAuth.valid && !isAuthorizedCustomer) {
+      return NextResponse.json(
+        { error: 'Unauthorized: Please sign in to view your order history.' },
+        { status: 401 }
+      );
+    }
+
     const db = getDb();
 
-    // 1. Local orders
     const localUserOrders = db.orders.filter(
-      (order) => order.customer?.email?.trim().toLowerCase() === cleanEmail
+      (order) => order.customer?.email?.trim().toLowerCase() === emailParam
     );
 
-    // 2. Cloud Supabase orders
     let cloudUserOrders: Order[] = [];
     try {
-      cloudUserOrders = await getUserOrdersFromCloud(cleanEmail);
-    } catch (e) {
+      cloudUserOrders = await getUserOrdersFromCloud(emailParam);
+    } catch {
       // Gracefully continue
     }
 
-    // Merge and deduplicate by order ID
     const orderMap = new Map<string, Order>();
     [...cloudUserOrders, ...localUserOrders].forEach((ord) => {
       if (ord && ord.id) {

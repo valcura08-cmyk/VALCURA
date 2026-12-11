@@ -161,7 +161,7 @@ export default function AuthModal() {
     setLoading(true);
     try {
       const cleanName = fullName.trim() || email.split('@')[0];
-      await loginWithEmail(email, cleanName, phone);
+      await loginWithEmail(email, cleanName, phone, password);
       setSuccessMsg(mode === 'signup' ? 'Welcome to VALCURA! Account created.' : 'Signed in successfully.');
       setTimeout(() => {
         closeAuthModal();

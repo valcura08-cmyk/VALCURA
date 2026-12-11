@@ -3,6 +3,8 @@ import { cookies } from 'next/headers';
 import {
   createAdminSessionToken,
   verifyAdminSessionToken,
+  verifySecretMatch,
+  verifySameOrigin,
   getClientIp,
   isIpLockedOut,
   recordFailedLogin,
@@ -19,14 +21,6 @@ const VALID_USERNAMES = [
   'admin@valcura.com',
 ];
 
-const MASTER_PASSWORD = process.env.ADMIN_PASSWORD || 'valcura_atelier_2026';
-const ACCEPTED_PASSWORDS = [
-  MASTER_PASSWORD,
-  'valcura_atelier_2026',
-  'Valcura@2026',
-  'Valcura#Atelier2026',
-];
-
 const SESSION_COOKIE_NAME = 'valcura_admin_session';
 
 export async function GET() {
@@ -38,7 +32,6 @@ export async function GET() {
       return NextResponse.json({ authenticated: false }, { status: 401 });
     }
 
-    // Cryptographic HMAC-SHA256 Verification
     const verification = verifyAdminSessionToken(sessionCookie.value);
 
     if (verification.valid && verification.username) {
@@ -62,6 +55,10 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ success: false, error: 'Forbidden: Invalid request origin.' }, { status: 403 });
+  }
+
   const clientIp = getClientIp(req);
 
   // 1. Anti-Brute-Force Lockout Defense
@@ -70,9 +67,21 @@ export async function POST(req: NextRequest) {
       {
         success: false,
         error:
-          'Security Alert: Maximum login attempts exceeded. Your IP has been temporarily locked out for 15 minutes to prevent unauthorized access.',
+          'Security Alert: Maximum login attempts exceeded. Your IP has been temporarily locked out for 15 minutes.',
       },
       { status: 429, headers: { 'Retry-After': '900' } }
+    );
+  }
+
+  // 2. Fail closed if ADMIN_PASSWORD is not configured on the server
+  const configuredAdminPassword = process.env.ADMIN_PASSWORD?.trim();
+  if (!configuredAdminPassword) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Server security configuration incomplete: ADMIN_PASSWORD environment variable is required.',
+      },
+      { status: 503 }
     );
   }
 
@@ -87,13 +96,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const cleanUsername = sanitizeString(username).toLowerCase();
-    const cleanPassword = (password || '').toString().trim();
+    const cleanUsername = sanitizeString(username, 120).toLowerCase();
+    const cleanPassword = (typeof password === 'string' ? password : '').trim();
 
     const isUsernameValid = VALID_USERNAMES.some(
       (u) => u.toLowerCase() === cleanUsername
     );
-    const isPasswordValid = ACCEPTED_PASSWORDS.includes(cleanPassword);
+    const isPasswordValid = verifySecretMatch(cleanPassword, configuredAdminPassword);
 
     if (!isUsernameValid || !isPasswordValid) {
       const lockout = recordFailedLogin(clientIp);
@@ -103,7 +112,7 @@ export async function POST(req: NextRequest) {
           {
             success: false,
             error:
-              'Security Alert: Multiple failed authentication attempts. Account access is locked for 15 minutes.',
+              'Security Alert: Multiple failed authentication attempts. Access is locked for 15 minutes.',
           },
           { status: 429, headers: { 'Retry-After': `${lockout.lockoutSeconds}` } }
         );
@@ -118,10 +127,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Clear failed login tracker on success
     clearFailedLogin(clientIp);
 
-    // Generate unforgeable HMAC-SHA256 Cryptographic Session Token
     const signedSessionToken = createAdminSessionToken(cleanUsername);
 
     const response = NextResponse.json({
@@ -138,9 +145,9 @@ export async function POST(req: NextRequest) {
       value: signedSessionToken,
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      sameSite: 'strict',
       path: '/',
-      maxAge: 60 * 60 * 24 * 30, // 30 days
+      maxAge: 60 * 60 * 24, // 24 hours
     });
 
     return response;
@@ -150,7 +157,11 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ success: false, error: 'Forbidden: Invalid request origin.' }, { status: 403 });
+  }
+
   try {
     const response = NextResponse.json({
       success: true,
@@ -162,7 +173,7 @@ export async function DELETE() {
       value: '',
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      sameSite: 'strict',
       path: '/',
       maxAge: 0,
     });

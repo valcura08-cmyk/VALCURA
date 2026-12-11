@@ -27,7 +27,7 @@ interface AuthContextType {
   closeAuthModal: () => void;
   loginWithGoogle: (email?: string, name?: string) => Promise<UserProfile>;
   loginWithMicrosoft: (email?: string, name?: string) => Promise<UserProfile>;
-  loginWithEmail: (email: string, fullName: string, phone?: string) => Promise<UserProfile>;
+  loginWithEmail: (email: string, fullName: string, phone?: string, password?: string) => Promise<UserProfile>;
   logout: () => void;
   updateProfile: (updatedData: Partial<UserProfile>) => void;
   refreshOrders: () => Promise<void>;
@@ -232,33 +232,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return profile;
   };
 
-  const loginWithEmail = async (email: string, fullName: string, phone?: string): Promise<UserProfile> => {
+  const loginWithEmail = async (
+    email: string,
+    fullName: string,
+    phone?: string,
+    password?: string
+  ): Promise<UserProfile> => {
     const cleanEmail = email.trim().toLowerCase();
     const cleanName = fullName.trim() || cleanEmail.split('@')[0];
 
-    try {
-      await fetch('/api/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'login',
-          email: cleanEmail,
-          fullName: cleanName,
-          phone: phone || '',
-          provider: 'email',
-        }),
-      });
-    } catch (e) {
-      console.error('Failed to register email login to server', e);
+    const res = await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'login',
+        email: cleanEmail,
+        fullName: cleanName,
+        phone: phone || '',
+        password: password || '',
+        provider: 'email',
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'Authentication failed.');
     }
 
     const profile: UserProfile = {
-      id: `usr_em_${Math.floor(100000 + Math.random() * 900000)}`,
+      id: data.user?.id || `usr_em_${Date.now()}`,
       email: cleanEmail,
-      fullName: cleanName,
+      fullName: data.user?.fullName || cleanName,
       provider: 'email',
-      phone: phone || '',
-      memberSince: 'November 2026',
+      phone: data.user?.phone || phone || '',
+      memberSince: data.user?.memberSince || 'November 2026',
     };
 
     saveSession(profile);
@@ -274,6 +281,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       console.error('Failed to clear auth session', e);
     }
+    fetch('/api/auth', { method: 'DELETE' }).catch(() => {});
   };
 
   const updateProfile = (updatedData: Partial<UserProfile>) => {

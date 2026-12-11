@@ -1,81 +1,88 @@
 import React from 'react';
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import {
   CheckCircle2,
   Clock,
-  Package,
   ShieldCheck,
   MapPin,
-  Phone,
   Mail,
   Sparkles,
   MessageCircle,
   ArrowRight,
+  Lock,
 } from 'lucide-react';
 import { getDb, Order } from '@/lib/db';
-import { getOrdersFromCloud } from '@/lib/cloudDb';
+import { getOrderFromCloud } from '@/lib/cloudDb';
+import {
+  sanitizeString,
+  verifyAdminSessionToken,
+  verifyCustomerSessionToken,
+  verifyOrderAccessToken,
+} from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 interface Props {
   params: { orderId: string };
+  searchParams?: { token?: string };
 }
 
-export default async function OrderConfirmationPage({ params }: Props) {
+export default async function OrderConfirmationPage({ params, searchParams }: Props) {
+  const orderId = sanitizeString(params.orderId, 64);
   const db = getDb();
-  let order = db.orders.find((o) => o.id === params.orderId);
+  let order: Order | undefined = db.orders.find((o) => o.id === orderId);
 
-  if (!order) {
+  if (!order && orderId) {
     try {
-      const cloudOrders = await getOrdersFromCloud();
-      order = cloudOrders.find((o) => o.id === params.orderId);
+      order = (await getOrderFromCloud(orderId)) || undefined;
     } catch (e) {
-      console.warn('Could not fetch cloud orders in confirmation page:', e);
+      console.warn('Could not fetch cloud order in confirmation page:', e);
     }
   }
 
-  // Graceful fallback so customer NEVER encounters a broken 404
-  if (!order) {
-    order = {
-      id: params.orderId,
-      createdAt: new Date().toISOString(),
-      customer: {
-        fullName: 'Valued Client',
-        email: 'Direct Concierge Notification',
-        phone: 'Registered Mobile',
-        address: 'Handcrafted Bottle Priority Delivery Address',
-        city: 'India',
-        state: 'Priority Delivery',
-        pincode: 'Verified',
-      },
-      items: [
-        {
-          productId: 'cacao-citrine',
-          productName: 'Cacao Citrine',
-          category: '50 ML Extrait de Parfum',
-          quantity: 1,
-          paymentPlan: 'preorder_full',
-          unitDeposit: 399,
-          unitBalance: 0,
-          unitTotal: 399,
-          paidToday: 399,
-          remainingBalance: 0,
-          totalItemValue: 399,
-        },
-      ],
-      plan: 'preorder_full',
-      totalQuantity: 1,
-      amountPaidToday: 399,
-      remainingBalance: 0,
-      totalOrderValue: 399,
-      paymentStatus: 'Fully Paid',
-      orderStatus: 'Ready for Fulfilment',
-      paymentMethod: 'UPI Instant Settlement (Verified)',
-      paymentTransactionId: 'Verified',
-      availabilityNotified: false,
-      history: [],
-    };
+  const cookieStore = cookies();
+  const adminAuth = verifyAdminSessionToken(cookieStore.get('valcura_admin_session')?.value);
+  const customerAuth = verifyCustomerSessionToken(cookieStore.get('valcura_customer_session')?.value);
+  const hasToken = order ? verifyOrderAccessToken(order.id, searchParams?.token) : false;
+  const isOwner =
+    Boolean(order) &&
+    customerAuth.valid &&
+    customerAuth.email &&
+    order?.customer?.email?.trim().toLowerCase() === customerAuth.email.toLowerCase();
+
+  const isAuthorized = Boolean(order) && (adminAuth.valid || hasToken || isOwner);
+
+  if (!order || !isAuthorized) {
+    return (
+      <div className="bg-[#FAF7F2] text-[#110D09] min-h-screen py-20 px-4 flex items-center justify-center">
+        <div className="max-w-md w-full bg-white border border-[#E8DFD3] rounded-2xl p-8 text-center space-y-4 shadow-md">
+          <div className="w-14 h-14 rounded-full bg-[#FAF6EE] border border-[#E8DFD3] mx-auto flex items-center justify-center">
+            <Lock className="w-6 h-6 text-[#8C6D42]" />
+          </div>
+          <span className="text-[10px] tracking-luxury uppercase text-[#8C6D42] font-mono font-bold block">
+            Protected Receipt
+          </span>
+          <h1 className="text-2xl font-serif font-bold uppercase text-[#110D09]">
+            {order ? 'Verification Required' : 'Order Not Found'}
+          </h1>
+          <p className="text-xs text-[#554D45] leading-relaxed">
+            {order
+              ? 'For your privacy and security, order receipts are protected. Please sign in or verify your email/mobile on the Account tracking page.'
+              : `No verified order found for reference ${orderId || 'provided'}.`}
+          </p>
+          <div className="pt-2 flex flex-col gap-2.5">
+            <Link href="/account" className="btn-luxury-primary text-xs">
+              Verify &amp; Track Order
+            </Link>
+            <Link href="/shop" className="btn-luxury-outline text-xs">
+              Return to Store
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (

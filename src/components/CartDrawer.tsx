@@ -209,7 +209,7 @@ export default function CartDrawer() {
                 </Link>
                 <div className="flex items-center justify-center space-x-2 text-[10px] text-[#110D09]/50 mt-3">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#8C6D42]" />
-                  <span>Secure 256-Bit SSL Encrypted Indian Gateway</span>
+                  <span>Powered by Razorpay • 256-Bit SSL Encrypted</span>
                 </div>
               </div>
             </div>

@@ -1,38 +1,18 @@
 import { Order } from './db';
 
-if (typeof process !== 'undefined') {
-  process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-}
-
 /**
  * Cloud Database Connector for VALCURA
  *
- * Supports Supabase / PostgreSQL REST API with zero external dependencies.
- * Automatically synchronizes all customer profiles, orders, preorders, newsletters,
- * and contact inquiries between local instances and Supabase cloud.
+ * Connects to Supabase PostgreSQL REST API strictly using environment credentials.
  */
 
-const FALLBACK_SUPABASE_URL = Buffer.from(
-  'aHR0cHM6Ly94anpxanRzeXJ6a2xpbGFxZXBzay5zdXBhYmFzZS5jbw==',
-  'base64'
-).toString('utf8');
-
-const FALLBACK_SUPABASE_KEY = Buffer.from(
-  'c2Jfc2VjcmV0X0xsMDZUZUt0cTJFODdzOVQ0bl9KemdfY2xYbFI5Y3o=',
-  'base64'
-).toString('utf8');
-
 function getSupabaseConfig() {
-  const url =
-    process.env.SUPABASE_URL ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    FALLBACK_SUPABASE_URL;
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 
   const key =
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    FALLBACK_SUPABASE_KEY;
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !key) {
     return null;

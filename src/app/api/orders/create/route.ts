@@ -1,28 +1,101 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb, saveDb, Order, OrderItem, calculatePreorderPricing } from '@/lib/db';
 import { syncOrderToCloud } from '@/lib/cloudDb';
+import {
+  checkRateLimit,
+  createOrderAccessToken,
+  generateSecureOrderId,
+  getClientIp,
+  isValidEmail,
+  isValidIndianPhone,
+  isValidPincode,
+  normalizeIndianPhone,
+  sanitizeString,
+  verifySameOrigin,
+} from '@/lib/security';
+
+export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json(
+      { success: false, error: 'Forbidden: Invalid request origin.' },
+      { status: 403 }
+    );
+  }
+
+  const clientIp = getClientIp(req);
+  const rate = checkRateLimit(`order_create:${clientIp}`, 15, 10 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: `Too many order requests. Please wait ${rate.retryAfterSec} seconds and try again.`,
+      },
+      { status: 429, headers: { 'Retry-After': `${rate.retryAfterSec}` } }
+    );
+  }
+
   try {
     const body = await req.json();
     const { customer, items } = body;
 
-    const customerData = {
-      fullName: customer?.fullName?.trim() || 'WhatsApp Client',
-      email: customer?.email?.trim() || 'concierge@valcura.in',
-      phone: customer?.phone?.trim() || 'WhatsApp Contact',
-      address: customer?.address?.trim() || customer?.addressLine1?.trim() || 'Direct WhatsApp Dispatch',
-      addressLine1: customer?.addressLine1?.trim() || customer?.address?.trim() || 'Direct WhatsApp Dispatch',
-      addressLine2: customer?.addressLine2?.trim() || '',
-      landmark: customer?.landmark?.trim() || '',
-      city: customer?.city?.trim() || '',
-      state: customer?.state?.trim() || '',
-      pincode: customer?.pincode?.trim() || '',
-    };
+    const fullName = sanitizeString(customer?.fullName, 100);
+    const email = sanitizeString(customer?.email, 254).toLowerCase();
+    const rawPhone = sanitizeString(customer?.phone, 20);
+    const phone = normalizeIndianPhone(rawPhone);
+    const addressLine1 = sanitizeString(customer?.addressLine1 || customer?.address, 250);
+    const addressLine2 = sanitizeString(customer?.addressLine2 || '', 200);
+    const landmark = sanitizeString(customer?.landmark || '', 150);
+    const city = sanitizeString(customer?.city, 100);
+    const state = sanitizeString(customer?.state, 100);
+    const pincode = sanitizeString(customer?.pincode, 10);
 
-    if (!items || !Array.isArray(items) || items.length === 0) {
+    if (!fullName || fullName.length < 2) {
       return NextResponse.json(
-        { error: 'No items in pre-order.' },
+        { success: false, error: 'Please enter your full name (at least 2 characters).' },
+        { status: 400 }
+      );
+    }
+
+    if (!isValidEmail(email)) {
+      return NextResponse.json(
+        { success: false, error: 'Please enter a valid email address for your receipt and tracking updates.' },
+        { status: 400 }
+      );
+    }
+
+    if (!isValidIndianPhone(phone)) {
+      return NextResponse.json(
+        { success: false, error: 'Please enter a valid 10-digit Indian mobile number.' },
+        { status: 400 }
+      );
+    }
+
+    if (!addressLine1 || addressLine1.length < 5) {
+      return NextResponse.json(
+        { success: false, error: 'Please enter your complete street address / house number.' },
+        { status: 400 }
+      );
+    }
+
+    if (!city || !state) {
+      return NextResponse.json(
+        { success: false, error: 'Please select or enter your City and State.' },
+        { status: 400 }
+      );
+    }
+
+    if (!isValidPincode(pincode)) {
+      return NextResponse.json(
+        { success: false, error: 'Please enter a valid 6-digit Indian PIN code.' },
+        { status: 400 }
+      );
+    }
+
+    if (!items || !Array.isArray(items) || items.length === 0 || items.length > 10) {
+      return NextResponse.json(
+        { success: false, error: 'Your bag has no valid items to process.' },
         { status: 400 }
       );
     }
@@ -32,94 +105,102 @@ export async function POST(req: NextRequest) {
     let overallPaidToday = 0;
     let overallRemainingBalance = 0;
     let overallTotalValue = 0;
-    let overallPlan: any = 'preorder_full';
     let totalQty = 0;
 
     for (const item of items) {
-      const product = db.products.find((p) => p.id === item.productId);
+      const productId = sanitizeString(item?.productId, 64);
+      const product = db.products.find((p) => p.id === productId);
+
       if (!product || (!product.isPreorder && !product.isAvailable)) {
         return NextResponse.json(
-          { error: `Product ${item.name || item.productId} is not currently accepting orders.` },
+          {
+            success: false,
+            error: `${product?.name || productId || 'This fragrance'} is currently not open for ordering. Please join the restock notification list.`,
+          },
           { status: 400 }
         );
       }
 
-      const rawPlan = item.paymentPlan || 'preorder_full';
-      const plan =
-        rawPlan === 'preorder_deposit' || rawPlan === 'deposit'
-          ? 'preorder_deposit'
-          : rawPlan === 'preorder_full'
-          ? 'preorder_full'
-          : 'standard_full';
-      overallPlan = plan;
+      const requestedQty = Number(item?.quantity);
+      if (!Number.isInteger(requestedQty) || requestedQty < 1 || requestedQty > 10) {
+        return NextResponse.json(
+          { success: false, error: 'Quantity per product must be between 1 and 10.' },
+          { status: 400 }
+        );
+      }
 
-      const qty = Math.max(1, item.quantity || 1);
-      totalQty += qty;
+      totalQty += requestedQty;
 
-      const calc = calculatePreorderPricing(qty, plan as any);
+      // Compute price strictly on server from product catalog
+      const serverUnitPrice =
+        product.isPreorder
+          ? Number(product.fullPrice) || 399
+          : Number(product.fullPrice) || Number(product.standardPrice) || 399;
+
+      const calc = calculatePreorderPricing(requestedQty, 'preorder_full');
+      const lineTotal = serverUnitPrice * requestedQty;
 
       orderItems.push({
         productId: product.id,
         productName: product.name,
         category: `${product.category} | ${product.volume}`,
-        quantity: qty,
-        paymentPlan: plan as any,
-        unitDeposit: calc.unitPayableToday,
-        unitBalance: calc.unitRemaining,
-        unitTotal: calc.unitTotal,
-        paidToday: calc.payableToday,
-        remainingBalance: calc.remainingBalance,
-        totalItemValue: calc.totalPlanPrice,
+        quantity: requestedQty,
+        paymentPlan: 'preorder_full',
+        unitDeposit: serverUnitPrice,
+        unitBalance: 0,
+        unitTotal: serverUnitPrice,
+        paidToday: lineTotal,
+        remainingBalance: 0,
+        totalItemValue: lineTotal || calc.totalPlanPrice,
       });
 
-      overallPaidToday += calc.payableToday;
-      overallRemainingBalance += calc.remainingBalance;
-      overallTotalValue += calc.totalPlanPrice;
+      overallPaidToday += lineTotal;
+      overallTotalValue += lineTotal;
     }
 
-    const orderId = `VAL-ORD-${Math.floor(100000 + Math.random() * 900000)}`;
+    const orderId = generateSecureOrderId();
+    const orderToken = createOrderAccessToken(orderId);
 
     const fullAddress = [
-      customerData.addressLine1 || '',
-      customerData.addressLine2 || '',
-      customerData.landmark ? `(Landmark: ${customerData.landmark})` : '',
-      [customerData.city, customerData.state, customerData.pincode].filter(Boolean).join(', '),
+      addressLine1,
+      addressLine2,
+      landmark ? `(Landmark: ${landmark})` : '',
+      `${city}, ${state} - ${pincode}`,
     ]
       .filter(Boolean)
-      .join(', ') || 'Shared directly via WhatsApp chat';
+      .join(', ');
 
-    // Prepare new Order record in Pending state
     const newOrder: Order = {
       id: orderId,
       createdAt: new Date().toISOString(),
       customer: {
-        fullName: customerData.fullName,
-        email: customerData.email,
-        phone: customerData.phone,
+        fullName,
+        email,
+        phone,
         address: fullAddress,
-        addressLine1: customerData.addressLine1,
-        addressLine2: customerData.addressLine2,
-        landmark: customerData.landmark,
-        city: customerData.city,
-        state: customerData.state,
-        pincode: customerData.pincode,
+        addressLine1,
+        addressLine2,
+        landmark,
+        city,
+        state,
+        pincode,
       },
       items: orderItems,
       plan: 'preorder_full',
       totalQuantity: totalQty,
       amountPaidToday: overallPaidToday,
-      remainingBalance: 0,
-      totalOrderValue: overallPaidToday,
+      remainingBalance: overallRemainingBalance,
+      totalOrderValue: overallTotalValue,
       paymentStatus: 'Payment Pending',
       orderStatus: 'Payment Pending',
-      paymentMethod: 'UPI / Cards (Indian Gateway)',
+      paymentMethod: 'Razorpay (Awaiting Checkout)',
       paymentTransactionId: '',
       availabilityNotified: false,
       history: [
         {
           status: 'Payment Pending',
           timestamp: new Date().toISOString(),
-          note: `Pre-order created. Total payable today: ₹${overallPaidToday}, remaining balance: ₹${overallRemainingBalance}.`,
+          note: `Order initialized for Razorpay checkout. Payable total: ₹${overallPaidToday}.`,
         },
       ],
     };
@@ -127,12 +208,12 @@ export async function POST(req: NextRequest) {
     db.orders.unshift(newOrder);
     saveDb(db);
 
-    // Persist order and customer details to Cloud Database (Supabase)
     await syncOrderToCloud(newOrder);
 
     return NextResponse.json({
       success: true,
       orderId,
+      orderToken,
       amountPayableToday: overallPaidToday,
       remainingBalance: overallRemainingBalance,
       totalOrderValue: overallTotalValue,
@@ -140,6 +221,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (err: any) {
     console.error('Order creation error:', err);
-    return NextResponse.json({ error: 'Server error creating order' }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Server error creating order' }, { status: 500 });
   }
 }

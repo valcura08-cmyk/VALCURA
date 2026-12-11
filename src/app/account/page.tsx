@@ -42,6 +42,7 @@ export default function AccountPage() {
 
   // Order lookup state
   const [lookupId, setLookupId] = useState('');
+  const [lookupVerify, setLookupVerify] = useState('');
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupOrder, setLookupOrder] = useState<any>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
@@ -66,7 +67,10 @@ export default function AccountPage() {
 
   const handleLookup = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!lookupId.trim()) return;
+    if (!lookupId.trim() || !lookupVerify.trim()) {
+      setLookupError('Please enter both your Order Reference ID and the Email or Mobile Number used at checkout.');
+      return;
+    }
 
     setLookupLoading(true);
     setLookupError(null);
@@ -74,11 +78,13 @@ export default function AccountPage() {
 
     try {
       const cleanId = lookupId.trim().toUpperCase();
-      const res = await fetch(`/api/orders/${cleanId}`);
-      if (!res.ok) {
-        throw new Error('Order not found. Please verify your VAL- order reference.');
-      }
+      const res = await fetch(
+        `/api/orders/${encodeURIComponent(cleanId)}?verify=${encodeURIComponent(lookupVerify.trim())}`
+      );
       const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Order not found. Please verify your Order ID and Email/Mobile.');
+      }
       setLookupOrder(data);
     } catch (err: any) {
       setLookupError(err.message || 'Unable to locate order.');
@@ -262,17 +268,25 @@ export default function AccountPage() {
                 <input
                   type="text"
                   required
-                  placeholder="VAL-XXXXXX"
+                  placeholder="Order ID (e.g. VAL-ORD-XXXXXX)"
                   value={lookupId}
                   onChange={(e) => setLookupId(e.target.value)}
                   className="w-full bg-white border border-[#D5CDC2] p-3 text-xs uppercase font-mono tracking-wider text-[#110D09] focus:outline-none focus:border-[#110D09]"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Checkout Email or 10-digit Mobile"
+                  value={lookupVerify}
+                  onChange={(e) => setLookupVerify(e.target.value)}
+                  className="w-full bg-white border border-[#D5CDC2] p-3 text-xs font-mono text-[#110D09] focus:outline-none focus:border-[#110D09]"
                 />
                 <button
                   type="submit"
                   disabled={lookupLoading}
                   className="w-full py-2.5 bg-[#110D09] text-white text-xs font-serif font-bold uppercase tracking-[0.18em] hover:bg-[#2A1F16] transition-colors"
                 >
-                  {lookupLoading ? 'Searching...' : 'Track Order'}
+                  {lookupLoading ? 'Verifying...' : 'Track Order'}
                 </button>
               </form>
 

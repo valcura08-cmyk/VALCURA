@@ -165,7 +165,7 @@ export default function CartPage() {
                 </div>
 
                 <div className="p-3 bg-[#FAF8F5] border border-[#E8DFD3] text-[10px] text-[#8C6D42] font-mono text-center">
-                  ✨ Pre-Order Privilege: Flat ₹399 per bottle. Direct WhatsApp booking available at checkout.
+                  ✨ Pre-Order Privilege: Flat ₹399 per bottle. Instant UPI, Cards &amp; NetBanking via Razorpay.
                 </div>
 
                 <div className="pt-1">
@@ -180,7 +180,7 @@ export default function CartPage() {
 
                 <div className="flex items-center space-x-2 text-[11px] text-[#110D09]/50 font-light justify-center">
                   <ShieldCheck className="w-4 h-4 text-[#8C6D42]" />
-                  <span>Secure Server-Side Payment Protocol</span>
+                  <span>Powered by Razorpay • PCI-DSS Level 1</span>
                 </div>
               </div>
             </div>

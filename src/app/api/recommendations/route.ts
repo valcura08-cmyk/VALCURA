@@ -1,15 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { evaluateFragranceRecommendation, QuizAnswers } from '@/lib/recommendation';
+import { checkRateLimit, getClientIp, sanitizeString, verifySameOrigin } from '@/lib/security';
 
 export async function POST(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
+  const clientIp = getClientIp(req);
+  const rate = checkRateLimit(`rec:${clientIp}`, 30, 10 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+  }
+
   try {
     const body = await req.json();
     const answers: QuizAnswers = {
-      occasion: body.occasion || 'Everyday',
-      mood: body.mood || 'Fresh and Uplifting',
-      notes: body.notes || 'Citrus and Fresh',
-      direction: body.direction || 'Balanced and Unisex',
+      occasion: sanitizeString(body?.occasion, 80) || 'Everyday',
+      mood: sanitizeString(body?.mood, 80) || 'Fresh and Uplifting',
+      notes: sanitizeString(body?.notes, 80) || 'Citrus and Fresh',
+      direction: sanitizeString(body?.direction, 80) || 'Balanced and Unisex',
     };
 
     const db = getDb();

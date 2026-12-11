@@ -2,25 +2,45 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getDb, saveDb } from '@/lib/db';
 import { recordContactInquiry, recordNewsletterLead } from '@/lib/cloudDb';
 import { sendRestockNotification } from '@/lib/mailer';
+import {
+  checkRateLimit,
+  generateSecureId,
+  getClientIp,
+  isValidEmail,
+  sanitizeString,
+  verifySameOrigin,
+} from '@/lib/security';
 
 export async function POST(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: 'Forbidden: Invalid request origin' }, { status: 403 });
+  }
+
+  const clientIp = getClientIp(req);
+  const rate = checkRateLimit(`restock:${clientIp}`, 10, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Too many requests. Wait ${rate.retryAfterSec}s.` },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = await req.json();
-    const { email, phone, name, product = 'Cacao Citrine' } = body;
+    const cleanEmail = sanitizeString(body?.email, 254).toLowerCase();
+    const cleanPhone = sanitizeString(body?.phone || '', 20);
+    const cleanName = sanitizeString(body?.name || '', 100);
+    const product = sanitizeString(body?.product || 'Cacao Citrine', 100);
 
-    if (!email || typeof email !== 'string' || !email.includes('@')) {
+    if (!isValidEmail(cleanEmail)) {
       return NextResponse.json(
         { error: 'Please enter a valid email address so we can notify you.' },
         { status: 400 }
       );
     }
 
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanPhone = (phone || '').toString().trim();
-    const cleanName = (name || '').toString().trim();
     const timestamp = new Date().toISOString();
 
-    // 1. Save in local database
     const db = getDb();
     if (!db.settings) db.settings = {};
     if (!Array.isArray(db.settings.restockWaitlist)) {
@@ -32,7 +52,7 @@ export async function POST(req: NextRequest) {
     );
 
     const leadEntry = {
-      id: `lead_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      id: generateSecureId('lead'),
       email: cleanEmail,
       phone: cleanPhone,
       name: cleanName,
@@ -51,7 +71,6 @@ export async function POST(req: NextRequest) {
       db.settings.restockWaitlist.unshift(leadEntry);
     }
 
-    // Also register in newsletter list
     if (!Array.isArray(db.settings.newsletterSubscribers)) {
       db.settings.newsletterSubscribers = [];
     }
@@ -65,7 +84,6 @@ export async function POST(req: NextRequest) {
 
     saveDb(db);
 
-    // 2. Cloud DB Sync (Supabase)
     try {
       await recordContactInquiry({
         id: leadEntry.id,
@@ -80,7 +98,6 @@ export async function POST(req: NextRequest) {
       console.error('Cloud DB sync notice:', cloudErr);
     }
 
-    // 3. Dispatch Email Alert to valcura08@gmail.com
     await sendRestockNotification({
       email: cleanEmail,
       phone: cleanPhone,
@@ -97,7 +114,7 @@ export async function POST(req: NextRequest) {
   } catch (err: any) {
     console.error('Error in notify-restock API:', err);
     return NextResponse.json(
-      { error: 'Could not record notification request. Please try again or WhatsApp us directly.' },
+      { error: 'Could not record notification request. Please try again.' },
       { status: 500 }
     );
   }
