@@ -2,11 +2,19 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import Razorpay from 'razorpay';
 import { getDb, saveDb, Order } from '@/lib/db';
-import { syncOrderToCloud, getOrderFromCloud, getOrdersFromCloud } from '@/lib/cloudDb';
+import {
+  getEffectiveProducts,
+  syncOrderToCloud,
+  syncProductToCloud,
+  getOrderFromCloud,
+  getOrdersFromCloud,
+} from '@/lib/cloudDb';
+import { sendOrderConfirmationEmail } from '@/lib/mailer';
 import {
   checkRateLimit,
   createOrderAccessToken,
   getClientIp,
+  parseJsonBody,
   sanitizeOrderForClient,
   sanitizeString,
   verifyHexSignature,
@@ -36,7 +44,14 @@ export async function POST(req: NextRequest) {
 
   let lockedPaymentId = '';
   try {
-    const body = await req.json();
+    const parsedBody = await parseJsonBody(req);
+    if (!parsedBody.ok) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid JSON request payload.' },
+        { status: 400 }
+      );
+    }
+    const body = parsedBody.data;
     const razorpay_order_id = sanitizeString(body?.razorpay_order_id, 100);
     const razorpay_payment_id = sanitizeString(body?.razorpay_payment_id, 100);
     const razorpay_signature = sanitizeString(body?.razorpay_signature, 200);
@@ -323,20 +338,20 @@ export async function POST(req: NextRequest) {
       note: `Captured ₹${expectedRupees} via ${methodLabel}. Payment ID: ${razorpay_payment_id}, Order ID: ${razorpay_order_id}.`,
     });
 
-    // Decrement tracked inventory for live available (non-preorder) items
+    // Decrement tracked inventory for live available (non-preorder) items in both store.json and Supabase
     if (paymentPurpose !== 'balance') {
+      const liveProducts = await getEffectiveProducts();
       for (const item of order.items) {
-        const prodIdx = db.products.findIndex((p) => p.id === item.productId);
-        if (prodIdx >= 0) {
-          const prod = db.products[prodIdx];
-          if (prod.isAvailable && !prod.isPreorder && prod.inventory > 0) {
-            prod.inventory = Math.max(0, prod.inventory - item.quantity);
-            if (prod.inventory === 0) {
-              prod.isAvailable = false;
-              (prod as any).status = 'Out of Stock';
-            }
-            db.products[prodIdx] = prod;
+        const liveProd = liveProducts.find((p) => p.id === item.productId);
+        if (liveProd && liveProd.isAvailable && !liveProd.isPreorder && liveProd.inventory > 0) {
+          liveProd.inventory = Math.max(0, liveProd.inventory - item.quantity);
+          if (liveProd.inventory === 0) {
+            liveProd.isAvailable = false;
+            liveProd.status = 'Out of Stock';
           }
+          const prodIdx = db.products.findIndex((p) => p.id === liveProd.id);
+          if (prodIdx >= 0) db.products[prodIdx] = liveProd;
+          await syncProductToCloud(liveProd);
         }
       }
     }
@@ -350,6 +365,7 @@ export async function POST(req: NextRequest) {
     saveDb(db);
 
     await syncOrderToCloud(order);
+    void sendOrderConfirmationEmail(order).catch(() => {});
 
     return NextResponse.json({
       success: true,

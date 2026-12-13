@@ -8,7 +8,7 @@ export interface Product {
   collection: string;
   category: string;
   volume: string;
-  status: 'Pre-order' | 'Available' | 'Coming Soon';
+  status: 'Pre-order' | 'Available' | 'Coming Soon' | 'Out of Stock';
   isAvailable: boolean;
   isPreorder: boolean;
   isComingSoon: boolean;

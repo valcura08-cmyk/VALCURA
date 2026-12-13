@@ -26,8 +26,8 @@ type QuizStage = 'q1' | 'q2' | 'q3' | 'analyzing' | 'result';
 export default function MoodDetailPageClient({ mood, recommendedProducts }: Props) {
   const { addToCart, setIsCartOpen } = useCart();
 
-  // Entry Discovery Modal: "Explore on your own" vs "Let us help"
-  const [showEntryModal, setShowEntryModal] = useState(true);
+  // Entry Discovery Modal: "Explore on your own" vs "Let us help" (opened on user click)
+  const [showEntryModal, setShowEntryModal] = useState(false);
 
   const handleLetUsHelp = () => {
     setShowEntryModal(false);
@@ -43,7 +43,7 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
 
   // Primary available product (Cacao Citrine or first)
   const primaryProduct =
-    recommendedProducts.find((p) => p.isAvailable) || recommendedProducts[0];
+    recommendedProducts.find((p) => p.isAvailable && p.inventory > 0) || recommendedProducts[0];
 
   // Per-product quantities and add-to-cart confirmation states
   const [quantities, setQuantities] = useState<Record<string, number>>({});
@@ -69,6 +69,8 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
         volume: product.volume,
         quantity: qty,
         paymentPlan: 'standard_full',
+        standardUnitPrice: product.standardPrice || 599,
+        fullUnitPrice: product.fullPrice || 499,
       },
       'standard_full'
     );
@@ -100,6 +102,8 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
         volume: quizResultProduct.volume,
         quantity: 1,
         paymentPlan: 'standard_full',
+        standardUnitPrice: quizResultProduct.standardPrice || 599,
+        fullUnitPrice: quizResultProduct.fullPrice || 499,
       },
       'standard_full'
     );
@@ -295,7 +299,7 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
           {/* Fragrances Grid - Compact in one view */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 max-w-4xl mx-auto items-stretch">
             {recommendedProducts.map((product) => {
-              const isAvailable = product.isAvailable;
+              const isAvailable = product.isAvailable && product.inventory > 0;
               const prodQty = quantities[product.id] || 1;
               const isAdded = !!addedStates[product.id];
               const price = product.fullPrice || 499;

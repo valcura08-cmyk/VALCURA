@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getDb, saveDb } from '@/lib/db';
+import { getContactInquiriesFromCloud, updateContactInquiryInCloud } from '@/lib/cloudDb';
 import { verifyAdminSessionToken, sanitizeString, verifySameOrigin } from '@/lib/security';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
@@ -13,9 +16,23 @@ export async function GET() {
     }
 
     const db = getDb();
-    const requests = Array.isArray(db.settings?.contactInquiries)
+    const localRequests = Array.isArray(db.settings?.contactInquiries)
       ? db.settings.contactInquiries
       : [];
+    const cloudRequests = await getContactInquiriesFromCloud().catch(() => [] as any[]);
+
+    const map = new Map<string, any>();
+    localRequests.forEach((r: any) => {
+      if (r?.id) map.set(r.id, r);
+    });
+    cloudRequests.forEach((r: any) => {
+      if (r?.id) map.set(r.id, { ...(map.get(r.id) || {}), ...r });
+    });
+
+    const requests = Array.from(map.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+
     return NextResponse.json({ success: true, requests });
   } catch (err: any) {
     console.error('Fetch requests error:', err);
@@ -50,15 +67,17 @@ export async function POST(req: NextRequest) {
       db.settings.contactInquiries = [];
     }
 
-    const index = db.settings.contactInquiries.findIndex(
-      (r: any) => r.id === requestId
-    );
+    let index = db.settings.contactInquiries.findIndex((r: any) => r.id === cleanRequestId);
+    let currentReq = index >= 0 ? db.settings.contactInquiries[index] : null;
 
-    if (index === -1) {
-      return NextResponse.json({ error: 'Inquiry not found' }, { status: 404 });
+    if (!currentReq) {
+      const cloudRequests = await getContactInquiriesFromCloud().catch(() => [] as any[]);
+      currentReq = cloudRequests.find((r: any) => r.id === cleanRequestId) || null;
     }
 
-    const currentReq = db.settings.contactInquiries[index];
+    if (!currentReq) {
+      return NextResponse.json({ error: 'Inquiry not found' }, { status: 404 });
+    }
 
     const ALLOWED_REQUEST_STATUSES = new Set(['New', 'In Progress', 'Resolved']);
     let newStatus = sanitizeString(status, 40) || currentReq.status || 'New';
@@ -70,6 +89,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid inquiry status value.' }, { status: 400 });
     }
 
+    const now = new Date().toISOString();
     const updated = {
       ...currentReq,
       status: newStatus,
@@ -77,12 +97,23 @@ export async function POST(req: NextRequest) {
         adminNote !== undefined
           ? sanitizeString(adminNote, 1000)
           : currentReq.adminNote || '',
-      updatedAt: new Date().toISOString(),
-      resolvedAt: newStatus === 'Resolved' ? (currentReq.resolvedAt || new Date().toISOString()) : null,
+      updatedAt: now,
+      resolvedAt: newStatus === 'Resolved' ? (currentReq.resolvedAt || now) : null,
     };
 
-    db.settings.contactInquiries[index] = updated;
+    if (index >= 0) {
+      db.settings.contactInquiries[index] = updated;
+    } else {
+      db.settings.contactInquiries.unshift(updated);
+    }
     saveDb(db);
+
+    await updateContactInquiryInCloud(cleanRequestId, {
+      status: updated.status,
+      adminNote: updated.adminNote,
+      updatedAt: updated.updatedAt,
+      resolvedAt: updated.resolvedAt,
+    });
 
     return NextResponse.json({ success: true, request: updated });
   } catch (err: any) {

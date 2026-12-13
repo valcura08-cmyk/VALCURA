@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import { getDb, saveDb } from '@/lib/db';
-import { getUserOrdersFromCloud, upsertCustomerProfile } from '@/lib/cloudDb';
+import {
+  getCustomerFromCloud,
+  getUserOrdersFromCloud,
+  upsertCustomerProfile,
+} from '@/lib/cloudDb';
 import {
   checkRateLimit,
   createCustomerSessionToken,
@@ -9,7 +14,9 @@ import {
   hashPassword,
   isValidEmail,
   normalizeIndianPhone,
+  parseJsonBody,
   sanitizeString,
+  verifyCustomerSessionToken,
   verifyPassword,
   verifySameOrigin,
 } from '@/lib/security';
@@ -17,6 +24,48 @@ import {
 export const dynamic = 'force-dynamic';
 
 const CUSTOMER_SESSION_COOKIE = 'valcura_customer_session';
+
+export async function GET() {
+  try {
+    const cookieStore = cookies();
+    const token = cookieStore.get(CUSTOMER_SESSION_COOKIE)?.value;
+    const auth = verifyCustomerSessionToken(token);
+    if (!auth.valid || !auth.email) {
+      return NextResponse.json({ authenticated: false }, { status: 401 });
+    }
+
+    const cleanEmail = auth.email.toLowerCase().trim();
+    const db = getDb();
+    const localUser = db.settings?.registeredUsers?.find(
+      (u: any) => u.email?.toLowerCase() === cleanEmail
+    );
+    const cloudUser = await getCustomerFromCloud(cleanEmail);
+
+    return NextResponse.json({
+      authenticated: true,
+      user: {
+        id: localUser?.id || `usr_${cleanEmail.replace(/[^a-z0-9]/g, '').slice(0, 12)}`,
+        email: cleanEmail,
+        fullName: cloudUser?.full_name || localUser?.fullName || cleanEmail.split('@')[0],
+        phone: cloudUser?.phone || localUser?.phone || '',
+        address: cloudUser?.address || localUser?.address || '',
+        city: cloudUser?.city || localUser?.city || '',
+        state: cloudUser?.state || localUser?.state || '',
+        pincode: cloudUser?.pincode || localUser?.pincode || '',
+        provider: 'email',
+        memberSince:
+          cloudUser?.member_since ||
+          localUser?.memberSince ||
+          new Date(cloudUser?.created_at || Date.now()).toLocaleDateString('en-US', {
+            month: 'long',
+            year: 'numeric',
+          }),
+      },
+    });
+  } catch {
+    return NextResponse.json({ authenticated: false }, { status: 500 });
+  }
+}
 
 export async function POST(req: NextRequest) {
   if (!verifySameOrigin(req)) {
@@ -33,7 +82,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const parsedBody = await parseJsonBody(req);
+    if (!parsedBody.ok) {
+      return NextResponse.json({ error: 'Invalid JSON request payload.' }, { status: 400 });
+    }
+    const body = parsedBody.data;
+    const mode = body?.mode === 'signup' ? 'signup' : 'signin';
     const email = sanitizeString(body?.email, 254).toLowerCase();
     const fullName = sanitizeString(body?.fullName, 100);
     const phone = sanitizeString(body?.phone || '', 20);
@@ -62,62 +116,130 @@ export async function POST(req: NextRequest) {
     const existingIndex = db.settings.registeredUsers.findIndex(
       (u: any) => u.email?.toLowerCase() === email
     );
+    const localRecord = existingIndex !== -1 ? db.settings.registeredUsers[existingIndex] : null;
+    const cloudRecord = await getCustomerFromCloud(email);
+
+    const existingHash: string | undefined =
+      cloudRecord?.password_hash || localRecord?.passwordHash;
+    const hasExistingAccount = Boolean(existingHash);
 
     let userRecord: any;
 
-    if (existingIndex !== -1) {
-      userRecord = db.settings.registeredUsers[existingIndex];
+    if (mode === 'signup' && hasExistingAccount) {
+      return NextResponse.json(
+        { error: 'An account with this email already exists. Please sign in instead.' },
+        { status: 409 }
+      );
+    }
 
-      if (userRecord.passwordHash) {
-        if (!verifyPassword(password, userRecord.passwordHash)) {
-          return NextResponse.json(
-            { error: 'Invalid email or password.' },
-            { status: 401 }
-          );
-        }
-      } else {
-        userRecord.passwordHash = hashPassword(password);
-      }
-
-      userRecord.provider = 'email';
-      userRecord.lastLoginAt = timestamp;
-      if (fullName) userRecord.fullName = cleanName;
-      if (phone) userRecord.phone = phone;
-      db.settings.registeredUsers[existingIndex] = userRecord;
-    } else {
-      // Cold serverless lambda protection: if this email already has orders on Supabase,
-      // require matching 10-digit checkout phone before issuing a customer session cookie.
-      const existingCloudOrders = await getUserOrdersFromCloud(email);
-      if (existingCloudOrders.length > 0) {
-        const normalizedProvided = normalizeIndianPhone(phone);
-        const matchesOrderPhone =
-          normalizedProvided.length === 10 &&
-          existingCloudOrders.some(
-            (ord) => normalizeIndianPhone(ord.customer?.phone || '') === normalizedProvided
-          );
-        if (!matchesOrderPhone) {
-          return NextResponse.json(
-            {
-              error:
-                'Security verification required: This email already has orders on file. Please include your checkout 10-digit mobile number to verify ownership, or use Guest Order Lookup.',
-            },
-            { status: 401 }
-          );
-        }
+    if (hasExistingAccount && existingHash) {
+      if (!verifyPassword(password, existingHash)) {
+        return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
       }
 
       userRecord = {
-        id: generateSecureId('usr'),
+        id: localRecord?.id || generateSecureId('usr'),
+        email,
+        fullName: fullName || cloudRecord?.full_name || localRecord?.fullName || cleanName,
+        phone: phone || cloudRecord?.phone || localRecord?.phone || '',
+        address: cloudRecord?.address || localRecord?.address || '',
+        city: cloudRecord?.city || localRecord?.city || '',
+        state: cloudRecord?.state || localRecord?.state || '',
+        pincode: cloudRecord?.pincode || localRecord?.pincode || '',
+        provider: 'email',
+        passwordHash: existingHash,
+        registeredAt: localRecord?.registeredAt || cloudRecord?.created_at || timestamp,
+        lastLoginAt: timestamp,
+        memberSince:
+          cloudRecord?.member_since ||
+          localRecord?.memberSince ||
+          new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+      };
+
+      if (existingIndex !== -1) {
+        db.settings.registeredUsers[existingIndex] = userRecord;
+      } else {
+        db.settings.registeredUsers.unshift(userRecord);
+      }
+    } else {
+      // No password account exists yet for this email
+      if (mode === 'signin' && !localRecord) {
+        // Check if guest orders exist; only allow seamless password claim if checkout phone matches
+        const existingCloudOrders = await getUserOrdersFromCloud(email);
+        const existingLocalOrders = db.orders.filter(
+          (o) => o.customer?.email?.toLowerCase().trim() === email
+        );
+        const allExistingOrders = [...existingCloudOrders, ...existingLocalOrders];
+
+        if (allExistingOrders.length > 0) {
+          const normalizedProvided = normalizeIndianPhone(phone);
+          const matchesOrderPhone =
+            normalizedProvided.length === 10 &&
+            allExistingOrders.some(
+              (ord) => normalizeIndianPhone(ord.customer?.phone || '') === normalizedProvided
+            );
+          if (!matchesOrderPhone) {
+            return NextResponse.json(
+              {
+                error:
+                  'This email has previous guest orders. Please enter your 10-digit checkout mobile number to claim and secure your account.',
+              },
+              { status: 401 }
+            );
+          }
+        } else {
+          return NextResponse.json(
+            { error: 'No account found for this email. Please switch to "Create Account".' },
+            { status: 401 }
+          );
+        }
+      } else if (mode === 'signup') {
+        const existingCloudOrders = await getUserOrdersFromCloud(email);
+        if (existingCloudOrders.length > 0) {
+          const normalizedProvided = normalizeIndianPhone(phone);
+          const matchesOrderPhone =
+            normalizedProvided.length === 10 &&
+            existingCloudOrders.some(
+              (ord) => normalizeIndianPhone(ord.customer?.phone || '') === normalizedProvided
+            );
+          if (!matchesOrderPhone) {
+            return NextResponse.json(
+              {
+                error:
+                  'Security verification required: This email already has orders on file. Please include your checkout 10-digit mobile number to verify ownership.',
+              },
+              { status: 401 }
+            );
+          }
+        }
+      }
+
+      const newHash = hashPassword(password);
+      const memberSince =
+        localRecord?.memberSince ||
+        new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+      userRecord = {
+        id: localRecord?.id || generateSecureId('usr'),
         email,
         fullName: cleanName,
-        phone,
+        phone: phone || cloudRecord?.phone || '',
+        address: cloudRecord?.address || '',
+        city: cloudRecord?.city || '',
+        state: cloudRecord?.state || '',
+        pincode: cloudRecord?.pincode || '',
         provider: 'email',
-        passwordHash: hashPassword(password),
-        registeredAt: timestamp,
+        passwordHash: newHash,
+        registeredAt: localRecord?.registeredAt || timestamp,
         lastLoginAt: timestamp,
-        memberSince: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+        memberSince,
       };
-      db.settings.registeredUsers.unshift(userRecord);
+
+      if (existingIndex !== -1) {
+        db.settings.registeredUsers[existingIndex] = userRecord;
+      } else {
+        db.settings.registeredUsers.unshift(userRecord);
+      }
     }
 
     saveDb(db);
@@ -126,6 +248,13 @@ export async function POST(req: NextRequest) {
       fullName: userRecord.fullName,
       email: userRecord.email,
       phone: userRecord.phone,
+      address: userRecord.address,
+      city: userRecord.city,
+      state: userRecord.state,
+      pincode: userRecord.pincode,
+      passwordHash: userRecord.passwordHash,
+      provider: 'email',
+      memberSince: userRecord.memberSince,
     });
 
     const sessionToken = createCustomerSessionToken(userRecord.email);
@@ -137,8 +266,12 @@ export async function POST(req: NextRequest) {
         email: userRecord.email,
         fullName: userRecord.fullName,
         phone: userRecord.phone || '',
-        provider: userRecord.provider || 'email',
-        memberSince: userRecord.memberSince || 'November 2026',
+        address: userRecord.address || '',
+        city: userRecord.city || '',
+        state: userRecord.state || '',
+        pincode: userRecord.pincode || '',
+        provider: 'email',
+        memberSince: userRecord.memberSince,
       },
     });
 
@@ -149,13 +282,75 @@ export async function POST(req: NextRequest) {
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
+      maxAge: 60 * 60 * 24 * 7,
     });
 
     return response;
   } catch (err: any) {
     console.error('Auth processing error:', err);
     return NextResponse.json({ error: 'Authentication failed' }, { status: 500 });
+  }
+}
+
+export async function PUT(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
+  try {
+    const cookieStore = cookies();
+    const auth = verifyCustomerSessionToken(cookieStore.get(CUSTOMER_SESSION_COOKIE)?.value);
+    if (!auth.valid || !auth.email) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const parsedBody = await parseJsonBody(req);
+    if (!parsedBody.ok) {
+      return NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 });
+    }
+
+    const body = parsedBody.data;
+    const cleanEmail = auth.email.toLowerCase().trim();
+    const fullName = sanitizeString(body?.fullName, 100);
+    const phone = sanitizeString(body?.phone, 20);
+    const address = sanitizeString(body?.address, 280);
+    const city = sanitizeString(body?.city, 100);
+    const state = sanitizeString(body?.state, 100);
+    const pincode = sanitizeString(body?.pincode, 10);
+
+    const db = getDb();
+    if (!db.settings) db.settings = {};
+    if (!Array.isArray(db.settings.registeredUsers)) db.settings.registeredUsers = [];
+    const idx = db.settings.registeredUsers.findIndex(
+      (u: any) => u.email?.toLowerCase() === cleanEmail
+    );
+    if (idx !== -1) {
+      db.settings.registeredUsers[idx] = {
+        ...db.settings.registeredUsers[idx],
+        ...(fullName ? { fullName } : {}),
+        phone,
+        address,
+        city,
+        state,
+        pincode,
+      };
+      saveDb(db);
+    }
+
+    await upsertCustomerProfile({
+      email: cleanEmail,
+      fullName: fullName || cleanEmail.split('@')[0],
+      phone,
+      address,
+      city,
+      state,
+      pincode,
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error('Profile update error:', err);
+    return NextResponse.json({ error: 'Failed to update profile' }, { status: 500 });
   }
 }
 

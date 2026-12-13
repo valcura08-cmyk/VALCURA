@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb, saveDb } from '@/lib/db';
-import { recordContactInquiry, recordNewsletterLead } from '@/lib/cloudDb';
+import {
+  recordContactInquiry,
+  recordNewsletterLead,
+  recordRestockWaitlistInCloud,
+} from '@/lib/cloudDb';
 import { sendRestockNotification } from '@/lib/mailer';
 import {
   checkRateLimit,
@@ -85,15 +89,27 @@ export async function POST(req: NextRequest) {
     saveDb(db);
 
     try {
-      await recordContactInquiry({
-        id: leadEntry.id,
-        name: cleanName || 'Waitlist Customer',
-        email: cleanEmail,
-        subject: `🔔 Restock Slot Request: ${product}`,
-        message: `Customer joined priority waitlist for ${product}. Phone: ${cleanPhone || 'None'}. Timestamp: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST.`,
-        createdAt: timestamp,
-      });
-      await recordNewsletterLead(cleanEmail, `waitlist:${product}`);
+      await Promise.allSettled([
+        recordRestockWaitlistInCloud({
+          id: leadEntry.id,
+          email: cleanEmail,
+          phone: cleanPhone,
+          name: cleanName,
+          product,
+          createdAt: timestamp,
+        }),
+        recordContactInquiry({
+          id: leadEntry.id,
+          name: cleanName || 'Waitlist Customer',
+          email: cleanEmail,
+          phone: cleanPhone,
+          category: 'Restock Waitlist',
+          subject: `Restock Slot Request: ${product}`,
+          message: `Customer joined priority waitlist for ${product}. Phone: ${cleanPhone || 'None'}. Timestamp: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST.`,
+          createdAt: timestamp,
+        }),
+        recordNewsletterLead(cleanEmail, `waitlist:${product}`),
+      ]);
     } catch (cloudErr) {
       console.error('Cloud DB sync notice:', cloudErr);
     }

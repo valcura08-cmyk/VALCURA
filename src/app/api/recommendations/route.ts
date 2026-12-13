@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { getEffectiveProducts } from '@/lib/cloudDb';
 import { evaluateFragranceRecommendation, QuizAnswers } from '@/lib/recommendation';
 import { checkRateLimit, getClientIp, sanitizeString, verifySameOrigin } from '@/lib/security';
+
+export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   if (!verifySameOrigin(req)) {
@@ -23,8 +25,8 @@ export async function POST(req: NextRequest) {
       direction: sanitizeString(body?.direction, 80) || 'Balanced and Unisex',
     };
 
-    const db = getDb();
-    const result = evaluateFragranceRecommendation(answers, db.products);
+    const products = await getEffectiveProducts();
+    const result = evaluateFragranceRecommendation(answers, products);
 
     return NextResponse.json(result);
   } catch (err: any) {

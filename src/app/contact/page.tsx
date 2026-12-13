@@ -88,7 +88,7 @@ export default function ContactUsPage() {
                   <div>
                     <span className="text-[#888075] block font-mono">Official Instagram:</span>
                     <a
-                      href="https://www.instagram.com/valcura__?cplk=MWdscXZoN3BqY3Q3NQ=="
+                      href="https://www.instagram.com/valcura__/"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-[#110D09] hover:text-[#8C6D3F] font-medium"

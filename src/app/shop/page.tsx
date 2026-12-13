@@ -2,11 +2,12 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ShoppingBag, ArrowRight } from 'lucide-react';
-import { getDb } from '@/lib/db';
+import { getEffectiveProducts } from '@/lib/cloudDb';
 
-export default function ShopAllFragrancesPage() {
-  const db = getDb();
-  const products = db.products;
+export const dynamic = 'force-dynamic';
+
+export default async function ShopAllFragrancesPage() {
+  const products = await getEffectiveProducts();
 
   return (
     <div className="bg-white text-[#110D09] min-h-screen pb-10 sm:pb-14">
@@ -41,11 +42,12 @@ export default function ShopAllFragrancesPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
           {products.map((product) => {
-            const isAvailable = product.id === 'cacao-citrine';
+            const isAvailable = product.isAvailable && product.inventory > 0;
+            const isOutOfStock = !product.isComingSoon && product.inventory === 0 && !product.isPreorder;
             const price = product.fullPrice || 499;
             const mrp = product.standardPrice || 599;
 
-            if (isAvailable) {
+            if (isAvailable || product.isPreorder) {
               return (
                 <div
                   key={product.id}
@@ -62,7 +64,7 @@ export default function ShopAllFragrancesPage() {
                     />
                     <div className="absolute top-2 left-2">
                       <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-emerald-950 text-emerald-200 border border-emerald-500/40 font-bold rounded-full shadow-xs">
-                        In Stock • 50 ML
+                        {product.isPreorder ? 'Pre-order' : 'In Stock'} • {product.volume}
                       </span>
                     </div>
                   </Link>
@@ -70,7 +72,7 @@ export default function ShopAllFragrancesPage() {
                   <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between space-y-2.5">
                     <div className="space-y-0.5 text-center">
                       <span className="text-[9px] text-[#8C6D42] font-mono uppercase tracking-wider font-semibold block">
-                        Unisex • Eau de Parfum
+                        {product.category} • Eau de Parfum
                       </span>
 
                       <Link href={`/product/${product.slug}`}>
@@ -83,12 +85,16 @@ export default function ShopAllFragrancesPage() {
                         <span className="text-lg sm:text-xl font-serif text-[#110D09] font-bold">
                           ₹{price}
                         </span>
-                        <span className="text-[10px] text-[#110D09]/40 line-through font-mono">
-                          MRP ₹{mrp}
-                        </span>
-                        <span className="text-[9px] text-emerald-800 bg-emerald-50 px-1.5 py-0.2 border border-emerald-200 font-mono font-bold rounded">
-                          Save ₹{mrp - price}
-                        </span>
+                        {mrp > price && (
+                          <>
+                            <span className="text-[10px] text-[#110D09]/40 line-through font-mono">
+                              MRP ₹{mrp}
+                            </span>
+                            <span className="text-[9px] text-emerald-800 bg-emerald-50 px-1.5 py-0.2 border border-emerald-200 font-mono font-bold rounded">
+                              Save ₹{mrp - price}
+                            </span>
+                          </>
+                        )}
                       </div>
                     </div>
 
@@ -118,7 +124,7 @@ export default function ShopAllFragrancesPage() {
                 key={product.id}
                 className="bg-white border border-[#E8E2D8] rounded-xl max-w-[270px] sm:max-w-[280px] w-full mx-auto flex flex-col justify-between overflow-hidden shadow-2xs transition-all duration-300"
               >
-                <div className="relative aspect-[16/10] max-h-40 sm:max-h-44 bg-[#F8F5F0] overflow-hidden block">
+                <Link href={`/product/${product.slug}`} className="relative aspect-[16/10] max-h-40 sm:max-h-44 bg-[#F8F5F0] overflow-hidden block">
                   <Image
                     src={product.images[0]}
                     alt={product.name}
@@ -131,22 +137,27 @@ export default function ShopAllFragrancesPage() {
                       {product.category}
                     </span>
                   </div>
-                </div>
+                </Link>
 
                 <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between items-center text-center space-y-2.5">
                   <div className="space-y-1 pt-1">
                     <span className="text-[9px] text-[#8C6D42] font-mono uppercase tracking-wider font-semibold block">
                       {product.collection}
                     </span>
-                    <h2 className="text-base sm:text-lg font-serif font-bold tracking-wide uppercase text-[#110D09] leading-tight">
-                      {product.name}
-                    </h2>
+                    <Link href={`/product/${product.slug}`}>
+                      <h2 className="text-base sm:text-lg font-serif font-bold tracking-wide uppercase text-[#110D09] hover:text-[#8C6D42] leading-tight">
+                        {product.name}
+                      </h2>
+                    </Link>
                   </div>
 
                   <div className="w-full pt-2 border-t border-[#E8E2D8]">
-                    <div className="w-full py-2 px-3 bg-[#FAF8F5] border border-[#D5CDC2] text-center text-[10px] font-mono font-bold tracking-luxury uppercase text-[#110D09] rounded-lg">
-                      Coming Soon
-                    </div>
+                    <Link
+                      href={`/product/${product.slug}`}
+                      className="block w-full py-2 px-3 bg-[#FAF8F5] hover:bg-[#110D09] hover:text-white border border-[#D5CDC2] text-center text-[10px] font-mono font-bold tracking-luxury uppercase text-[#110D09] rounded-lg transition-colors"
+                    >
+                      {isOutOfStock ? 'Out of Stock • Notify Me' : 'Coming Soon'}
+                    </Link>
                   </div>
                 </div>
               </div>

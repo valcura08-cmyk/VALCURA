@@ -25,19 +25,21 @@ export interface CartItem {
   reserveTotalUnitPrice: number;
 }
 
+export type AddToCartInput = Omit<
+  CartItem,
+  | 'standardUnitPrice'
+  | 'fullUnitPrice'
+  | 'depositUnitPrice'
+  | 'balanceUnitPrice'
+  | 'reserveTotalUnitPrice'
+> & {
+  standardUnitPrice?: number;
+  fullUnitPrice?: number;
+};
+
 interface CartContextType {
   items: CartItem[];
-  addToCart: (
-    item: Omit<
-      CartItem,
-      | 'standardUnitPrice'
-      | 'fullUnitPrice'
-      | 'depositUnitPrice'
-      | 'balanceUnitPrice'
-      | 'reserveTotalUnitPrice'
-    >,
-    paymentPlan?: CartPaymentPlan
-  ) => void;
+  addToCart: (item: AddToCartInput, paymentPlan?: CartPaymentPlan) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   updatePaymentPlan: (productId: string, plan: CartPaymentPlan) => void;
   updateAllPaymentPlans: (plan: CartPaymentPlan) => void;
@@ -55,8 +57,8 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-const STANDARD_PRICE = 599;
-const SELLING_PRICE = 499;
+const DEFAULT_STANDARD_PRICE = 599;
+const DEFAULT_SELLING_PRICE = 499;
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -70,17 +72,30 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) {
-          // Normalize pricing in case stale ₹399 cart data was stored locally
-          const normalized = parsed.map((i: any) => ({
-            ...i,
-            image: i.image && !String(i.image).includes('perfume-front') ? i.image : '/products/cacao-citrine-1-v3.jpg',
-            standardUnitPrice: STANDARD_PRICE,
-            fullUnitPrice: SELLING_PRICE,
-            depositUnitPrice: SELLING_PRICE,
-            balanceUnitPrice: 0,
-            reserveTotalUnitPrice: SELLING_PRICE,
-            paymentPlan: 'standard_full' as CartPaymentPlan,
-          }));
+          const normalized = parsed.map((i: any) => {
+            const unitSell =
+              Number(i.fullUnitPrice) > 0 && Number(i.fullUnitPrice) !== 399
+                ? Number(i.fullUnitPrice)
+                : DEFAULT_SELLING_PRICE;
+            const unitStd =
+              Number(i.standardUnitPrice) > 0
+                ? Number(i.standardUnitPrice)
+                : Math.max(DEFAULT_STANDARD_PRICE, unitSell);
+
+            return {
+              ...i,
+              image:
+                i.image && !String(i.image).includes('perfume-front')
+                  ? i.image
+                  : '/products/cacao-citrine-1-v3.jpg',
+              standardUnitPrice: unitStd,
+              fullUnitPrice: unitSell,
+              depositUnitPrice: unitSell,
+              balanceUnitPrice: 0,
+              reserveTotalUnitPrice: unitSell,
+              paymentPlan: 'standard_full' as CartPaymentPlan,
+            };
+          });
           setItems(normalized);
         }
       }
@@ -99,17 +114,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [items, isMounted]);
 
-  const addToCart = (
-    item: Omit<
-      CartItem,
-      | 'standardUnitPrice'
-      | 'fullUnitPrice'
-      | 'depositUnitPrice'
-      | 'balanceUnitPrice'
-      | 'reserveTotalUnitPrice'
-    >,
-    _paymentPlan: CartPaymentPlan = 'standard_full'
-  ) => {
+  const addToCart = (item: AddToCartInput, _paymentPlan: CartPaymentPlan = 'standard_full') => {
+    const unitSell =
+      Number(item.fullUnitPrice) > 0 ? Number(item.fullUnitPrice) : DEFAULT_SELLING_PRICE;
+    const unitStd =
+      Number(item.standardUnitPrice) > 0
+        ? Number(item.standardUnitPrice)
+        : Math.max(DEFAULT_STANDARD_PRICE, unitSell);
+
     setItems((prev) => {
       const existing = prev.find((i) => i.productId === item.productId);
       if (existing) {
@@ -119,11 +131,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                 ...i,
                 quantity: Math.min(10, i.quantity + item.quantity),
                 paymentPlan: 'standard_full',
-                standardUnitPrice: STANDARD_PRICE,
-                fullUnitPrice: SELLING_PRICE,
-                depositUnitPrice: SELLING_PRICE,
+                standardUnitPrice: unitStd,
+                fullUnitPrice: unitSell,
+                depositUnitPrice: unitSell,
                 balanceUnitPrice: 0,
-                reserveTotalUnitPrice: SELLING_PRICE,
+                reserveTotalUnitPrice: unitSell,
               }
             : i
         );
@@ -133,11 +145,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         {
           ...item,
           paymentPlan: 'standard_full',
-          standardUnitPrice: STANDARD_PRICE,
-          fullUnitPrice: SELLING_PRICE,
-          depositUnitPrice: SELLING_PRICE,
+          standardUnitPrice: unitStd,
+          fullUnitPrice: unitSell,
+          depositUnitPrice: unitSell,
           balanceUnitPrice: 0,
-          reserveTotalUnitPrice: SELLING_PRICE,
+          reserveTotalUnitPrice: unitSell,
         },
       ];
     });
@@ -173,10 +185,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const totalQuantity = items.reduce((acc, i) => acc + i.quantity, 0);
-  const subtotalPayableToday = totalQuantity * SELLING_PRICE;
+  const subtotalPayableToday = items.reduce(
+    (acc, i) => acc + i.quantity * (i.fullUnitPrice || DEFAULT_SELLING_PRICE),
+    0
+  );
   const totalRemainingBalance = 0;
-  const totalOrderPlanValue = totalQuantity * SELLING_PRICE;
-  const totalStandardValue = totalQuantity * STANDARD_PRICE;
+  const totalOrderPlanValue = subtotalPayableToday;
+  const totalStandardValue = items.reduce(
+    (acc, i) => acc + i.quantity * (i.standardUnitPrice || DEFAULT_STANDARD_PRICE),
+    0
+  );
   const totalSavings = Math.max(0, totalStandardValue - totalOrderPlanValue);
 
   return (

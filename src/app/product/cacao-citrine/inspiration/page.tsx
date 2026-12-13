@@ -130,7 +130,7 @@ export default function CacaoCitrineInspirationPage() {
 
             <div className="pt-4 border-t border-[#E8DFD3] flex items-center space-x-3 text-xs text-[#8C6D42] font-mono">
               <Feather className="w-4 h-4 flex-shrink-0" />
-              <span>Formulated by Master Perfumers in Grasse & Florence</span>
+              <span>Small-Batch Formulated for Indian Climate &amp; Everyday Wear • House of VALCURA, Jaipur</span>
             </div>
           </div>
         </div>

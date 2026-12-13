@@ -94,9 +94,9 @@ export default function AccountPage() {
     }
   };
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateProfile(profileForm);
+    await updateProfile(profileForm);
     setIsEditingProfile(false);
     setProfileSavedMsg(true);
     setTimeout(() => setProfileSavedMsg(false), 3000);
@@ -112,7 +112,7 @@ export default function AccountPage() {
     }
     setLoginLoading(true);
     try {
-      await loginWithEmail(emailInput, nameInput || emailInput.split('@')[0], phoneInput, passwordInput);
+      await loginWithEmail(emailInput, nameInput || emailInput.split('@')[0], phoneInput, passwordInput, 'signin');
     } catch (err: any) {
       setLoginError(err.message || 'Invalid email or password.');
     } finally {
@@ -544,27 +544,37 @@ export default function AccountPage() {
                             Delivered To:
                           </span>
                           <p className="font-semibold text-[#110D09]">{order.customer.fullName}</p>
-                          <p className="text-[11px] text-[#110D09]/70">{order.customer.address}, {order.customer.city}</p>
-                          <p className="text-[11px] text-[#110D09]/70">{order.customer.state} - {order.customer.pincode}</p>
+                          <p className="text-[11px] text-[#110D09]/70">{order.customer.addressLine1 || order.customer.address}</p>
+                          {(order.customer.city || order.customer.state || order.customer.pincode) && (
+                            <p className="text-[11px] text-[#110D09]/70">
+                              {[order.customer.city, order.customer.state].filter(Boolean).join(', ')}
+                              {order.customer.pincode ? ` - ${order.customer.pincode}` : ''}
+                            </p>
+                          )}
                         </div>
 
                         <div>
                           <span className="text-[10px] text-[#8C6D42] uppercase font-bold block mb-0.5">
-                            Payment Method:
+                            Payment &amp; Tracking:
                           </span>
                           <p className="font-semibold text-[#110D09]">{order.paymentMethod || 'Razorpay Verified'}</p>
                           <p className="text-[11px] text-[#110D09]/70">Amount Paid: ₹{order.amountPaidToday}</p>
                           {order.remainingBalance > 0 && (
                             <p className="text-[11px] text-amber-800 font-bold">Balance Due: ₹{order.remainingBalance}</p>
                           )}
+                          {order.trackingNumber && (
+                            <p className="text-[11px] text-emerald-800 font-bold mt-1">
+                              {order.trackingPartner || 'Courier'}: {order.trackingNumber}
+                            </p>
+                          )}
                         </div>
 
-                        <div className="flex sm:justify-end items-center">
+                        <div className="flex sm:justify-end items-center gap-2">
                           <Link
-                            href={`/product/cacao-citrine`}
-                            className="btn-luxury-outline py-2 px-4 text-[11px] uppercase tracking-wider font-bold"
+                            href={`/order-confirmation/${order.id}`}
+                            className="btn-luxury-primary py-2 px-4 text-[11px] uppercase tracking-wider font-bold"
                           >
-                            View Product Page →
+                            Track &amp; Receipt →
                           </Link>
                         </div>
                       </div>

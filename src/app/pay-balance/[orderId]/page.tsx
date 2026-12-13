@@ -107,7 +107,10 @@ export default function PayBalancePortalPage({
         currency: rzpData.currency || 'INR',
         name: 'VALCURA',
         description: `Balance Settlement • Order #${order.id}`,
-        image: '/brand/valcura-emblem-dark.png',
+        image:
+          typeof window !== 'undefined'
+            ? `${window.location.origin}/brand/valcura-emblem-dark.png`
+            : 'https://www.valcura.shop/brand/valcura-emblem-dark.png',
         order_id: rzpData.rzpOrderId,
         prefill: {
           name: order.customer.fullName,

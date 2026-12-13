@@ -1,5 +1,5 @@
 import React from 'react';
-import { getDb } from '@/lib/db';
+import { getEffectiveProducts } from '@/lib/cloudDb';
 import CheckoutClient from '@/components/CheckoutClient';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +10,7 @@ export const metadata = {
     'Complete your VALCURA Eau de Parfum order securely via Razorpay (UPI, Cards, NetBanking, Wallets).',
 };
 
-export default function CheckoutPage() {
-  const db = getDb();
-  return <CheckoutClient products={db.products} />;
+export default async function CheckoutPage() {
+  const products = await getEffectiveProducts();
+  return <CheckoutClient products={products} />;
 }

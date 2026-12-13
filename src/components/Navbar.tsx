@@ -126,7 +126,7 @@ export default function Navbar() {
 
               {/* Instagram Direct Link */}
               <a
-                href="https://www.instagram.com/valcura__?cplk=MWdscXZoN3BqY3Q3NQ=="
+                href="https://www.instagram.com/valcura__/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-[#110D09]/80 hover:text-[#A68455] transition-colors p-1"
@@ -257,7 +257,7 @@ export default function Navbar() {
                   Account & Order Inquiry
                 </Link>
                 <a
-                  href="https://www.instagram.com/valcura__?cplk=MWdscXZoN3BqY3Q3NQ=="
+                  href="https://www.instagram.com/valcura__/"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center space-x-2 text-xs tracking-luxury uppercase text-[#8C6D42] hover:text-[#110D09] transition-colors font-medium pt-2 border-t border-[#E8E2D8]"
@@ -301,32 +301,54 @@ export default function Navbar() {
 
             <div className="mt-4">
               <p className="text-[10px] tracking-luxury uppercase text-[#8C6D42] mb-2 font-mono">
-                Popular Notes & Fragrances
+                {searchQuery.trim() ? `Results for "${searchQuery.trim()}"` : 'Popular Notes & Fragrances'}
               </p>
               <div className="flex flex-wrap gap-2">
-                {[
-                  { name: 'Cacao Citrine', href: '/product/cacao-citrine' },
-                  { name: 'Calabrian Bergamot', href: '/product/cacao-citrine' },
-                  { name: 'Roasted Cacao Absolute', href: '/product/cacao-citrine' },
-                  { name: 'Creamy Chocolate Note', href: '/product/cacao-citrine' },
-                  { name: 'Golden Amber Silk', href: '/product/cacao-citrine' },
-                  { name: '20% Eau De Parfum', href: '/product/cacao-citrine' },
-                  { name: 'The Coffee Date (Mood 01)', href: '/moods/coffee-date' },
-                  { name: 'After Hours (Mood 02)', href: '/moods/after-hours' },
-                  { name: 'Slow Moments (Mood 04)', href: '/moods/slow-moments' },
-                  { name: 'Cacaoaveil Collection', href: '/collections/cacaoaveil' },
-                  { name: 'Order Cacao Citrine (₹499)', href: '/product/cacao-citrine' },
-                  { name: 'About VALCURA', href: '/our-story' },
-                ].map((tag) => (
-                  <Link
-                    key={tag.name}
-                    href={tag.href}
-                    onClick={() => setSearchOpen(false)}
-                    className="text-xs bg-[#FAF8F5] text-[#110D09]/80 hover:text-[#110D09] hover:bg-[#F3EFE8] px-3 py-1.5 transition-colors border border-[#E8E2D8] rounded-sm"
-                  >
-                    {tag.name}
-                  </Link>
-                ))}
+                {(() => {
+                  const searchableTags = [
+                    { name: 'Cacao Citrine', keywords: 'cacao citrine perfume citrus chocolate vanilla 50ml', href: '/product/cacao-citrine' },
+                    { name: 'Calabrian Bergamot', keywords: 'bergamot citrus top note fresh', href: '/product/cacao-citrine' },
+                    { name: 'Roasted Cacao Absolute', keywords: 'cacao cocoa roasted chocolate', href: '/product/cacao-citrine' },
+                    { name: 'Creamy Chocolate Note', keywords: 'chocolate vanilla gourmand sweet creamy', href: '/product/cacao-citrine' },
+                    { name: 'Golden Amber Silk', keywords: 'amber musk rose base', href: '/product/cacao-citrine' },
+                    { name: '20% Eau De Parfum', keywords: 'edp eau de parfum 50ml concentration', href: '/product/cacao-citrine' },
+                    { name: 'The Coffee Date (Mood 01)', keywords: 'coffee date cafe espresso mood', href: '/moods/coffee-date' },
+                    { name: 'After Hours (Mood 02)', keywords: 'after hours dinner evening night mood', href: '/moods/after-hours' },
+                    { name: 'Slow Moments (Mood 04)', keywords: 'slow moments cosy book relaxed mood', href: '/moods/slow-moments' },
+                    { name: 'A Little Indulgence (Mood 03)', keywords: 'little indulgence pastry dessert mood', href: '/moods/little-indulgence' },
+                    { name: 'Light Up (Mood 05)', keywords: 'light up midnight bold mood', href: '/moods/light-up' },
+                    { name: 'Silken Sambac (Coming Soon)', keywords: 'silken sambac jasmine floral her', href: '/product/silken-sambac' },
+                    { name: 'Roasted Zest (Coming Soon)', keywords: 'roasted zest woods him', href: '/product/roasted-zest' },
+                    { name: 'Cacaoaveil Collection', keywords: 'cacaoaveil collection trilogy', href: '/collections/cacaoaveil' },
+                    { name: 'Fragrance Finder Quiz', keywords: 'quiz finder recommend match', href: '/fragrance-finder' },
+                    { name: 'About VALCURA', keywords: 'story about jaipur', href: '/our-story' },
+                  ];
+                  const q = searchQuery.trim().toLowerCase();
+                  const filtered = q
+                    ? searchableTags.filter(
+                        (t) => t.name.toLowerCase().includes(q) || t.keywords.includes(q)
+                      )
+                    : searchableTags.slice(0, 12);
+
+                  if (filtered.length === 0) {
+                    return (
+                      <p className="text-xs text-[#110D09]/60 py-2">
+                        No matching fragrances or moods found. Try &ldquo;Cacao&rdquo;, &ldquo;Citrus&rdquo;, or &ldquo;Coffee&rdquo;.
+                      </p>
+                    );
+                  }
+
+                  return filtered.map((tag) => (
+                    <Link
+                      key={tag.name}
+                      href={tag.href}
+                      onClick={() => setSearchOpen(false)}
+                      className="text-xs bg-[#FAF8F5] text-[#110D09]/80 hover:text-[#110D09] hover:bg-[#F3EFE8] px-3 py-1.5 transition-colors border border-[#E8E2D8] rounded-sm"
+                    >
+                      {tag.name}
+                    </Link>
+                  ));
+                })()}
               </div>
             </div>
           </div>

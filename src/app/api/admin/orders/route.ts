@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getDb, saveDb, Order } from '@/lib/db';
 import { syncOrderToCloud, getOrderFromCloud } from '@/lib/cloudDb';
+import { sendOrderDispatchEmail } from '@/lib/mailer';
 import { verifyAdminSessionToken, sanitizeString, verifySameOrigin } from '@/lib/security';
 
 const ALLOWED_ORDER_STATUSES = new Set([
@@ -53,6 +54,8 @@ export async function POST(req: NextRequest) {
     if (!order) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
+
+    const previousTracking = order.trackingNumber || '';
 
     // Handle delivery tick checkbox
     if (typeof isDelivered === 'boolean') {
@@ -108,6 +111,9 @@ export async function POST(req: NextRequest) {
     // Handle courier tracking info safely
     if (trackingNumber !== undefined) {
       order.trackingNumber = sanitizeString(trackingNumber, 100);
+      if (order.trackingNumber && order.orderStatus === 'Ready for Fulfilment') {
+        order.orderStatus = 'Shipped';
+      }
     }
     if (trackingPartner !== undefined) {
       order.trackingPartner = sanitizeString(trackingPartner, 100);
@@ -121,11 +127,10 @@ export async function POST(req: NextRequest) {
     }
     saveDb(db);
 
-    // Sync updated order state to Cloud Database
-    try {
-      await syncOrderToCloud(order);
-    } catch (e) {
-      // Gracefully continue
+    await syncOrderToCloud(order);
+
+    if (order.trackingNumber && order.trackingNumber !== previousTracking) {
+      void sendOrderDispatchEmail(order).catch(() => {});
     }
 
     return NextResponse.json({ success: true, order });

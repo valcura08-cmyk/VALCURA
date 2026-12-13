@@ -29,6 +29,8 @@ export default function ExploreByScents({ products }: Props) {
         volume: cacaoCitrine.volume,
         quantity: 1,
         paymentPlan: 'standard_full',
+        standardUnitPrice: cacaoCitrine.standardPrice || 599,
+        fullUnitPrice: cacaoCitrine.fullPrice || 499,
       },
       'standard_full'
     );
@@ -54,7 +56,7 @@ export default function ExploreByScents({ products }: Props) {
         {/* 3 Fragrances Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 max-w-4xl mx-auto items-stretch">
           {products.map((product) => {
-            const isCacaoCitrine = product.id === 'cacao-citrine';
+            const isCacaoCitrine = product.isAvailable && product.inventory > 0;
             const price = product.fullPrice || 499;
             const mrp = product.standardPrice || 599;
 

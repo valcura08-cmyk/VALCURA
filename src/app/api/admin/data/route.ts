@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getDb, saveDb, Order } from '@/lib/db';
-import { getCustomersFromCloud, getOrdersFromCloud } from '@/lib/cloudDb';
+import {
+  getContactInquiriesFromCloud,
+  getCustomersFromCloud,
+  getEffectiveProducts,
+  getNewsletterSubscribersFromCloud,
+  getOrdersFromCloud,
+  getRestockWaitlistFromCloud,
+} from '@/lib/cloudDb';
 import { verifyAdminSessionToken } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
@@ -33,13 +40,15 @@ export async function GET() {
 
     const db = getDb();
 
-    // 1. Fetch Cloud Orders from Supabase and merge with local store
-    let cloudOrders: Order[] = [];
-    try {
-      cloudOrders = await getOrdersFromCloud();
-    } catch (e) {
-      console.error('Failed to fetch cloud orders in /api/admin/data:', e);
-    }
+    // 1. Fetch Cloud Orders, Products, Inquiries, Subscribers, Waitlist from Supabase in parallel
+    const [cloudOrders, effectiveProducts, cloudInquiries, cloudSubscribers, cloudWaitlist] =
+      await Promise.all([
+        getOrdersFromCloud().catch(() => [] as Order[]),
+        getEffectiveProducts().catch(() => db.products),
+        getContactInquiriesFromCloud().catch(() => [] as any[]),
+        getNewsletterSubscribersFromCloud().catch(() => [] as any[]),
+        getRestockWaitlistFromCloud().catch(() => [] as any[]),
+      ]);
 
     const orderMap = new Map<string, Order>();
 
@@ -76,6 +85,8 @@ export async function GET() {
               : 'Ready for Fulfilment'
             : cloudOrd.orderStatus,
           paymentTransactionId: cloudOrd.paymentTransactionId || localOrd.paymentTransactionId || '',
+          trackingNumber: cloudOrd.trackingNumber || localOrd.trackingNumber || '',
+          trackingPartner: cloudOrd.trackingPartner || localOrd.trackingPartner || '',
           receiptImageUrl: (localOrd as any)?.receiptImageUrl || (cloudOrd as any)?.receiptImageUrl || '',
           isDelivered: !!isDelivered,
           history: (cloudOrd.history?.length || 0) >= (localOrd.history?.length || 0) ? cloudOrd.history : localOrd.history,
@@ -110,22 +121,53 @@ export async function GET() {
       }
     });
 
-    // 2. Load Inquiries / Requests from db.settings.contactInquiries
-    const contactInquiries: any[] = Array.isArray(db.settings?.contactInquiries)
+    // 2. Merge Inquiries / Requests (Supabase + local store.json)
+    const localInquiries: any[] = Array.isArray(db.settings?.contactInquiries)
       ? db.settings.contactInquiries
       : [];
-
-    // Ensure all inquiries have accountId and timestamps
+    const inquiryMap = new Map<string, any>();
+    localInquiries.forEach((inq) => {
+      if (inq?.id) inquiryMap.set(inq.id, inq);
+    });
+    cloudInquiries.forEach((cInq) => {
+      if (!cInq?.id) return;
+      const existing = inquiryMap.get(cInq.id) || {};
+      inquiryMap.set(cInq.id, {
+        ...existing,
+        ...cInq,
+        accountId: cInq.accountId || existing.accountId || generateAccountId(cInq.email || '', cInq.phone || ''),
+      });
+    });
+    const contactInquiries = Array.from(inquiryMap.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
     contactInquiries.forEach((inq: any) => {
       if (!inq.accountId) {
         inq.accountId = generateAccountId(inq.email || '', inq.phone || '');
       }
     });
 
-    // 3. Load Newsletter Subscribers
-    const subscribers: any[] = Array.isArray(db.settings?.newsletterSubscribers)
+    // 3. Merge Newsletter Subscribers
+    const localSubscribers: any[] = Array.isArray(db.settings?.newsletterSubscribers)
       ? db.settings.newsletterSubscribers
       : [];
+    const subMap = new Map<string, any>();
+    [...localSubscribers, ...cloudSubscribers].forEach((s) => {
+      if (s?.email) subMap.set(s.email.toLowerCase(), s);
+    });
+    const subscribers = Array.from(subMap.values());
+
+    // 3b. Merge Restock Waitlist
+    const localWaitlist: any[] = Array.isArray(db.settings?.restockWaitlist)
+      ? db.settings.restockWaitlist
+      : [];
+    const waitlistMap = new Map<string, any>();
+    [...localWaitlist, ...cloudWaitlist].forEach((w) => {
+      if (w?.email) waitlistMap.set(`${w.email.toLowerCase()}::${w.product || 'Cacao Citrine'}`, w);
+    });
+    const restockWaitlist = Array.from(waitlistMap.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
 
     // 4. Metrics
     const totalOrders = allOrders.length;
@@ -371,12 +413,12 @@ export async function GET() {
     });
 
     return NextResponse.json({
-      products: db.products,
+      products: effectiveProducts,
       orders: allOrders,
       customers,
       requests: contactInquiries,
       subscribers,
-      restockWaitlist: Array.isArray(db.settings?.restockWaitlist) ? db.settings.restockWaitlist : [],
+      restockWaitlist,
       stats: {
         totalOrders,
         fullyPaidCount: fullyPaidOrders.length,

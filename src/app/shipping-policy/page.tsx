@@ -38,7 +38,7 @@ export default function ShippingPolicyPage() {
             <p>
               Cacao Citrine (50 ML Eau de Parfum) is in stock and dispatched promptly following
               verified Razorpay payment confirmation. Customers receive tracking updates via email
-              and SMS once the consignment is handed over to our express courier partner.
+              and on their VALCURA Account page once the consignment is handed over to our express courier partner.
             </p>
           </div>
 

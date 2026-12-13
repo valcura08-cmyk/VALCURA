@@ -1,9 +1,11 @@
-import { Order } from './db';
+import { getDb, Order, Product } from './db';
 
 /**
  * Cloud Database Connector for VALCURA
  *
- * Connects to Supabase PostgreSQL REST API strictly using environment credentials.
+ * Connects to Supabase PostgreSQL REST API using environment credentials.
+ * Supports both new-format Supabase API keys (sb_secret_ / sb_publishable_)
+ * and legacy JWT keys (eyJ...).
  */
 
 function getSupabaseConfig() {
@@ -19,47 +21,101 @@ function getSupabaseConfig() {
   }
 
   return {
-    url: url.replace(/\/$/, ''),
-    key,
+    url: url.trim().replace(/\/$/, ''),
+    key: key.trim(),
   };
 }
 
+function isNewSupabaseApiKey(key: string): boolean {
+  return key.startsWith('sb_publishable_') || key.startsWith('sb_secret_');
+}
+
+function buildHeaders(key: string, extra: Record<string, string> = {}): Record<string, string> {
+  const headers: Record<string, string> = {
+    apikey: key,
+    ...extra,
+  };
+  // New-format sb_secret_/sb_publishable_ keys are not JWTs and must NOT be sent as Bearer tokens
+  if (!isNewSupabaseApiKey(key)) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  return headers;
+}
+
 /**
- * Persist an order to Supabase
+ * Persist an order to Supabase (gracefully falls back if extended columns haven't been migrated yet)
  */
 export async function syncOrderToCloud(order: Order): Promise<boolean> {
   const config = getSupabaseConfig();
   if (!config) return false;
 
+  const fullAddress =
+    order.customer.addressLine1 && order.customer.city && order.customer.state
+      ? `${order.customer.addressLine1}, ${order.customer.city}, ${order.customer.state} - ${order.customer.pincode}`
+      : order.customer.address;
+
+  const corePayload = {
+    id: order.id,
+    created_at: order.createdAt,
+    customer_name: order.customer.fullName,
+    customer_email: order.customer.email.toLowerCase(),
+    customer_phone: order.customer.phone,
+    customer_address: fullAddress,
+    plan: order.plan,
+    items: order.items,
+    total_quantity: order.totalQuantity,
+    amount_paid_today: order.amountPaidToday,
+    remaining_balance: order.remainingBalance,
+    total_order_value: order.totalOrderValue,
+    payment_status: order.paymentStatus,
+    order_status: order.orderStatus,
+    payment_method: order.paymentMethod,
+    payment_transaction_id: order.paymentTransactionId,
+    history: order.history,
+  };
+
+  const extendedPayload = {
+    ...corePayload,
+    razorpay_order_id: order.razorpayOrderId || null,
+    tracking_number: order.trackingNumber || null,
+    tracking_partner: order.trackingPartner || null,
+    is_delivered: Boolean(order.isDelivered || order.orderStatus === 'Delivered'),
+    delivered_at: order.deliveredAt || null,
+    balance_paid_at: order.balancePaidAt || null,
+    balance_transaction_id: order.balanceTransactionId || null,
+    availability_notified: Boolean(order.availabilityNotified),
+    availability_notified_at: order.availabilityNotifiedAt || null,
+  };
+
   try {
-    const res = await fetch(`${config.url}/rest/v1/orders?on_conflict=id`, {
+    let res = await fetch(`${config.url}/rest/v1/orders?on_conflict=id`, {
       method: 'POST',
-      headers: {
+      headers: buildHeaders(config.key, {
         'Content-Type': 'application/json',
-        apikey: config.key,
-        Authorization: `Bearer ${config.key}`,
         Prefer: 'resolution=merge-duplicates',
-      },
-      body: JSON.stringify({
-        id: order.id,
-        created_at: order.createdAt,
-        customer_name: order.customer.fullName,
-        customer_email: order.customer.email.toLowerCase(),
-        customer_phone: order.customer.phone,
-        customer_address: `${order.customer.address}, ${order.customer.city}, ${order.customer.state} - ${order.customer.pincode}`,
-        plan: order.plan,
-        items: order.items,
-        total_quantity: order.totalQuantity,
-        amount_paid_today: order.amountPaidToday,
-        remaining_balance: order.remainingBalance,
-        total_order_value: order.totalOrderValue,
-        payment_status: order.paymentStatus,
-        order_status: order.orderStatus,
-        payment_method: order.paymentMethod,
-        payment_transaction_id: order.paymentTransactionId,
-        history: order.history,
       }),
+      body: JSON.stringify(extendedPayload),
+      cache: 'no-store',
     });
+
+    if (!res.ok && res.status === 400) {
+      // Fallback to core v1 columns if Supabase SQL migration hasn't been executed yet
+      const errText = await res.text();
+      if (errText.includes('PGRST204') || errText.includes('column')) {
+        res = await fetch(`${config.url}/rest/v1/orders?on_conflict=id`, {
+          method: 'POST',
+          headers: buildHeaders(config.key, {
+            'Content-Type': 'application/json',
+            Prefer: 'resolution=merge-duplicates',
+          }),
+          body: JSON.stringify(corePayload),
+          cache: 'no-store',
+        });
+      } else {
+        console.error('Supabase syncOrder error:', res.status, errText);
+        return false;
+      }
+    }
 
     if (!res.ok) {
       const errText = await res.text();
@@ -67,12 +123,11 @@ export async function syncOrderToCloud(order: Order): Promise<boolean> {
       return false;
     }
 
-    // Also upsert customer profile
     await upsertCustomerProfile({
       fullName: order.customer.fullName,
       email: order.customer.email,
       phone: order.customer.phone,
-      address: order.customer.address,
+      address: order.customer.addressLine1 || order.customer.address,
       city: order.customer.city,
       state: order.customer.state,
       pincode: order.customer.pincode,
@@ -98,12 +153,11 @@ export async function updateOrderInCloud(
   try {
     const res = await fetch(`${config.url}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}`, {
       method: 'PATCH',
-      headers: {
+      headers: buildHeaders(config.key, {
         'Content-Type': 'application/json',
-        apikey: config.key,
-        Authorization: `Bearer ${config.key}`,
-      },
+      }),
       body: JSON.stringify(updates),
+      cache: 'no-store',
     });
 
     if (!res.ok) {
@@ -119,7 +173,37 @@ export async function updateOrderInCloud(
 }
 
 /**
- * Upsert customer record
+ * Fetch a single customer record (including password_hash) from Supabase
+ */
+export async function getCustomerFromCloud(email: string): Promise<any | null> {
+  const config = getSupabaseConfig();
+  if (!config) return null;
+
+  try {
+    const cleanEmail = email.toLowerCase().trim();
+    const res = await fetch(
+      `${config.url}/rest/v1/customers?email=eq.${encodeURIComponent(cleanEmail)}&select=*`,
+      {
+        headers: buildHeaders(config.key),
+        cache: 'no-store',
+      }
+    );
+
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows.length > 0) {
+        return rows[0];
+      }
+    }
+    return null;
+  } catch (err) {
+    console.error('Failed to fetch customer from cloud:', err);
+    return null;
+  }
+}
+
+/**
+ * Upsert customer record (supports passwordHash, provider, memberSince, address)
  */
 export async function upsertCustomerProfile(customer: {
   fullName: string;
@@ -129,30 +213,51 @@ export async function upsertCustomerProfile(customer: {
   city?: string;
   state?: string;
   pincode?: string;
+  passwordHash?: string;
+  provider?: string;
+  memberSince?: string;
 }): Promise<boolean> {
   const config = getSupabaseConfig();
   if (!config) return false;
 
+  const coreBody: Record<string, any> = {
+    email: customer.email.toLowerCase().trim(),
+    full_name: customer.fullName.trim(),
+    last_active_at: new Date().toISOString(),
+  };
+  if (customer.phone !== undefined) coreBody.phone = customer.phone;
+  if (customer.address !== undefined) coreBody.address = customer.address;
+  if (customer.city !== undefined) coreBody.city = customer.city;
+  if (customer.state !== undefined) coreBody.state = customer.state;
+  if (customer.pincode !== undefined) coreBody.pincode = customer.pincode;
+
+  const extendedBody: Record<string, any> = { ...coreBody };
+  if (customer.passwordHash) extendedBody.password_hash = customer.passwordHash;
+  if (customer.provider) extendedBody.provider = customer.provider;
+  if (customer.memberSince) extendedBody.member_since = customer.memberSince;
+
   try {
-    const res = await fetch(`${config.url}/rest/v1/customers`, {
+    let res = await fetch(`${config.url}/rest/v1/customers?on_conflict=email`, {
       method: 'POST',
-      headers: {
+      headers: buildHeaders(config.key, {
         'Content-Type': 'application/json',
-        apikey: config.key,
-        Authorization: `Bearer ${config.key}`,
         Prefer: 'resolution=merge-duplicates',
-      },
-      body: JSON.stringify({
-        email: customer.email.toLowerCase().trim(),
-        full_name: customer.fullName.trim(),
-        phone: customer.phone || '',
-        address: customer.address || '',
-        city: customer.city || '',
-        state: customer.state || '',
-        pincode: customer.pincode || '',
-        last_active_at: new Date().toISOString(),
       }),
+      body: JSON.stringify(extendedBody),
+      cache: 'no-store',
     });
+
+    if (!res.ok && res.status === 400) {
+      res = await fetch(`${config.url}/rest/v1/customers?on_conflict=email`, {
+        method: 'POST',
+        headers: buildHeaders(config.key, {
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates',
+        }),
+        body: JSON.stringify(coreBody),
+        cache: 'no-store',
+      });
+    }
 
     return res.ok;
   } catch (err) {
@@ -169,19 +274,18 @@ export async function recordNewsletterLead(email: string, source: string = 'foot
   if (!config) return false;
 
   try {
-    const res = await fetch(`${config.url}/rest/v1/newsletter_subscribers`, {
+    const res = await fetch(`${config.url}/rest/v1/newsletter_subscribers?on_conflict=email`, {
       method: 'POST',
-      headers: {
+      headers: buildHeaders(config.key, {
         'Content-Type': 'application/json',
-        apikey: config.key,
-        Authorization: `Bearer ${config.key}`,
         Prefer: 'resolution=merge-duplicates',
-      },
+      }),
       body: JSON.stringify({
         email: email.toLowerCase().trim(),
         source,
         created_at: new Date().toISOString(),
       }),
+      cache: 'no-store',
     });
 
     return res.ok;
@@ -191,13 +295,44 @@ export async function recordNewsletterLead(email: string, source: string = 'foot
   }
 }
 
+export async function getNewsletterSubscribersFromCloud(): Promise<any[]> {
+  const config = getSupabaseConfig();
+  if (!config) return [];
+
+  try {
+    const res = await fetch(
+      `${config.url}/rest/v1/newsletter_subscribers?select=*&order=created_at.desc`,
+      {
+        headers: buildHeaders(config.key),
+        cache: 'no-store',
+      }
+    );
+    if (res.ok) {
+      const rows = await res.json();
+      return Array.isArray(rows)
+        ? rows.map((r: any) => ({
+            email: r.email,
+            source: r.source || 'footer',
+            createdAt: r.created_at,
+          }))
+        : [];
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Record a customer contact inquiry
  */
 export async function recordContactInquiry(inquiry: {
   id: string;
+  accountId?: string;
   name: string;
   email: string;
+  phone?: string;
+  category?: string;
   subject: string;
   message: string;
   createdAt: string;
@@ -205,30 +340,322 @@ export async function recordContactInquiry(inquiry: {
   const config = getSupabaseConfig();
   if (!config) return false;
 
+  const coreBody = {
+    id: inquiry.id,
+    name: inquiry.name,
+    email: inquiry.email.toLowerCase(),
+    subject: inquiry.subject,
+    message: inquiry.message,
+    created_at: inquiry.createdAt,
+    status: 'New',
+  };
+
+  const extendedBody = {
+    ...coreBody,
+    account_id: inquiry.accountId || '',
+    phone: inquiry.phone || '',
+    category: inquiry.category || 'Concierge Inquiry',
+    admin_note: '',
+  };
+
   try {
-    const res = await fetch(`${config.url}/rest/v1/contact_inquiries`, {
+    let res = await fetch(`${config.url}/rest/v1/contact_inquiries?on_conflict=id`, {
       method: 'POST',
-      headers: {
+      headers: buildHeaders(config.key, {
         'Content-Type': 'application/json',
-        apikey: config.key,
-        Authorization: `Bearer ${config.key}`,
-      },
-      body: JSON.stringify({
-        id: inquiry.id,
-        name: inquiry.name,
-        email: inquiry.email.toLowerCase(),
-        subject: inquiry.subject,
-        message: inquiry.message,
-        created_at: inquiry.createdAt,
-        status: 'New',
+        Prefer: 'resolution=merge-duplicates',
       }),
+      body: JSON.stringify(extendedBody),
+      cache: 'no-store',
     });
+
+    if (!res.ok && res.status === 400) {
+      res = await fetch(`${config.url}/rest/v1/contact_inquiries?on_conflict=id`, {
+        method: 'POST',
+        headers: buildHeaders(config.key, {
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates',
+        }),
+        body: JSON.stringify(coreBody),
+        cache: 'no-store',
+      });
+    }
 
     return res.ok;
   } catch (err) {
     console.error('Failed to record contact inquiry in cloud:', err);
     return false;
   }
+}
+
+export async function getContactInquiriesFromCloud(): Promise<any[]> {
+  const config = getSupabaseConfig();
+  if (!config) return [];
+
+  try {
+    const res = await fetch(
+      `${config.url}/rest/v1/contact_inquiries?select=*&order=created_at.desc`,
+      {
+        headers: buildHeaders(config.key),
+        cache: 'no-store',
+      }
+    );
+    if (res.ok) {
+      const rows = await res.json();
+      if (!Array.isArray(rows)) return [];
+      return rows.map((r: any) => ({
+        id: r.id,
+        accountId: r.account_id || '',
+        name: r.name,
+        email: r.email,
+        phone: r.phone || '',
+        category: r.category || 'Concierge Inquiry',
+        subject: r.subject || 'Website Inquiry',
+        message: r.message,
+        status: r.status || 'New',
+        adminNote: r.admin_note || '',
+        createdAt: r.created_at,
+        updatedAt: r.updated_at || null,
+        resolvedAt: r.resolved_at || null,
+      }));
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+export async function updateContactInquiryInCloud(
+  requestId: string,
+  updates: { status?: string; adminNote?: string; updatedAt?: string; resolvedAt?: string | null }
+): Promise<boolean> {
+  const config = getSupabaseConfig();
+  if (!config) return false;
+
+  const body: Record<string, any> = {};
+  if (updates.status !== undefined) body.status = updates.status;
+  if (updates.adminNote !== undefined) body.admin_note = updates.adminNote;
+  if (updates.updatedAt !== undefined) body.updated_at = updates.updatedAt;
+  if (updates.resolvedAt !== undefined) body.resolved_at = updates.resolvedAt;
+
+  try {
+    let res = await fetch(
+      `${config.url}/rest/v1/contact_inquiries?id=eq.${encodeURIComponent(requestId)}`,
+      {
+        method: 'PATCH',
+        headers: buildHeaders(config.key, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify(body),
+        cache: 'no-store',
+      }
+    );
+
+    if (!res.ok && res.status === 400 && updates.status !== undefined) {
+      res = await fetch(
+        `${config.url}/rest/v1/contact_inquiries?id=eq.${encodeURIComponent(requestId)}`,
+        {
+          method: 'PATCH',
+          headers: buildHeaders(config.key, { 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ status: updates.status }),
+          cache: 'no-store',
+        }
+      );
+    }
+
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Restock Waitlist Cloud Persistence
+ */
+export async function recordRestockWaitlistInCloud(entry: {
+  id: string;
+  email: string;
+  phone?: string;
+  name?: string;
+  product: string;
+  createdAt: string;
+}): Promise<boolean> {
+  const config = getSupabaseConfig();
+  if (!config) return false;
+
+  try {
+    const res = await fetch(`${config.url}/rest/v1/restock_waitlist?on_conflict=id`, {
+      method: 'POST',
+      headers: buildHeaders(config.key, {
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates',
+      }),
+      body: JSON.stringify({
+        id: entry.id,
+        email: entry.email.toLowerCase().trim(),
+        phone: entry.phone || '',
+        name: entry.name || '',
+        product: entry.product || 'Cacao Citrine',
+        notified: false,
+        created_at: entry.createdAt,
+        updated_at: new Date().toISOString(),
+      }),
+      cache: 'no-store',
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function getRestockWaitlistFromCloud(): Promise<any[]> {
+  const config = getSupabaseConfig();
+  if (!config) return [];
+
+  try {
+    const res = await fetch(`${config.url}/rest/v1/restock_waitlist?select=*&order=created_at.desc`, {
+      headers: buildHeaders(config.key),
+      cache: 'no-store',
+    });
+    if (res.ok) {
+      const rows = await res.json();
+      return Array.isArray(rows)
+        ? rows.map((r: any) => ({
+            id: r.id,
+            email: r.email,
+            phone: r.phone || '',
+            name: r.name || '',
+            product: r.product || 'Cacao Citrine',
+            notified: Boolean(r.notified),
+            createdAt: r.created_at,
+            updatedAt: r.updated_at,
+          }))
+        : [];
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Products Cloud Persistence (syncs price, stock, availability across serverless lambdas)
+ */
+function mapCloudRowToProduct(r: any): Product {
+  return {
+    id: r.id,
+    slug: r.slug || r.id,
+    name: r.name,
+    collection: r.collection || 'Cacaoaveil',
+    category: r.category || 'Unisex',
+    volume: r.volume || '50 ML',
+    status: r.status || 'Coming Soon',
+    isAvailable: Boolean(r.is_available),
+    isPreorder: Boolean(r.is_preorder),
+    isComingSoon: Boolean(r.is_coming_soon),
+    standardPrice: r.standard_price != null ? Number(r.standard_price) : null,
+    fullPrice: r.full_price != null ? Number(r.full_price) : null,
+    reserveTotal: r.reserve_total != null ? Number(r.reserve_total) : null,
+    depositToday: r.deposit_today != null ? Number(r.deposit_today) : null,
+    balanceRemaining: r.balance_remaining != null ? Number(r.balance_remaining) : null,
+    images: Array.isArray(r.images) ? r.images : [],
+    shortDescription: r.short_description || '',
+    notes: Array.isArray(r.notes) ? r.notes : [],
+    inventory: Number(r.inventory ?? 0),
+    featured: Boolean(r.featured),
+  };
+}
+
+export async function getProductsFromCloud(): Promise<Product[]> {
+  const config = getSupabaseConfig();
+  if (!config) return [];
+
+  try {
+    const res = await fetch(`${config.url}/rest/v1/products?select=*`, {
+      headers: buildHeaders(config.key),
+      cache: 'no-store',
+    });
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows.length > 0) {
+        return rows.map(mapCloudRowToProduct);
+      }
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+export async function syncProductToCloud(product: Product): Promise<boolean> {
+  const config = getSupabaseConfig();
+  if (!config) return false;
+
+  try {
+    const res = await fetch(`${config.url}/rest/v1/products?on_conflict=id`, {
+      method: 'POST',
+      headers: buildHeaders(config.key, {
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates',
+      }),
+      body: JSON.stringify({
+        id: product.id,
+        slug: product.slug,
+        name: product.name,
+        collection: product.collection,
+        category: product.category,
+        volume: product.volume,
+        status: product.status,
+        is_available: product.isAvailable,
+        is_preorder: product.isPreorder,
+        is_coming_soon: product.isComingSoon,
+        standard_price: product.standardPrice,
+        full_price: product.fullPrice,
+        reserve_total: product.reserveTotal,
+        deposit_today: product.depositToday,
+        balance_remaining: product.balanceRemaining,
+        images: product.images,
+        short_description: product.shortDescription,
+        notes: product.notes,
+        inventory: product.inventory,
+        featured: product.featured,
+        updated_at: new Date().toISOString(),
+      }),
+      cache: 'no-store',
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Returns live product catalog by merging store.json defaults with Supabase overrides
+ */
+export async function getEffectiveProducts(): Promise<Product[]> {
+  const db = getDb();
+  const baseProducts = db.products || [];
+  const cloudProducts = await getProductsFromCloud();
+  if (cloudProducts.length === 0) return baseProducts;
+
+  const cloudMap = new Map(cloudProducts.map((p) => [p.id, p]));
+  const merged = baseProducts.map((localProd) => {
+    const cloudProd = cloudMap.get(localProd.id);
+    if (!cloudProd) return localProd;
+    return {
+      ...localProd,
+      ...cloudProd,
+      images: cloudProd.images.length > 0 ? cloudProd.images : localProd.images,
+      notes: cloudProd.notes.length > 0 ? cloudProd.notes : localProd.notes,
+    };
+  });
+
+  // Also include any cloud-only products if added later
+  cloudProducts.forEach((cp) => {
+    if (!baseProducts.some((lp) => lp.id === cp.id)) {
+      merged.push(cp);
+    }
+  });
+
+  return merged;
 }
 
 /**
@@ -240,10 +667,8 @@ export async function getCustomersFromCloud(): Promise<any[]> {
 
   try {
     const res = await fetch(`${config.url}/rest/v1/customers?select=*&order=last_active_at.desc`, {
-      headers: {
-        apikey: config.key,
-        Authorization: `Bearer ${config.key}`,
-      },
+      headers: buildHeaders(config.key),
+      cache: 'no-store',
     });
 
     if (res.ok) {
@@ -261,41 +686,48 @@ export async function getCustomersFromCloud(): Promise<any[]> {
  */
 function mapCloudRowToOrder(r: any): Order {
   const totalQty = Number(r.total_quantity) || 1;
-  const paidToday = Number(r.amount_paid_today) || 499;
-  const totalValue = Number(r.total_order_value) || paidToday;
-  const remaining = Number(r.remaining_balance) || 0;
+  const paidToday = r.amount_paid_today != null ? Number(r.amount_paid_today) : 499;
+  const totalValue = r.total_order_value != null ? Number(r.total_order_value) : paidToday;
+  const remaining = r.remaining_balance != null ? Number(r.remaining_balance) : 0;
 
-  // Extract address fragments if city/state/pincode are embedded in customer_address
   const rawAddr = r.customer_address || '';
   let city = '';
   let state = '';
   let pincode = '';
-  const pinMatch = rawAddr.match(/\b\d{6}\b/);
-  if (pinMatch) pincode = pinMatch[0];
-  const parts = rawAddr.split(',').map((p: string) => p.trim());
-  if (parts.length >= 2) {
-    city = parts[parts.length - 2] || '';
+  const tailMatch = rawAddr.match(/,\s*([^,]+),\s*([^,\-]+?)\s*-\s*(\d{6})\s*$/);
+  if (tailMatch) {
+    city = tailMatch[1].trim();
+    state = tailMatch[2].trim();
+    pincode = tailMatch[3].trim();
+  } else {
+    const pinMatch = rawAddr.match(/\b\d{6}\b/);
+    if (pinMatch) pincode = pinMatch[0];
+    const parts = rawAddr.split(',').map((p: string) => p.trim());
+    if (parts.length >= 2) {
+      city = parts[parts.length - 2] || '';
+    }
   }
 
-  const items = Array.isArray(r.items) && r.items.length > 0
-    ? r.items
-    : [
-        {
-          productId: 'cacao-citrine',
-          productName: 'Cacao Citrine',
-          category: 'Unisex | 50 ML',
-          quantity: totalQty,
-          paymentPlan: r.plan || 'preorder_full',
-          unitDeposit: Math.round(paidToday / totalQty),
-          unitBalance: Math.round(remaining / totalQty),
-          unitTotal: Math.round(totalValue / totalQty),
-          paidToday: paidToday,
-          remainingBalance: remaining,
-          totalItemValue: totalValue,
-        },
-      ];
+  const items =
+    Array.isArray(r.items) && r.items.length > 0
+      ? r.items
+      : [
+          {
+            productId: 'cacao-citrine',
+            productName: 'Cacao Citrine',
+            category: 'Unisex | 50 ML',
+            quantity: totalQty,
+            paymentPlan: r.plan || 'preorder_full',
+            unitDeposit: Math.round(paidToday / totalQty),
+            unitBalance: Math.round(remaining / totalQty),
+            unitTotal: Math.round(totalValue / totalQty),
+            paidToday: paidToday,
+            remainingBalance: remaining,
+            totalItemValue: totalValue,
+          },
+        ];
 
-  const isDelivered = r.order_status === 'Delivered';
+  const isDelivered = Boolean(r.is_delivered) || r.order_status === 'Delivered';
 
   return {
     id: r.id,
@@ -305,23 +737,30 @@ function mapCloudRowToOrder(r: any): Order {
       email: r.customer_email || '',
       phone: r.customer_phone || '',
       address: r.customer_address || '',
-      city: city,
-      state: state,
-      pincode: pincode,
+      city,
+      state,
+      pincode,
     },
     plan: r.plan || 'preorder_full',
-    items: items,
+    items,
     totalQuantity: totalQty,
     amountPaidToday: paidToday,
     remainingBalance: remaining,
     totalOrderValue: totalValue,
     paymentStatus: r.payment_status || 'Payment Pending',
     orderStatus: r.order_status || 'Payment Pending',
-    paymentMethod: r.payment_method || 'UPI / QR Code',
+    paymentMethod: r.payment_method || 'Razorpay',
     paymentTransactionId: r.payment_transaction_id || '',
-    availabilityNotified: false,
+    razorpayOrderId: r.razorpay_order_id || undefined,
+    trackingNumber: r.tracking_number || undefined,
+    trackingPartner: r.tracking_partner || undefined,
+    deliveredAt: r.delivered_at || null,
+    balancePaidAt: r.balance_paid_at || undefined,
+    balanceTransactionId: r.balance_transaction_id || undefined,
+    availabilityNotified: Boolean(r.availability_notified),
+    availabilityNotifiedAt: r.availability_notified_at || undefined,
     history: Array.isArray(r.history) ? r.history : [],
-    isDelivered: isDelivered,
+    isDelivered,
   };
 }
 
@@ -334,10 +773,8 @@ export async function getOrdersFromCloud(): Promise<Order[]> {
 
   try {
     const res = await fetch(`${config.url}/rest/v1/orders?select=*&order=created_at.desc`, {
-      headers: {
-        apikey: config.key,
-        Authorization: `Bearer ${config.key}`,
-      },
+      headers: buildHeaders(config.key),
+      cache: 'no-store',
     });
 
     if (res.ok) {
@@ -364,10 +801,8 @@ export async function getOrderFromCloud(orderId: string): Promise<Order | null> 
     const res = await fetch(
       `${config.url}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}&select=*`,
       {
-        headers: {
-          apikey: config.key,
-          Authorization: `Bearer ${config.key}`,
-        },
+        headers: buildHeaders(config.key),
+        cache: 'no-store',
       }
     );
 
@@ -396,10 +831,8 @@ export async function getUserOrdersFromCloud(email: string): Promise<Order[]> {
     const res = await fetch(
       `${config.url}/rest/v1/orders?customer_email=eq.${encodeURIComponent(cleanEmail)}&select=*&order=created_at.desc`,
       {
-        headers: {
-          apikey: config.key,
-          Authorization: `Bearer ${config.key}`,
-        },
+        headers: buildHeaders(config.key),
+        cache: 'no-store',
       }
     );
 
@@ -434,19 +867,17 @@ export async function checkUtrExistsInCloud(
     }
 
     const res = await fetch(url, {
-      headers: {
-        apikey: config.key,
-        Authorization: `Bearer ${config.key}`,
-      },
+      headers: buildHeaders(config.key),
+      cache: 'no-store',
     });
 
     if (res.ok) {
       const rows = await res.json();
       if (Array.isArray(rows) && rows.length > 0) {
-        // Return duplicate match if order has been paid
-        const paidRow = rows.find(
-          (r: any) => r.payment_status === 'Fully Paid' || r.payment_status === 'Deposit Paid'
-        ) || rows[0];
+        const paidRow =
+          rows.find(
+            (r: any) => r.payment_status === 'Fully Paid' || r.payment_status === 'Deposit Paid'
+          ) || rows[0];
         return { exists: true, orderId: paidRow.id };
       }
     }
@@ -467,10 +898,8 @@ export async function deleteOrderFromCloud(orderId: string): Promise<boolean> {
   try {
     const res = await fetch(`${config.url}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}`, {
       method: 'DELETE',
-      headers: {
-        apikey: config.key,
-        Authorization: `Bearer ${config.key}`,
-      },
+      headers: buildHeaders(config.key),
+      cache: 'no-store',
     });
 
     return res.ok;
@@ -479,4 +908,3 @@ export async function deleteOrderFromCloud(orderId: string): Promise<boolean> {
     return false;
   }
 }
-

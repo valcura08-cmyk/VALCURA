@@ -461,3 +461,17 @@ export function isValidIndianPhone(phone: string): boolean {
 export function isValidPincode(pincode: string): boolean {
   return /^[1-9]\d{5}$/.test((pincode || '').trim());
 }
+
+export async function parseJsonBody<T = Record<string, any>>(
+  req: NextRequest
+): Promise<{ ok: true; data: T } | { ok: false }> {
+  try {
+    const data = (await req.json()) as T;
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      return { ok: false };
+    }
+    return { ok: true, data };
+  } catch {
+    return { ok: false };
+  }
+}

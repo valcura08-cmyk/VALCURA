@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { getDb, saveDb, Order } from '@/lib/db';
-import { getOrderFromCloud, getOrdersFromCloud, syncOrderToCloud } from '@/lib/cloudDb';
+import {
+  getEffectiveProducts,
+  getOrderFromCloud,
+  getOrdersFromCloud,
+  syncOrderToCloud,
+  syncProductToCloud,
+} from '@/lib/cloudDb';
+import { sendOrderConfirmationEmail } from '@/lib/mailer';
 import { verifyHexSignature } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
@@ -127,6 +134,23 @@ export async function POST(req: NextRequest) {
             timestamp: new Date().toISOString(),
             note: `Webhook confirmed captured payment ${rzpPaymentId} (₹${(amountPaise / 100).toFixed(0)}).`,
           });
+
+          const liveProducts = await getEffectiveProducts();
+          for (const item of order.items) {
+            const liveProd = liveProducts.find((p) => p.id === item.productId);
+            if (liveProd && liveProd.isAvailable && !liveProd.isPreorder && liveProd.inventory > 0) {
+              liveProd.inventory = Math.max(0, liveProd.inventory - item.quantity);
+              if (liveProd.inventory === 0) {
+                liveProd.isAvailable = false;
+                liveProd.status = 'Out of Stock';
+              }
+              const prodIdx = db.products.findIndex((p) => p.id === liveProd.id);
+              if (prodIdx >= 0) db.products[prodIdx] = liveProd;
+              await syncProductToCloud(liveProd);
+            }
+          }
+
+          void sendOrderConfirmationEmail(order).catch(() => {});
         }
       }
     }

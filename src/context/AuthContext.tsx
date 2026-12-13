@@ -25,9 +25,15 @@ interface AuthContextType {
   authModalMode: 'signin' | 'signup';
   openAuthModal: (mode?: 'signin' | 'signup') => void;
   closeAuthModal: () => void;
-  loginWithEmail: (email: string, fullName: string, phone?: string, password?: string) => Promise<UserProfile>;
+  loginWithEmail: (
+    email: string,
+    fullName: string,
+    phone?: string,
+    password?: string,
+    mode?: 'signin' | 'signup'
+  ) => Promise<UserProfile>;
   logout: () => void;
-  updateProfile: (updatedData: Partial<UserProfile>) => void;
+  updateProfile: (updatedData: Partial<UserProfile>) => Promise<void>;
   refreshOrders: () => Promise<void>;
   saveOrderToAccount: (order: Order) => void;
 }
@@ -43,23 +49,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup'>('signin');
 
-  // Restore saved login silently on initial mount
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && parsed.email) {
-          setUser({ ...parsed, provider: 'email' });
-          fetchOrdersForEmail(parsed.email);
-        }
-      }
-    } catch (e) {
-      console.error('Failed to parse saved auth session', e);
-    }
-  }, []);
-
-  // Fetch orders from API + local client orders
   const fetchOrdersForEmail = async (email: string) => {
     setIsLoadingOrders(true);
     try {
@@ -79,12 +68,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (localSaved) {
           localOrders = JSON.parse(localSaved);
         }
-      } catch (e) {
-        console.error('Failed to read local orders', e);
+      } catch {
+        // ignore storage errors
       }
 
       const orderMap = new Map<string, Order>();
-      [...serverOrders, ...localOrders].forEach((ord) => {
+      [...localOrders, ...serverOrders].forEach((ord) => {
         if (ord && ord.id) {
           orderMap.set(ord.id, ord);
         }
@@ -100,6 +89,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // Restore & verify session against server cookie on initial mount
+  useEffect(() => {
+    let active = true;
+    const initAuth = async () => {
+      try {
+        const res = await fetch('/api/auth', { method: 'GET' });
+        if (res.ok) {
+          const data = await res.json();
+          if (active && data.authenticated && data.user?.email) {
+            const serverProfile: UserProfile = {
+              ...data.user,
+              provider: 'email',
+            };
+            setUser(serverProfile);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(serverProfile));
+            fetchOrdersForEmail(serverProfile.email);
+            return;
+          }
+        }
+        // Clear stale local session if server cookie is missing/expired
+        if (active && res.status === 401) {
+          localStorage.removeItem(STORAGE_KEY);
+          setUser(null);
+          return;
+        }
+      } catch {
+        // Fall back to local cache only on network error
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved && active) {
+            const parsed = JSON.parse(saved);
+            if (parsed && parsed.email) {
+              setUser({ ...parsed, provider: 'email' });
+              fetchOrdersForEmail(parsed.email);
+            }
+          }
+        } catch {
+          // ignore
+        }
+      }
+    };
+    initAuth();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const saveSession = (profile: UserProfile) => {
     setUser(profile);
     try {
@@ -114,7 +150,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     email: string,
     fullName: string,
     phone?: string,
-    password?: string
+    password?: string,
+    mode: 'signin' | 'signup' = 'signin'
   ): Promise<UserProfile> => {
     const cleanEmail = email.trim().toLowerCase();
     const cleanName = fullName.trim() || cleanEmail.split('@')[0];
@@ -123,7 +160,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        action: 'login',
+        mode,
         email: cleanEmail,
         fullName: cleanName,
         phone: phone || '',
@@ -143,7 +180,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       fullName: data.user?.fullName || cleanName,
       provider: 'email',
       phone: data.user?.phone || phone || '',
-      memberSince: data.user?.memberSince || 'November 2026',
+      address: data.user?.address || '',
+      city: data.user?.city || '',
+      state: data.user?.state || '',
+      pincode: data.user?.pincode || '',
+      memberSince: data.user?.memberSince || 'December 2026',
     };
 
     saveSession(profile);
@@ -162,7 +203,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     fetch('/api/auth', { method: 'DELETE' }).catch(() => {});
   };
 
-  const updateProfile = (updatedData: Partial<UserProfile>) => {
+  const updateProfile = async (updatedData: Partial<UserProfile>) => {
     if (!user) return;
     const updated = { ...user, ...updatedData };
     setUser(updated);
@@ -170,6 +211,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
     } catch (e) {
       console.error('Failed to update auth session', e);
+    }
+    try {
+      await fetch('/api/auth', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: updated.fullName,
+          phone: updated.phone,
+          address: updated.address,
+          city: updated.city,
+          state: updated.state,
+          pincode: updated.pincode,
+        }),
+      });
+    } catch (e) {
+      console.error('Failed to sync profile to server', e);
     }
   };
 

@@ -47,7 +47,7 @@ export default function Footer() {
               STAY CONNECTED
             </h2>
             <a
-              href="https://www.instagram.com/valcura__?cplk=MWdscXZoN3BqY3Q3NQ=="
+              href="https://www.instagram.com/valcura__/"
               target="_blank"
               rel="noopener noreferrer"
               className="text-xs sm:text-sm font-sans font-bold tracking-wider text-[#111111] uppercase hover:text-[#8C6D42] transition-colors"
@@ -62,7 +62,7 @@ export default function Footer() {
           {/* Social Box: Square Instagram Button */}
           <div>
             <a
-              href="https://www.instagram.com/valcura__?cplk=MWdscXZoN3BqY3Q3NQ=="
+              href="https://www.instagram.com/valcura__/"
               target="_blank"
               rel="noopener noreferrer"
               className="w-11 h-11 bg-[#111111] text-white flex items-center justify-center rounded-xl hover:bg-[#8C6D42] transition-colors shadow-2xs"
@@ -98,7 +98,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link href="/shop" className="hover:text-[#8C6D42] transition-colors">
-                  Discovery Set
+                  All Fragrances
                 </Link>
               </li>
             </ul>

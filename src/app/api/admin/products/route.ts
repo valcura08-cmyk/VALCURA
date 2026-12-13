@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getDb, saveDb } from '@/lib/db';
+import { getEffectiveProducts, syncOrderToCloud, syncProductToCloud } from '@/lib/cloudDb';
 import { verifyAdminSessionToken, sanitizeString, verifySameOrigin } from '@/lib/security';
 
-const ALLOWED_PRODUCT_STATUSES = new Set(['Pre-order', 'Available', 'Coming Soon'] as const);
+export const dynamic = 'force-dynamic';
+
+const ALLOWED_PRODUCT_STATUSES = new Set(['Pre-order', 'Available', 'Coming Soon', 'Out of Stock'] as const);
 
 export async function POST(req: NextRequest) {
   if (!verifySameOrigin(req)) {
@@ -27,13 +30,14 @@ export async function POST(req: NextRequest) {
     }
 
     const db = getDb();
-    const productIndex = db.products.findIndex((p) => p.id === cleanProductId);
+    const liveProducts = await getEffectiveProducts();
+    const liveIndex = liveProducts.findIndex((p) => p.id === cleanProductId);
 
-    if (productIndex === -1) {
+    if (liveIndex === -1) {
       return NextResponse.json({ error: 'Product not found' }, { status: 404 });
     }
 
-    const product = db.products[productIndex];
+    const product = { ...liveProducts[liveIndex] };
     const oldStatus = product.status;
 
     if (status) {
@@ -71,41 +75,47 @@ export async function POST(req: NextRequest) {
       product.standardPrice = Math.round(standardPrice);
     }
 
-    db.products[productIndex] = product;
+    const localIndex = db.products.findIndex((p) => p.id === cleanProductId);
+    if (localIndex >= 0) {
+      db.products[localIndex] = product;
+    } else {
+      db.products.push(product);
+    }
 
-    // WORKFLOW: If status transitioned to 'Available' from 'Pre-order', trigger automated customer notification process!
+    await syncProductToCloud(product);
+
     let notifiedOrdersCount = 0;
     if (status === 'Available' && oldStatus === 'Pre-order') {
       const now = new Date().toISOString();
 
-      db.orders = db.orders.map((order) => {
-        const containsProduct = order.items.some((i) => i.productId === productId);
-        if (!containsProduct) return order;
+      for (let i = 0; i < db.orders.length; i++) {
+        const order = db.orders[i];
+        const containsProduct = order.items.some((item) => item.productId === cleanProductId);
+        if (!containsProduct) continue;
 
         notifiedOrdersCount++;
         order.availabilityNotified = true;
         order.availabilityNotifiedAt = now;
 
         if (order.remainingBalance > 0) {
-          // Partially paid customer: initiate balance payment link
           order.orderStatus = 'Ready for Balance Payment';
           order.history.push({
             status: 'Ready for Balance Payment',
             timestamp: now,
-            note: `Product "${product.name}" marked Available. Availability alert triggered. Secure balance payment link sent: /pay-balance/${order.id} for remaining ₹${order.remainingBalance}.`,
+            note: `Product "${product.name}" marked Available. Balance payment link: /pay-balance/${order.id} for ₹${order.remainingBalance}.`,
           });
         } else {
-          // Fully paid customer: move to Ready for Fulfilment
           order.orderStatus = 'Ready for Fulfilment';
           order.history.push({
             status: 'Ready for Fulfilment',
             timestamp: now,
-            note: `Product "${product.name}" marked Available. Availability alert triggered. Customer notified of priority fulfilment.`,
+            note: `Product "${product.name}" marked Available. Priority fulfilment unlocked.`,
           });
         }
 
-        return order;
-      });
+        db.orders[i] = order;
+        await syncOrderToCloud(order);
+      }
     }
 
     saveDb(db);

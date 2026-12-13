@@ -6,6 +6,7 @@ import { getOrderFromCloud, syncOrderToCloud } from '@/lib/cloudDb';
 import {
   checkRateLimit,
   getClientIp,
+  parseJsonBody,
   sanitizeString,
   verifyAdminSessionToken,
   verifyCustomerSessionToken,
@@ -36,7 +37,14 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const parsedBody = await parseJsonBody(req);
+    if (!parsedBody.ok) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid JSON request payload.' },
+        { status: 400 }
+      );
+    }
+    const body = parsedBody.data;
     const valcuraOrderId = sanitizeString(body?.valcuraOrderId || body?.orderId, 64);
     const orderToken = typeof body?.orderToken === 'string' ? body.orderToken.trim() : '';
     const paymentPurpose = body?.paymentPurpose === 'balance' ? 'balance' : 'initial';

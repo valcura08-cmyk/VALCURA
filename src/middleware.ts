@@ -58,7 +58,7 @@ const CONTENT_SECURITY_POLICY = [
   "base-uri 'self'",
   "form-action 'self' https://*.razorpay.com",
   "frame-ancestors 'none'",
-  'upgrade-insecure-requests',
+  ...(process.env.NODE_ENV === 'production' ? ['upgrade-insecure-requests'] : []),
 ].join('; ');
 
 const SENSITIVE_NO_CACHE_PREFIXES = [

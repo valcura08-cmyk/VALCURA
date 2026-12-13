@@ -128,7 +128,7 @@ export default function CacaoCitrineCharacterPage() {
               6-8 Hours Radiant Projection
             </h3>
             <p className="text-sm text-[#18120E]/75 font-light leading-relaxed">
-              Designed for private allure. During the first 6–8 hours, it projects with captivating radiance within an arm’s length. As the day unfolds beyond 8 hours, it draws closer, becoming an irresistible second-skin scent that lingers for 10–12 hours.
+              Designed for private allure. During the first 6–8 hours, it projects with captivating radiance within an arm’s length before settling into an intimate second-skin veil that lingers softly on clothes and pulse points.
             </p>
           </div>
 

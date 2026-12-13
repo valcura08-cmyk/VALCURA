@@ -178,7 +178,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pr
             <div className="p-4 bg-white border border-[#E8E2D8] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-mono">
               <div className="flex items-center space-x-2 text-emerald-800">
                 <Sparkles className="w-4 h-4 text-[#8C6D42] shrink-0" />
-                <span className="font-bold">You will be notified soon via Email &amp; SMS</span>
+                <span className="font-bold">Updates sent via Email &amp; Live Account Tracking</span>
               </div>
               <div className="text-[#554D45]">
                 Primary contact: <strong className="text-[#110D09]">+91 {order.customer.phone}</strong>
@@ -190,24 +190,44 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pr
               <span className="text-[10px] tracking-luxury uppercase text-[#8C6D42] font-mono block font-bold mb-3">
                 Order Status Tracker
               </span>
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs font-mono">
-                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900 shadow-sm">
-                  <span className="block text-[10px] font-bold text-emerald-700 uppercase">Step 1 • Completed</span>
-                  <p className="font-bold mt-0.5">✓ Order Booked</p>
-                </div>
-                <div className="p-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 shadow-sm">
-                  <span className="block text-[10px] font-bold text-amber-700 uppercase">Step 2 • In Progress</span>
-                  <p className="font-bold mt-0.5">⏳ Batch Formulation</p>
-                </div>
-                <div className="p-3 rounded-lg bg-white border border-[#E8E2D8] text-[#554D45]">
-                  <span className="block text-[10px] uppercase text-[#8C6D42]">Step 3 • Upcoming</span>
-                  <p className="font-medium mt-0.5">📦 Sealed Dispatch</p>
-                </div>
-                <div className="p-3 rounded-lg bg-white border border-[#E8E2D8] text-[#554D45]">
-                  <span className="block text-[10px] uppercase text-[#8C6D42]">Step 4 • Upcoming</span>
-                  <p className="font-medium mt-0.5">🏠 Doorstep Delivery</p>
-                </div>
-              </div>
+              {(() => {
+                const isDelivered = order.isDelivered === true || order.orderStatus === 'Delivered' || order.orderStatus === 'Completed';
+                const isShipped = isDelivered || order.orderStatus === 'Shipped' || Boolean(order.trackingNumber);
+                return (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs font-mono">
+                      <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900 shadow-sm">
+                        <span className="block text-[10px] font-bold text-emerald-700 uppercase">Step 1 • Completed</span>
+                        <p className="font-bold mt-0.5">✓ Order Booked</p>
+                      </div>
+                      <div className={`p-3 rounded-lg border shadow-sm ${isShipped ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-amber-50 border-amber-300 text-amber-900'}`}>
+                        <span className={`block text-[10px] font-bold uppercase ${isShipped ? 'text-emerald-700' : 'text-amber-700'}`}>
+                          Step 2 • {isShipped ? 'Completed' : 'In Progress'}
+                        </span>
+                        <p className="font-bold mt-0.5">{isShipped ? '✓ Packed & Sealed' : '⏳ Preparing Dispatch'}</p>
+                      </div>
+                      <div className={`p-3 rounded-lg border ${isDelivered ? 'bg-emerald-50 border-emerald-300 text-emerald-900 shadow-sm' : isShipped ? 'bg-amber-50 border-amber-300 text-amber-900 shadow-sm' : 'bg-white border-[#E8E2D8] text-[#554D45]'}`}>
+                        <span className={`block text-[10px] uppercase ${isDelivered ? 'font-bold text-emerald-700' : isShipped ? 'font-bold text-amber-700' : 'text-[#8C6D42]'}`}>
+                          Step 3 • {isDelivered ? 'Completed' : isShipped ? 'In Transit' : 'Upcoming'}
+                        </span>
+                        <p className="font-medium mt-0.5">{isShipped ? '✓ Dispatched' : '📦 Sealed Dispatch'}</p>
+                      </div>
+                      <div className={`p-3 rounded-lg border ${isDelivered ? 'bg-emerald-50 border-emerald-300 text-emerald-900 shadow-sm' : 'bg-white border-[#E8E2D8] text-[#554D45]'}`}>
+                        <span className={`block text-[10px] uppercase ${isDelivered ? 'font-bold text-emerald-700' : 'text-[#8C6D42]'}`}>
+                          Step 4 • {isDelivered ? 'Completed' : 'Upcoming'}
+                        </span>
+                        <p className="font-medium mt-0.5">{isDelivered ? '✓ Delivered' : '🏠 Doorstep Delivery'}</p>
+                      </div>
+                    </div>
+                    {order.trackingNumber && (
+                      <div className="p-3 bg-white border border-[#E8E2D8] rounded-lg text-xs font-mono text-[#110D09]">
+                        Courier Tracking: <strong>{order.trackingPartner || 'Express Courier'}</strong> • AWB:{' '}
+                        <strong>{order.trackingNumber}</strong>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
@@ -224,7 +244,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pr
                       {item.productName || 'Cacao Citrine'}
                     </h4>
                     <p className="text-xs text-[#8C6D42] font-mono">
-                      {item.category || '50 ML Eau de Parfum'} • Qty: {item.quantity} • ₹499 Launch Rate
+                      {item.category || '50 ML Eau de Parfum'} • Qty: {item.quantity} • ₹{item.unitTotal || 499}/bottle
                     </p>
                   </div>
                   <div className="text-right text-xs font-mono">

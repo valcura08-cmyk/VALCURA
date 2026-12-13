@@ -217,7 +217,14 @@ export default function AdminDashboardPage() {
   const fetchAdminData = async () => {
     try {
       const res = await fetch('/api/admin/data');
+      if (res.status === 401) {
+        setIsAuthenticated(false);
+        setData(null);
+        return;
+      }
+      if (!res.ok) return;
       const json = await res.json();
+      if (!json || !Array.isArray(json.orders)) return;
       setData(json);
 
       // Pre-fill tracking inputs
@@ -924,7 +931,7 @@ export default function AdminDashboardPage() {
                 <Search className="w-4 h-4 text-[#8C6D42] absolute left-3 top-2.5" />
                 <input
                   type="text"
-                  placeholder="Search by Client, Account ID, Order ID, Phone, City, UTR..."
+                  placeholder="Search by Client, Account ID, Order ID, Phone, City, Payment ID..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full bg-[#FAF8F5] border border-[#D5CDC2] pl-9 pr-3 py-2 text-xs text-[#110D09] focus:outline-none focus:border-[#110D09] focus:bg-white"
@@ -1082,9 +1089,9 @@ export default function AdminDashboardPage() {
                               <span className="text-emerald-800 font-bold">₹{order.amountPaidToday || 499}</span>
                             </div>
 
-                            {/* UTR / Transaction badge */}
+                            {/* Razorpay Payment ID / Reference badge */}
                             <div className="text-[11px] font-mono text-[#110D09]/80 flex items-center justify-between pt-1">
-                              <span className="text-[#110D09]/50">UTR / Ref:</span>
+                              <span className="text-[#110D09]/50">Payment ID:</span>
                               <div className="flex items-center space-x-1">
                                 <span className="font-bold text-[#110D09]">
                                   {order.paymentTransactionId || 'Pending'}
@@ -2054,7 +2061,7 @@ export default function AdminDashboardPage() {
                       <div>
                         <span className="font-bold text-sm text-[#110D09] block">{o.id}</span>
                         <span className="text-[#110D09]/60 text-[11px] block">
-                          {o.items?.[0]?.productName || 'Cacao Citrine'} • ₹{o.amountPaidToday} Paid • UTR: {o.paymentTransactionId || 'Pending'}
+                          {o.items?.[0]?.productName || 'Cacao Citrine'} • ₹{o.amountPaidToday} Paid • Payment ID: {o.paymentTransactionId || 'Pending'}
                         </span>
                         {o.receiptImageUrl && (
                           <a
@@ -2221,13 +2228,13 @@ export default function AdminDashboardPage() {
             {/* Financial Status */}
             <div className="grid grid-cols-2 gap-3 p-4 bg-[#FAF8F5] border border-[#E8E2D8] text-xs font-mono">
               <div>
-                <span className="text-[#110D09]/50 block">Pre-Order Paid:</span>
+                <span className="text-[#110D09]/50 block">Amount Paid:</span>
                 <span className="text-base text-emerald-800 font-bold">
                   ₹{selectedOrder.amountPaidToday}
                 </span>
               </div>
               <div>
-                <span className="text-[#110D09]/50 block">UTR / Transaction ID:</span>
+                <span className="text-[#110D09]/50 block">Razorpay Payment ID:</span>
                 <span className="text-sm text-[#110D09] font-bold">
                   {selectedOrder.paymentTransactionId || 'Pending'}
                 </span>

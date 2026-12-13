@@ -229,7 +229,7 @@ export default function CacaoCitrineCompositionPage() {
               <p className="text-[10px] text-[#FAF7F2]/60 font-light">Zero synthetic petrochemicals</p>
             </div>
             <div className="p-4 bg-white/5 border border-white/10 space-y-1">
-              <span className="text-2xl font-serif text-[#C9A96E]">10 Hrs</span>
+              <span className="text-2xl font-serif text-[#C9A96E]">6-8 Hrs</span>
               <p className="text-xs font-mono uppercase text-[#FAF7F2]">Skin Longevity</p>
               <p className="text-[10px] text-[#FAF7F2]/60 font-light">Enduring chocolate musk trail</p>
             </div>

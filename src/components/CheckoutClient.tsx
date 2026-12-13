@@ -212,15 +212,41 @@ export default function CheckoutClient({ products }: Props) {
 
   const isStoreAcceptingOrders = useMemo(() => {
     if (activeProductsForCart.length === 0) return false;
-    return activeProductsForCart.every((p) => p.isAvailable || p.isPreorder);
+    return activeProductsForCart.every((p) => p.isPreorder || (p.isAvailable && p.inventory > 0));
   }, [activeProductsForCart]);
 
   const unitPrice = cacaoCitrine?.fullPrice || 499;
   const mrpPrice = cacaoCitrine?.standardPrice || 599;
   const bottleCount = totalQuantity > 0 ? totalQuantity : 1;
-  const totalPayableAmount = bottleCount * unitPrice;
-  const standardTotalValue = bottleCount * mrpPrice;
-  const totalSavings = Math.max(0, standardTotalValue - totalPayableAmount);
+
+  const { totalPayableAmount, standardTotalValue, totalSavings } = useMemo(() => {
+    if (items.length === 0) {
+      const payable = unitPrice;
+      const std = mrpPrice;
+      return {
+        totalPayableAmount: payable,
+        standardTotalValue: std,
+        totalSavings: Math.max(0, std - payable),
+      };
+    }
+
+    let payable = 0;
+    let std = 0;
+    for (const item of items) {
+      const prod = products.find((p) => p.id === item.productId);
+      const itemSell = Number(prod?.fullPrice) || Number(item.fullUnitPrice) || unitPrice;
+      const itemStd = Number(prod?.standardPrice) || Number(item.standardUnitPrice) || Math.max(mrpPrice, itemSell);
+      const qty = Math.max(1, item.quantity || 1);
+      payable += itemSell * qty;
+      std += itemStd * qty;
+    }
+
+    return {
+      totalPayableAmount: payable,
+      standardTotalValue: std,
+      totalSavings: Math.max(0, std - payable),
+    };
+  }, [items, products, unitPrice, mrpPrice]);
 
   // Mandatory Customer Details State
   const [fullName, setFullName] = useState(user?.fullName || '');
@@ -255,17 +281,20 @@ export default function CheckoutClient({ products }: Props) {
     fingerprint: string;
   } | null>(null);
 
+  const prefilledEmailRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (user) {
-      if (!fullName && user.fullName) setFullName(user.fullName);
-      if (!email && user.email) setEmail(user.email);
-      if (!phone && user.phone) setPhone(normalizeIndianMobile(user.phone));
-      if (!addressLine1 && user.address) setAddressLine1(user.address);
-      if (!selectedState && user.state) setSelectedState(user.state);
-      if (!city && user.city) setCity(user.city);
-      if (!pincode && user.pincode) setPincode(user.pincode);
+    if (user && prefilledEmailRef.current !== user.email) {
+      prefilledEmailRef.current = user.email;
+      setFullName((prev) => prev || user.fullName || '');
+      setEmail((prev) => prev || user.email || '');
+      setPhone((prev) => prev || (user.phone ? normalizeIndianMobile(user.phone) : ''));
+      setAddressLine1((prev) => prev || user.address || '');
+      setSelectedState((prev) => prev || user.state || '');
+      setCity((prev) => prev || user.city || '');
+      setPincode((prev) => prev || user.pincode || '');
     }
-  }, [user, fullName, email, phone, addressLine1, selectedState, city, pincode]);
+  }, [user]);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.Razorpay) {
@@ -374,6 +403,8 @@ export default function CheckoutClient({ products }: Props) {
       volume: cacaoCitrine.volume,
       quantity: 1,
       paymentPlan: 'standard_full',
+      standardUnitPrice: cacaoCitrine.standardPrice || 599,
+      fullUnitPrice: cacaoCitrine.fullPrice || 499,
     });
   };
 
@@ -485,7 +516,10 @@ export default function CheckoutClient({ products }: Props) {
         currency: rzpData.currency || 'INR',
         name: 'VALCURA',
         description: `Order #${orderId} • ${bottleCount} × 50 ML Eau de Parfum`,
-        image: '/brand/valcura-emblem-dark.png',
+        image:
+          typeof window !== 'undefined'
+            ? `${window.location.origin}/brand/valcura-emblem-dark.png`
+            : 'https://www.valcura.shop/brand/valcura-emblem-dark.png',
         order_id: rzpData.rzpOrderId,
         prefill: {
           name: customerPayload.fullName,
@@ -1039,7 +1073,12 @@ export default function CheckoutClient({ products }: Props) {
 
                 {items.length > 0 ? (
                   <div className="space-y-3">
-                    {items.map((item) => (
+                    {items.map((item) => {
+                      const prod = products.find((p) => p.id === item.productId);
+                      const itemSell = Number(prod?.fullPrice) || Number(item.fullUnitPrice) || unitPrice;
+                      const itemMrp = Number(prod?.standardPrice) || Number(item.standardUnitPrice) || Math.max(mrpPrice, itemSell);
+
+                      return (
                       <div
                         key={item.productId}
                         className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E8DFD3] flex items-center gap-3"
@@ -1103,16 +1142,17 @@ export default function CheckoutClient({ products }: Props) {
 
                             <div className="text-right">
                               <p className="font-mono font-bold text-xs text-[#110D09]">
-                                ₹{unitPrice * item.quantity}
+                                ₹{itemSell * item.quantity}
                               </p>
                               <p className="text-[9px] text-[#110D09]/40 line-through font-mono">
-                                ₹{mrpPrice * item.quantity}
+                                ₹{itemMrp * item.quantity}
                               </p>
                             </div>
                           </div>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E8DFD3] space-y-3">

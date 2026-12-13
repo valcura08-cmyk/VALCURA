@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb, saveDb, Order, OrderItem, calculatePreorderPricing } from '@/lib/db';
-import { syncOrderToCloud } from '@/lib/cloudDb';
+import { getEffectiveProducts, syncOrderToCloud } from '@/lib/cloudDb';
 import {
   checkRateLimit,
   createOrderAccessToken,
@@ -99,13 +99,14 @@ export async function POST(req: NextRequest) {
     }
 
     const db = getDb();
+    const liveProducts = await getEffectiveProducts();
     const orderItems: OrderItem[] = [];
     let overallPaidToday = 0;
     let overallTotalValue = 0;
     let totalQty = 0;
 
     for (const [productId, requestedQty] of Array.from(mergedQuantities.entries())) {
-      const product = db.products.find((p) => p.id === productId);
+      const product = liveProducts.find((p) => p.id === productId);
 
       if (!product || (!product.isPreorder && !product.isAvailable)) {
         return NextResponse.json(
