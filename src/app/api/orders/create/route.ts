@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb, saveDb, Order, OrderItem } from '@/lib/db';
 import { getEffectiveProducts, syncOrderToCloud } from '@/lib/cloudDb';
-import { getAddonById } from '@/lib/addons';
 import {
   checkRateLimit,
   createOrderAccessToken,
@@ -52,7 +51,6 @@ export async function POST(req: NextRequest) {
     const city = sanitizeString(customer?.city, 100);
     const state = sanitizeString(customer?.state, 100);
     const pincode = sanitizeString(customer?.pincode, 10);
-    const giftNote = sanitizeString(body?.giftNote || customer?.giftNote, 160);
 
     // Run Smart AI Validation across all mandatory customer fields & PIN-to-State match
     const smartCheck = validateOrderSmartly({
@@ -108,38 +106,6 @@ export async function POST(req: NextRequest) {
     let totalBottleQty = 0;
 
     for (const [productId, requestedQty] of Array.from(mergedQuantities.entries())) {
-      const addon = getAddonById(productId);
-      if (addon) {
-        if (requestedQty > addon.maxQuantity) {
-          return NextResponse.json(
-            {
-              success: false,
-              error: `Maximum ${addon.maxQuantity} units allowed for ${addon.name}.`,
-            },
-            { status: 400 }
-          );
-        }
-
-        const addonTotal = addon.fullPrice * requestedQty;
-        orderItems.push({
-          productId: addon.id,
-          productName: addon.name,
-          category: `${addon.category} | ${addon.volume}`,
-          quantity: requestedQty,
-          paymentPlan: 'standard_full',
-          unitDeposit: addon.fullPrice,
-          unitBalance: 0,
-          unitTotal: addon.fullPrice,
-          paidToday: addonTotal,
-          remainingBalance: 0,
-          totalItemValue: addonTotal,
-        });
-
-        overallPaidToday += addonTotal;
-        overallTotalValue += addonTotal;
-        continue;
-      }
-
       const product = liveProducts.find((p) => p.id === productId);
 
       if (!product || (!product.isPreorder && !product.isAvailable)) {
@@ -238,7 +204,7 @@ export async function POST(req: NextRequest) {
         {
           status: 'Payment Pending',
           timestamp: new Date().toISOString(),
-          note: `Order initialized via Smart Checkout for Razorpay. Payable total: ₹${overallPaidToday}.${giftNote ? ` Gift Note: "${giftNote}"` : ''}`,
+          note: `Order initialized via Smart Checkout for Razorpay. Payable total: ₹${overallPaidToday}.`,
         },
       ],
     };

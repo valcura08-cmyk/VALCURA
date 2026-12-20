@@ -1,7 +1,6 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { getAddonById, isAddonProductId } from '@/lib/addons';
 
 export type CartPaymentPlan =
   | 'preorder_full'
@@ -18,7 +17,6 @@ export interface CartItem {
   category: string;
   volume: string;
   quantity: number;
-  isAddon?: boolean;
   paymentPlan: CartPaymentPlan;
   standardUnitPrice: number;
   fullUnitPrice: number;
@@ -41,21 +39,18 @@ export type AddToCartInput = Omit<
 
 interface CartContextType {
   items: CartItem[];
-  giftNote: string;
-  setGiftNote: (note: string) => void;
   addToCart: (
     item: AddToCartInput,
     paymentPlan?: CartPaymentPlan,
     options?: { openDrawer?: boolean }
   ) => void;
-  setDirectCheckoutSelection: (selection: AddToCartInput[], note?: string) => void;
+  setDirectCheckoutSelection: (selection: AddToCartInput[]) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
   totalQuantity: number;
-  bottleQuantity: number;
   subtotalPayableToday: number;
   totalRemainingBalance: number;
   totalOrderPlanValue: number;
@@ -69,32 +64,21 @@ const DEFAULT_STANDARD_PRICE = 599;
 const DEFAULT_SELLING_PRICE = 499;
 
 function normalizeCartItem(raw: AddToCartInput): CartItem {
-  const addonSpec = getAddonById(raw.productId);
-  const isAddon = Boolean(raw.isAddon || addonSpec);
-  const maxQty = addonSpec ? addonSpec.maxQuantity : 10;
-  const qty = Math.max(1, Math.min(maxQty, Number(raw.quantity) || 1));
-
-  const unitSell = addonSpec
-    ? addonSpec.fullPrice
-    : Number(raw.fullUnitPrice) > 0
-    ? Number(raw.fullUnitPrice)
-    : DEFAULT_SELLING_PRICE;
-
-  const unitStd = addonSpec
-    ? addonSpec.standardPrice
-    : Number(raw.standardUnitPrice) > 0
-    ? Number(raw.standardUnitPrice)
-    : Math.max(DEFAULT_STANDARD_PRICE, unitSell);
+  const unitSell =
+    Number(raw.fullUnitPrice) > 0 ? Number(raw.fullUnitPrice) : DEFAULT_SELLING_PRICE;
+  const unitStd =
+    Number(raw.standardUnitPrice) > 0
+      ? Number(raw.standardUnitPrice)
+      : Math.max(DEFAULT_STANDARD_PRICE, unitSell);
 
   return {
     productId: raw.productId,
-    name: addonSpec ? addonSpec.name : raw.name,
-    slug: raw.slug || (addonSpec ? 'cacao-citrine' : raw.productId),
-    image: addonSpec ? addonSpec.image : raw.image || '/products/cacao-citrine-1-v3.jpg',
-    category: addonSpec ? addonSpec.category : raw.category,
-    volume: addonSpec ? addonSpec.volume : raw.volume,
-    quantity: qty,
-    isAddon,
+    name: raw.name,
+    slug: raw.slug || raw.productId,
+    image: raw.image || '/products/cacao-citrine-1-v3.jpg',
+    category: raw.category,
+    volume: raw.volume,
+    quantity: Math.max(1, Math.min(10, Number(raw.quantity) || 1)),
     paymentPlan: 'standard_full',
     standardUnitPrice: unitStd,
     fullUnitPrice: unitSell,
@@ -106,7 +90,6 @@ function normalizeCartItem(raw: AddToCartInput): CartItem {
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
-  const [giftNote, setGiftNoteState] = useState('');
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 
@@ -117,12 +100,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) {
-          setItems(parsed.map((i: any) => normalizeCartItem(i)));
+          setItems(
+            parsed
+              .filter((i: any) => i && typeof i.productId === 'string' && !i.productId.startsWith('addon-'))
+              .map((i: any) => normalizeCartItem(i))
+          );
         }
-      }
-      const storedNote = localStorage.getItem('valcura_gift_note');
-      if (typeof storedNote === 'string') {
-        setGiftNoteState(storedNote.slice(0, 160));
       }
     } catch (e) {
       console.error('Failed to load cart from storage', e);
@@ -133,16 +116,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (isMounted) {
       try {
         localStorage.setItem('valcura_cart', JSON.stringify(items));
-        localStorage.setItem('valcura_gift_note', giftNote);
       } catch (e) {
         console.error('Failed to save cart to storage', e);
       }
     }
-  }, [items, giftNote, isMounted]);
-
-  const setGiftNote = (note: string) => {
-    setGiftNoteState(note.slice(0, 160));
-  };
+  }, [items, isMounted]);
 
   const addToCart = (
     item: AddToCartInput,
@@ -150,8 +128,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     options?: { openDrawer?: boolean }
   ) => {
     const normalized = normalizeCartItem(item);
-    const maxQty = getAddonById(normalized.productId)?.maxQuantity || 10;
-
     setItems((prev) => {
       const existing = prev.find((i) => i.productId === normalized.productId);
       if (existing) {
@@ -159,24 +135,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           i.productId === normalized.productId
             ? {
                 ...normalized,
-                quantity: Math.min(maxQty, i.quantity + normalized.quantity),
+                quantity: Math.min(10, i.quantity + normalized.quantity),
               }
             : i
         );
       }
       return [...prev, normalized];
     });
-
     if (options?.openDrawer !== false) {
       setIsCartOpen(true);
     }
   };
 
-  const setDirectCheckoutSelection = (selection: AddToCartInput[], note?: string) => {
+  const setDirectCheckoutSelection = (selection: AddToCartInput[]) => {
     setItems(selection.map((entry) => normalizeCartItem(entry)));
-    if (typeof note === 'string') {
-      setGiftNoteState(note.slice(0, 160));
-    }
   };
 
   const updateQuantity = (productId: string, quantity: number) => {
@@ -184,10 +156,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       removeFromCart(productId);
       return;
     }
-    const maxQty = getAddonById(productId)?.maxQuantity || 10;
     setItems((prev) =>
       prev.map((i) =>
-        i.productId === productId ? { ...i, quantity: Math.min(maxQty, quantity) } : i
+        i.productId === productId ? { ...i, quantity: Math.min(10, quantity) } : i
       )
     );
   };
@@ -198,13 +169,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const clearCart = () => {
     setItems([]);
-    setGiftNoteState('');
   };
 
   const totalQuantity = items.reduce((acc, i) => acc + i.quantity, 0);
-  const bottleQuantity = items
-    .filter((i) => !i.isAddon && !isAddonProductId(i.productId))
-    .reduce((acc, i) => acc + i.quantity, 0);
   const subtotalPayableToday = items.reduce(
     (acc, i) => acc + i.quantity * (i.fullUnitPrice || DEFAULT_SELLING_PRICE),
     0
@@ -221,8 +188,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     <CartContext.Provider
       value={{
         items,
-        giftNote,
-        setGiftNote,
         addToCart,
         setDirectCheckoutSelection,
         updateQuantity,
@@ -231,7 +196,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         isCartOpen,
         setIsCartOpen,
         totalQuantity,
-        bottleQuantity,
         subtotalPayableToday,
         totalRemainingBalance,
         totalOrderPlanValue,
