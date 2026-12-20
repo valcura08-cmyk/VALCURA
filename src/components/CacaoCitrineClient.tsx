@@ -230,10 +230,10 @@ export default function CacaoCitrineClient({ product }: Props) {
       </div>
 
       {/* Main Soft Editorial Product Section */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          {/* LEFT: CLEAN SOFT GALLERY */}
-          <div className="lg:col-span-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-7">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-x-10 lg:gap-y-5 items-start">
+          {/* LEFT TOP: CLEAN SOFT GALLERY */}
+          <div className="lg:col-span-6 lg:col-start-1 lg:row-start-1">
             <div className="flex flex-col-reverse sm:flex-row items-start gap-3">
               {/* Thumbnails */}
               <div className="flex sm:flex-col gap-2.5 w-full sm:w-[76px] shrink-0 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0">
@@ -292,7 +292,7 @@ export default function CacaoCitrineClient({ product }: Props) {
           </div>
 
           {/* RIGHT: MINIMAL SOFT WARM PURCHASE FLOW */}
-          <div className="lg:col-span-6 space-y-6">
+          <div className="lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-20 space-y-5">
             {/* Title & Olfactory Mood */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs text-[#8C6D42]">
@@ -477,251 +477,246 @@ export default function CacaoCitrineClient({ product }: Props) {
               </div>
             </div>
           </div>
-        </div>
 
-        {/* MINIMAL EDITORIAL DETAILS TABS */}
-        <section className="mt-12 sm:mt-16 pt-8 border-t border-[#EAE1D3] space-y-6">
-          <div className="inline-flex items-center p-1 bg-[#F3ECE1] rounded-xl border border-[#E6DDD0] text-xs font-medium">
-            <button
-              type="button"
-              onClick={() => setActiveTab('notes')}
-              className={`px-4 sm:px-5 py-2 rounded-lg transition-all cursor-pointer ${
-                activeTab === 'notes'
-                  ? 'bg-[#1C1611] text-[#FAF7F2]'
-                  : 'text-[#5E544A] hover:text-[#1C1611]'
-              }`}
-            >
-              Notes
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('experience')}
-              className={`px-4 sm:px-5 py-2 rounded-lg transition-all cursor-pointer ${
-                activeTab === 'experience'
-                  ? 'bg-[#1C1611] text-[#FAF7F2]'
-                  : 'text-[#5E544A] hover:text-[#1C1611]'
-              }`}
-            >
-              Moods
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('details')}
-              className={`px-4 sm:px-5 py-2 rounded-lg transition-all cursor-pointer ${
-                activeTab === 'details'
-                  ? 'bg-[#1C1611] text-[#FAF7F2]'
-                  : 'text-[#5E544A] hover:text-[#1C1611]'
-              }`}
-            >
-              Details
-            </button>
-          </div>
-
-          {activeTab === 'notes' && (
-            <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-6 sm:p-8 space-y-5">
-              <div>
-                <span className="text-[11px] uppercase tracking-[0.2em] text-[#8C6D42] block">
-                  Fragrance Pyramid
-                </span>
-                <h3 className="text-xl sm:text-2xl font-serif text-[#1C1611] mt-0.5">
-                  The Notes
-                </h3>
-              </div>
-
-              <div className="divide-y divide-[#EFE8DC] font-serif text-base sm:text-lg">
-                <div className="flex items-baseline gap-4 py-3">
-                  <span className="text-xs uppercase tracking-widest text-[#8C6D42] w-28 shrink-0 font-sans">
-                    Top Note
-                  </span>
-                  <span className="text-[#1C1611]">Sunlit Citrus &amp; Bergamot</span>
-                </div>
-                <div className="flex items-baseline gap-4 py-3">
-                  <span className="text-xs uppercase tracking-widest text-[#8C6D42] w-28 shrink-0 font-sans">
-                    Heart Note
-                  </span>
-                  <span className="text-[#1C1611]">Creamy Chocolate &amp; Vanilla</span>
-                </div>
-                <div className="flex items-baseline gap-4 py-3">
-                  <span className="text-xs uppercase tracking-widest text-[#8C6D42] w-28 shrink-0 font-sans">
-                    Base Note
-                  </span>
-                  <span className="text-[#1C1611]">Soft Rose &amp; Warm Cacao Shell</span>
-                </div>
-              </div>
+          {/* LEFT BOTTOM (Directly Under Photo): MINIMAL NOTES, MOODS & DETAILS */}
+          <section className="lg:col-span-6 lg:col-start-1 lg:row-start-2 pt-1 space-y-4">
+            <div className="inline-flex items-center p-1 bg-[#F3ECE1] rounded-xl border border-[#E6DDD0] text-xs font-medium">
+              <button
+                type="button"
+                onClick={() => setActiveTab('notes')}
+                className={`px-4 py-1.5 rounded-lg transition-all cursor-pointer ${
+                  activeTab === 'notes'
+                    ? 'bg-[#1C1611] text-[#FAF7F2]'
+                    : 'text-[#5E544A] hover:text-[#1C1611]'
+                }`}
+              >
+                Notes
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('experience')}
+                className={`px-4 py-1.5 rounded-lg transition-all cursor-pointer ${
+                  activeTab === 'experience'
+                    ? 'bg-[#1C1611] text-[#FAF7F2]'
+                    : 'text-[#5E544A] hover:text-[#1C1611]'
+                }`}
+              >
+                Moods
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('details')}
+                className={`px-4 py-1.5 rounded-lg transition-all cursor-pointer ${
+                  activeTab === 'details'
+                    ? 'bg-[#1C1611] text-[#FAF7F2]'
+                    : 'text-[#5E544A] hover:text-[#1C1611]'
+                }`}
+              >
+                Details
+              </button>
             </div>
-          )}
 
-          {activeTab === 'experience' && (
-            <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-7 space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                <div className="lg:col-span-5 max-w-sm mx-auto w-full">
-                  <div className="bg-white border border-[#EAE1D3] rounded-2xl overflow-hidden">
-                    <div className="p-3 border-b border-[#EFE8DC] flex items-center justify-between bg-[#FAF7F2]">
-                      <div className="flex items-center space-x-2.5">
-                        <div className="relative w-7 h-7 rounded-full border border-[#8C6D42] overflow-hidden bg-[#1C1611] p-0.5 shrink-0">
-                          <Image
-                            src="/brand/valcura-emblem-dark.png"
-                            alt="VALCURA Emblem"
-                            fill
-                            className="object-contain p-0.5 invert"
-                          />
-                        </div>
-                        <div>
-                          <span className="text-xs font-medium text-[#1C1611] block">valcura__</span>
-                          <span className="text-[10px] text-[#8C6D42] block">
-                            {moodSlides[activeMoodIndex].tag}
-                          </span>
-                        </div>
-                      </div>
+            {activeTab === 'notes' && (
+              <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-6 space-y-3">
+                <div>
+                  <span className="text-[10px] uppercase tracking-[0.2em] text-[#8C6D42] block">
+                    Fragrance Pyramid
+                  </span>
+                  <h3 className="text-lg sm:text-xl font-serif text-[#1C1611] mt-0.5">
+                    The Notes
+                  </h3>
+                </div>
 
-                      <div className="flex items-center space-x-1.5">
-                        <button
-                          type="button"
-                          onClick={handlePrevMood}
-                          className="w-6 h-6 rounded-full bg-white border border-[#DED4C6] text-[#1C1611] flex items-center justify-center cursor-pointer"
-                          aria-label="Previous mood slide"
-                        >
-                          <ChevronLeft className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleNextMood}
-                          className="w-6 h-6 rounded-full bg-white border border-[#DED4C6] text-[#1C1611] flex items-center justify-center cursor-pointer"
-                          aria-label="Next mood slide"
-                        >
-                          <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="relative aspect-square w-full bg-[#1C1611] overflow-hidden">
-                      <Image
-                        key={moodSlides[activeMoodIndex].slug}
-                        src={moodSlides[activeMoodIndex].image}
-                        alt={moodSlides[activeMoodIndex].title}
-                        fill
-                        className="object-cover transition-opacity duration-500"
-                      />
-                    </div>
-
-                    <div className="p-3 bg-white flex items-center justify-between text-[#1C1611] border-t border-[#EFE8DC]">
-                      <div className="flex items-center space-x-3.5">
-                        <button
-                          type="button"
-                          onClick={() => setIsLiked(!isLiked)}
-                          className={`transition-colors cursor-pointer ${isLiked ? 'text-rose-600' : 'hover:text-[#8C6D42]'}`}
-                          aria-label="Like"
-                        >
-                          <Heart className={`w-4 h-4 ${isLiked ? 'fill-rose-600' : ''}`} />
-                        </button>
-                        <Link href={`/moods/${moodSlides[activeMoodIndex].slug}`} aria-label="Explore mood">
-                          <MessageCircle className="w-4 h-4 hover:text-[#8C6D42]" />
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={handleShare}
-                          aria-label="Share"
-                          className="cursor-pointer"
-                        >
-                          <Share2 className="w-4 h-4 hover:text-[#8C6D42]" />
-                        </button>
-                        {shareFeedback && (
-                          <span className="text-[10px] text-[#4A6B53]">Copied</span>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setIsSaved(!isSaved)}
-                        className={`transition-colors cursor-pointer ${isSaved ? 'text-[#8C6D42]' : 'hover:text-[#8C6D42]'}`}
-                        aria-label="Save"
-                      >
-                        <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-[#8C6D42]' : ''}`} />
-                      </button>
-                    </div>
+                <div className="divide-y divide-[#EFE8DC] font-serif text-sm sm:text-base">
+                  <div className="flex items-baseline gap-4 py-2.5">
+                    <span className="text-[11px] uppercase tracking-widest text-[#8C6D42] w-24 shrink-0 font-sans">
+                      Top Note
+                    </span>
+                    <span className="text-[#1C1611]">Sunlit Citrus &amp; Bergamot</span>
+                  </div>
+                  <div className="flex items-baseline gap-4 py-2.5">
+                    <span className="text-[11px] uppercase tracking-widest text-[#8C6D42] w-24 shrink-0 font-sans">
+                      Heart Note
+                    </span>
+                    <span className="text-[#1C1611]">Creamy Chocolate &amp; Vanilla</span>
+                  </div>
+                  <div className="flex items-baseline gap-4 py-2.5">
+                    <span className="text-[11px] uppercase tracking-widest text-[#8C6D42] w-24 shrink-0 font-sans">
+                      Base Note
+                    </span>
+                    <span className="text-[#1C1611]">Soft Rose &amp; Warm Cacao Shell</span>
                   </div>
                 </div>
+              </div>
+            )}
 
-                <div className="lg:col-span-7 space-y-4">
-                  <span className="text-[11px] uppercase tracking-[0.2em] text-[#8C6D42] block">
-                    Mood 0{activeMoodIndex + 1} of 0{moodSlides.length}
-                  </span>
-                  <h4 className="text-2xl sm:text-3xl font-serif text-[#1C1611]">
-                    {moodSlides[activeMoodIndex].title}
-                  </h4>
-                  <p className="text-sm font-serif italic text-[#5E544A] leading-relaxed">
-                    &ldquo;{moodSlides[activeMoodIndex].desc}&rdquo;
-                  </p>
+            {activeTab === 'experience' && (
+              <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-4 sm:p-5 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                  <div className="sm:col-span-5">
+                    <div className="bg-white border border-[#EAE1D3] rounded-xl overflow-hidden">
+                      <div className="p-2 border-b border-[#EFE8DC] flex items-center justify-between bg-[#FAF7F2]">
+                        <div className="flex items-center space-x-2 min-w-0">
+                          <div className="relative w-5 h-5 rounded-full border border-[#8C6D42] overflow-hidden bg-[#1C1611] p-0.5 shrink-0">
+                            <Image
+                              src="/brand/valcura-emblem-dark.png"
+                              alt="VALCURA Emblem"
+                              fill
+                              className="object-contain p-0.5 invert"
+                            />
+                          </div>
+                          <span className="text-[11px] font-medium text-[#1C1611] truncate">valcura__</span>
+                        </div>
 
-                  <div className="grid grid-cols-5 gap-2 pt-2">
-                    {moodSlides.map((m, idx) => (
-                      <button
-                        key={m.slug}
-                        type="button"
-                        onClick={() => setActiveMoodIndex(idx)}
-                        className={`relative aspect-square rounded-xl overflow-hidden border transition-all cursor-pointer ${
-                          activeMoodIndex === idx
-                            ? 'border-[#1C1611] opacity-100'
-                            : 'border-[#E6DDD0] opacity-60 hover:opacity-100'
-                        }`}
-                        aria-label={`Select ${m.title}`}
-                      >
+                        <div className="flex items-center space-x-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={handlePrevMood}
+                            className="w-5 h-5 rounded-full bg-white border border-[#DED4C6] text-[#1C1611] flex items-center justify-center cursor-pointer"
+                            aria-label="Previous mood slide"
+                          >
+                            <ChevronLeft className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleNextMood}
+                            className="w-5 h-5 rounded-full bg-white border border-[#DED4C6] text-[#1C1611] flex items-center justify-center cursor-pointer"
+                            aria-label="Next mood slide"
+                          >
+                            <ChevronRight className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="relative aspect-square w-full bg-[#1C1611] overflow-hidden">
                         <Image
-                          src={m.image}
-                          alt={m.title}
+                          key={moodSlides[activeMoodIndex].slug}
+                          src={moodSlides[activeMoodIndex].image}
+                          alt={moodSlides[activeMoodIndex].title}
                           fill
-                          sizes="90px"
-                          className="object-cover"
+                          className="object-cover transition-opacity duration-500"
                         />
-                      </button>
-                    ))}
+                      </div>
+
+                      <div className="p-2 bg-white flex items-center justify-between text-[#1C1611] border-t border-[#EFE8DC]">
+                        <div className="flex items-center space-x-2.5">
+                          <button
+                            type="button"
+                            onClick={() => setIsLiked(!isLiked)}
+                            className={`transition-colors cursor-pointer ${isLiked ? 'text-rose-600' : 'hover:text-[#8C6D42]'}`}
+                            aria-label="Like"
+                          >
+                            <Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-rose-600' : ''}`} />
+                          </button>
+                          <Link href={`/moods/${moodSlides[activeMoodIndex].slug}`} aria-label="Explore mood">
+                            <MessageCircle className="w-3.5 h-3.5 hover:text-[#8C6D42]" />
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={handleShare}
+                            aria-label="Share"
+                            className="cursor-pointer"
+                          >
+                            <Share2 className="w-3.5 h-3.5 hover:text-[#8C6D42]" />
+                          </button>
+                          {shareFeedback && (
+                            <span className="text-[10px] text-[#4A6B53]">Copied</span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setIsSaved(!isSaved)}
+                          className={`transition-colors cursor-pointer ${isSaved ? 'text-[#8C6D42]' : 'hover:text-[#8C6D42]'}`}
+                          aria-label="Save"
+                        >
+                          <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-[#8C6D42]' : ''}`} />
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="pt-2">
-                    <Link
-                      href={`/moods/${moodSlides[activeMoodIndex].slug}`}
-                      className="inline-flex items-center space-x-2 bg-[#1C1611] hover:bg-[#7D613D] text-[#FAF7F2] py-2.5 px-5 rounded-xl text-xs uppercase tracking-wider font-medium transition-colors"
-                    >
-                      <span>Explore {moodSlides[activeMoodIndex].title}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                  <div className="sm:col-span-7 space-y-2.5">
+                    <span className="text-[10px] uppercase tracking-[0.2em] text-[#8C6D42] block">
+                      {moodSlides[activeMoodIndex].tag}
+                    </span>
+                    <h4 className="text-xl font-serif text-[#1C1611]">
+                      {moodSlides[activeMoodIndex].title}
+                    </h4>
+                    <p className="text-xs font-serif italic text-[#5E544A] leading-relaxed">
+                      &ldquo;{moodSlides[activeMoodIndex].desc}&rdquo;
+                    </p>
+
+                    <div className="grid grid-cols-5 gap-1.5 pt-1">
+                      {moodSlides.map((m, idx) => (
+                        <button
+                          key={m.slug}
+                          type="button"
+                          onClick={() => setActiveMoodIndex(idx)}
+                          className={`relative aspect-square rounded-lg overflow-hidden border transition-all cursor-pointer ${
+                            activeMoodIndex === idx
+                              ? 'border-[#1C1611] opacity-100'
+                              : 'border-[#E6DDD0] opacity-60 hover:opacity-100'
+                          }`}
+                          aria-label={`Select ${m.title}`}
+                        >
+                          <Image
+                            src={m.image}
+                            alt={m.title}
+                            fill
+                            sizes="64px"
+                            className="object-cover"
+                          />
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="pt-1">
+                      <Link
+                        href={`/moods/${moodSlides[activeMoodIndex].slug}`}
+                        className="inline-flex items-center space-x-1.5 bg-[#1C1611] hover:bg-[#7D613D] text-[#FAF7F2] py-2 px-4 rounded-xl text-[11px] uppercase tracking-wider font-medium transition-colors"
+                      >
+                        <span>Explore Mood</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {activeTab === 'details' && (
-            <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-6 sm:p-8 space-y-4">
-              <div>
-                <span className="text-[11px] uppercase tracking-[0.2em] text-[#8C6D42] block">
-                  Formulation
-                </span>
-                <h3 className="text-xl sm:text-2xl font-serif text-[#1C1611] mt-0.5">
-                  Details
-                </h3>
+            {activeTab === 'details' && (
+              <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-6 space-y-3">
+                <div>
+                  <span className="text-[10px] uppercase tracking-[0.2em] text-[#8C6D42] block">
+                    Formulation
+                  </span>
+                  <h3 className="text-lg sm:text-xl font-serif text-[#1C1611] mt-0.5">
+                    Details
+                  </h3>
+                </div>
+
+                <ul className="space-y-2.5 text-xs text-[#5E544A] leading-relaxed">
+                  <li className="flex items-center space-x-2.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#8C6D42] shrink-0" />
+                    <span><strong className="text-[#1C1611] font-medium">{product.volume} Eau de Parfum</strong> formulated at a 20% pure fragrance oil concentration.</span>
+                  </li>
+                  <li className="flex items-center space-x-2.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#8C6D42] shrink-0" />
+                    <span><strong className="text-[#1C1611] font-medium">8–10 Hours longevity</strong> on skin and up to 12+ hours subtly lingering on fabrics.</span>
+                  </li>
+                  <li className="flex items-center space-x-2.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#8C6D42] shrink-0" />
+                    <span><strong className="text-[#1C1611] font-medium">Moderate sillage</strong> opening with sparkling citrus before settling into creamy cacao &amp; vanilla.</span>
+                  </li>
+                  <li className="flex items-center space-x-2.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#8C6D42] shrink-0" />
+                    <span><strong className="text-[#1C1611] font-medium">Complimentary insured shipping</strong> across India with 24-hour free cancellation before dispatch.</span>
+                  </li>
+                </ul>
               </div>
-
-              <ul className="space-y-3 text-xs sm:text-sm text-[#5E544A] leading-relaxed">
-                <li className="flex items-center space-x-3">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#8C6D42] shrink-0" />
-                  <span><strong className="text-[#1C1611] font-medium">{product.volume} Eau de Parfum</strong> formulated at a 20% pure fragrance oil concentration.</span>
-                </li>
-                <li className="flex items-center space-x-3">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#8C6D42] shrink-0" />
-                  <span><strong className="text-[#1C1611] font-medium">8–10 Hours longevity</strong> on skin and up to 12+ hours subtly lingering on fabrics.</span>
-                </li>
-                <li className="flex items-center space-x-3">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#8C6D42] shrink-0" />
-                  <span><strong className="text-[#1C1611] font-medium">Moderate sillage</strong> opening with sparkling citrus before settling into creamy cacao &amp; vanilla.</span>
-                </li>
-                <li className="flex items-center space-x-3">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#8C6D42] shrink-0" />
-                  <span><strong className="text-[#1C1611] font-medium">Complimentary insured shipping</strong> across India with 24-hour free cancellation before dispatch.</span>
-                </li>
-              </ul>
-            </div>
-          )}
-        </section>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   );
