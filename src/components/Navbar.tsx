@@ -47,7 +47,7 @@ export default function Navbar() {
       <header
         className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
           isScrolled
-            ? 'bg-[#FAF7F2]/95 backdrop-blur-md py-2 sm:py-2.5 border-b border-[#E8DFD3] shadow-xs'
+            ? 'bg-[#FAF7F2]/95 backdrop-blur-md py-2 sm:py-2.5 border-b border-[#E8DFD3] shadow-sm'
             : 'bg-[#FAF7F2]/90 backdrop-blur-sm py-2.5 sm:py-3 border-b border-transparent'
         }`}
       >
@@ -101,7 +101,7 @@ export default function Navbar() {
                     priority
                   />
                 </div>
-                <div className="relative w-24 h-4.5 sm:w-32 sm:h-6">
+                <div className="relative w-24 h-[18px] sm:w-32 sm:h-6">
                   <Image
                     src="/brand/valcura-wordmark-dark.png"
                     alt="VALCURA"

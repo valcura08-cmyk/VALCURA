@@ -2,8 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { ArrowLeft, ArrowRight, ShieldCheck, Sparkles, Layers, Droplets, CheckCircle2, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Sparkles, Layers, ShoppingBag } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 
 export default function CacaoCitrineCompositionPage() {
@@ -21,9 +20,9 @@ export default function CacaoCitrineCompositionPage() {
         category: 'Unisex',
         volume: '50 ML',
         quantity: 1,
-        paymentPlan: 'full',
+        paymentPlan: 'standard_full',
       },
-      'full'
+      'standard_full'
     );
     setIsAdded(true);
     setIsCartOpen(true);
@@ -97,7 +96,7 @@ export default function CacaoCitrineCompositionPage() {
 
       {/* Hero Opening Header with Architectural Entrance Animation */}
       <section className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-12">
-        <div className="text-center max-w-3xl mx-auto space-y-4 animate-fadeIn">
+        <div className="text-center max-w-3xl mx-auto space-y-4 animate-fade-in">
           <div className="inline-flex items-center space-x-2 px-3 py-1 bg-[#FAF6EE] border border-[#E8DFD3] text-[10px] tracking-luxury uppercase font-mono text-[#8C6D42]">
             <Sparkles className="w-3 h-3 text-[#8C6D42]" />
             <span>Formula & Notes Breakdown</span>
@@ -161,7 +160,7 @@ export default function CacaoCitrineCompositionPage() {
         </div>
 
         {/* Selected Tier Deep-Dive Panel */}
-        <div className="bg-[#FAF6EE] border border-[#E8DFD3] p-6 sm:p-10 shadow-sm space-y-8 animate-fadeIn">
+        <div className="bg-[#FAF6EE] border border-[#E8DFD3] p-6 sm:p-10 shadow-sm space-y-8 animate-fade-in">
           <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-[#E8DFD3] gap-4">
             <div>
               <span className="text-[10px] font-mono uppercase tracking-luxury text-[#8C6D42] font-semibold block">

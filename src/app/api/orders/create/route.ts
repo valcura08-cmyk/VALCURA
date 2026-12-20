@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDb, saveDb, Order, OrderItem, calculatePreorderPricing } from '@/lib/db';
+import { getDb, saveDb, Order, OrderItem } from '@/lib/db';
 import { getEffectiveProducts, syncOrderToCloud } from '@/lib/cloudDb';
+import { getAddonById } from '@/lib/addons';
 import {
   checkRateLimit,
   createOrderAccessToken,
@@ -51,6 +52,7 @@ export async function POST(req: NextRequest) {
     const city = sanitizeString(customer?.city, 100);
     const state = sanitizeString(customer?.state, 100);
     const pincode = sanitizeString(customer?.pincode, 10);
+    const giftNote = sanitizeString(body?.giftNote || customer?.giftNote, 160);
 
     // Run Smart AI Validation across all mandatory customer fields & PIN-to-State match
     const smartCheck = validateOrderSmartly({
@@ -77,7 +79,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!items || !Array.isArray(items) || items.length === 0 || items.length > 10) {
+    if (!items || !Array.isArray(items) || items.length === 0 || items.length > 15) {
       return NextResponse.json(
         { success: false, error: 'Your bag has no valid items to process.' },
         { status: 400 }
@@ -103,9 +105,41 @@ export async function POST(req: NextRequest) {
     const orderItems: OrderItem[] = [];
     let overallPaidToday = 0;
     let overallTotalValue = 0;
-    let totalQty = 0;
+    let totalBottleQty = 0;
 
     for (const [productId, requestedQty] of Array.from(mergedQuantities.entries())) {
+      const addon = getAddonById(productId);
+      if (addon) {
+        if (requestedQty > addon.maxQuantity) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: `Maximum ${addon.maxQuantity} units allowed for ${addon.name}.`,
+            },
+            { status: 400 }
+          );
+        }
+
+        const addonTotal = addon.fullPrice * requestedQty;
+        orderItems.push({
+          productId: addon.id,
+          productName: addon.name,
+          category: `${addon.category} | ${addon.volume}`,
+          quantity: requestedQty,
+          paymentPlan: 'standard_full',
+          unitDeposit: addon.fullPrice,
+          unitBalance: 0,
+          unitTotal: addon.fullPrice,
+          paidToday: addonTotal,
+          remainingBalance: 0,
+          totalItemValue: addonTotal,
+        });
+
+        overallPaidToday += addonTotal;
+        overallTotalValue += addonTotal;
+        continue;
+      }
+
       const product = liveProducts.find((p) => p.id === productId);
 
       if (!product || (!product.isPreorder && !product.isAvailable)) {
@@ -118,7 +152,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (requestedQty > 20 || totalQty + requestedQty > 20) {
+      if (requestedQty > 20 || totalBottleQty + requestedQty > 20) {
         return NextResponse.json(
           { success: false, error: 'Maximum 20 bottles per checkout order.' },
           { status: 400 }
@@ -140,13 +174,11 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      totalQty += requestedQty;
+      totalBottleQty += requestedQty;
 
       // Compute price strictly on server from product catalog (₹499)
       const serverUnitPrice =
         Number(product.fullPrice) || Number(product.standardPrice) || 499;
-
-      const calc = calculatePreorderPricing(requestedQty, 'standard_full');
       const lineTotal = serverUnitPrice * requestedQty;
 
       orderItems.push({
@@ -160,11 +192,18 @@ export async function POST(req: NextRequest) {
         unitTotal: serverUnitPrice,
         paidToday: lineTotal,
         remainingBalance: 0,
-        totalItemValue: lineTotal || calc.totalPlanPrice,
+        totalItemValue: lineTotal,
       });
 
       overallPaidToday += lineTotal;
       overallTotalValue += lineTotal;
+    }
+
+    if (totalBottleQty < 1) {
+      return NextResponse.json(
+        { success: false, error: 'Please include at least one fragrance bottle in your order.' },
+        { status: 400 }
+      );
     }
 
     const orderId = generateSecureOrderId();
@@ -186,7 +225,7 @@ export async function POST(req: NextRequest) {
       },
       items: orderItems,
       plan: 'standard_full',
-      totalQuantity: totalQty,
+      totalQuantity: totalBottleQty,
       amountPaidToday: overallPaidToday,
       remainingBalance: 0,
       totalOrderValue: overallTotalValue,
@@ -199,7 +238,7 @@ export async function POST(req: NextRequest) {
         {
           status: 'Payment Pending',
           timestamp: new Date().toISOString(),
-          note: `Order initialized via Smart Checkout for Razorpay. Payable total: ₹${overallPaidToday}.`,
+          note: `Order initialized via Smart Checkout for Razorpay. Payable total: ₹${overallPaidToday}.${giftNote ? ` Gift Note: "${giftNote}"` : ''}`,
         },
       ],
     };

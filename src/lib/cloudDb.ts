@@ -659,6 +659,31 @@ export async function getEffectiveProducts(): Promise<Product[]> {
 }
 
 /**
+ * Decrement tracked inventory for live available (non-preorder) items in both store.json and Supabase
+ */
+export async function decrementInventoryForOrder(
+  order: Order,
+  localProducts: Product[]
+): Promise<void> {
+  const liveProducts = await getEffectiveProducts();
+  for (const item of order.items) {
+    const liveProd = liveProducts.find((p) => p.id === item.productId);
+    if (liveProd && liveProd.isAvailable && !liveProd.isPreorder && liveProd.inventory > 0) {
+      liveProd.inventory = Math.max(0, liveProd.inventory - item.quantity);
+      if (liveProd.inventory === 0) {
+        liveProd.isAvailable = false;
+        liveProd.status = 'Out of Stock';
+      }
+      const prodIdx = localProducts.findIndex((p) => p.id === liveProd.id);
+      if (prodIdx >= 0) {
+        localProducts[prodIdx] = liveProd;
+      }
+      await syncProductToCloud(liveProd);
+    }
+  }
+}
+
+/**
  * Fetch all registered customers from Supabase
  */
 export async function getCustomersFromCloud(): Promise<any[]> {

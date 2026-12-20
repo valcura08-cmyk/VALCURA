@@ -4,11 +4,10 @@ import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Compass, ArrowRight, Sparkles } from 'lucide-react';
-import { Mood, Product } from '@/lib/db';
+import { Mood } from '@/lib/db';
 
 interface Props {
   moods: Mood[];
-  products: Product[];
 }
 
 export default function MoodsClientView({ moods }: Props) {

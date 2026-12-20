@@ -32,9 +32,10 @@ lerna-debug.log*
 .env*.local
 .env.production
 .env.development
+!.env.example
 
 # Vercel deployment artifacts
-.vercel
+.vercel/
 
 # IDE & Editor files
 .vscode/
@@ -43,11 +44,12 @@ lerna-debug.log*
 *.swo
 *~
 
-# Operating System files
+# Operating System & Temp files
 .DS_Store
 Thumbs.db
 Desktop.ini
+*.tmp
+*.bak
 
 # Scratch tests
 scratch/
-

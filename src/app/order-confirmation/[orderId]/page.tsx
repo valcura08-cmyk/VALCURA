@@ -8,7 +8,6 @@ import {
   MapPin,
   Mail,
   Sparkles,
-  MessageCircle,
   ArrowRight,
   Lock,
 } from 'lucide-react';

@@ -84,7 +84,7 @@ export default async function CacaoaveilCollectionPage() {
                       priority
                     />
                     <div className="absolute top-2 left-2">
-                      <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-emerald-950 text-emerald-200 border border-emerald-500/40 font-bold rounded-full shadow-xs">
+                      <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-emerald-950 text-emerald-200 border border-emerald-500/40 font-bold rounded-full shadow-sm">
                         {product.isPreorder ? 'Pre-order' : 'In Stock'} • {product.volume}
                       </span>
                     </div>
@@ -107,21 +107,25 @@ export default async function CacaoaveilCollectionPage() {
                         </span>
                         {mrp > price && (
                           <>
-                            <span className="text-[10px] text-[#110D09]/40 line-through font-mono">
+                            <span className="text-[10px] text-[#110D09]/40 line-through">
                               MRP ₹{mrp}
                             </span>
-                            <span className="text-[9px] font-mono font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                            <span className="text-[9px] font-semibold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
                               Save ₹{mrp - price}
                             </span>
                           </>
                         )}
                       </div>
+
+                      <p className="text-[10px] text-[#6E6459] font-medium pt-0.5">
+                        20% Oil Concentration · 8–10h Wear
+                      </p>
                     </div>
 
                     <div className="pt-2 border-t border-[#E8DFD3]/80 space-y-1.5">
                       <Link
                         href={`/product/${product.slug}`}
-                        className="w-full py-2.5 px-3 bg-[#110D09] hover:bg-[#8C6D42] text-white text-[11px] font-serif font-bold uppercase tracking-[0.16em] rounded-xl transition-all shadow-2xs hover:shadow-sm active:scale-[0.98] flex items-center justify-center space-x-1.5 cursor-pointer text-center"
+                        className="w-full py-2.5 px-3 bg-[#110D09] hover:bg-[#8C6D42] text-white text-[11px] font-serif font-bold uppercase tracking-[0.16em] rounded-xl transition-all shadow-sm hover:shadow-sm active:scale-[0.98] flex items-center justify-center space-x-1.5 cursor-pointer text-center"
                       >
                         <ShoppingBag className="w-3.5 h-3.5" />
                         <span>Order Now • ₹{price}</span>
@@ -142,7 +146,7 @@ export default async function CacaoaveilCollectionPage() {
             return (
               <div
                 key={product.id}
-                className="bg-[#FAF6EE] border border-[#E8DFD3] rounded-2xl flex flex-col justify-between overflow-hidden shadow-xs hover:border-[#110D09] transition-all duration-300"
+                className="bg-[#FAF6EE] border border-[#E8DFD3] rounded-2xl flex flex-col justify-between overflow-hidden shadow-sm hover:border-[#110D09] transition-all duration-300"
               >
                 <Link
                   href={`/product/${product.slug}`}
@@ -156,7 +160,7 @@ export default async function CacaoaveilCollectionPage() {
                     className="object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute top-2 left-2">
-                    <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-amber-900 text-white font-bold rounded-full shadow-xs">
+                    <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-amber-900 text-white font-bold rounded-full shadow-sm">
                       {isOutOfStock ? 'Out of Stock' : 'Coming Soon'}
                     </span>
                   </div>

@@ -2,11 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { getDb, saveDb, Order } from '@/lib/db';
 import {
-  getEffectiveProducts,
+  decrementInventoryForOrder,
   getOrderFromCloud,
   getOrdersFromCloud,
   syncOrderToCloud,
-  syncProductToCloud,
 } from '@/lib/cloudDb';
 import { sendOrderConfirmationEmail } from '@/lib/mailer';
 import { verifyHexSignature } from '@/lib/security';
@@ -103,8 +102,9 @@ export async function POST(req: NextRequest) {
     // 1. Successful capture / paid order
     if (eventType === 'payment.captured' || eventType === 'order.paid') {
       const rzpPaymentId = paymentEntity?.id;
-      const rzpOrderId = paymentEntity?.order_id || orderEntity?.id;
+      const capturedOrderId = paymentEntity?.order_id || orderEntity?.id;
       const amountPaise = Number(paymentEntity?.amount || orderEntity?.amount_paid || 0);
+      const isBalancePayment = paymentEntity?.notes?.paymentPurpose === 'balance';
       const isCaptured =
         eventType === 'order.paid'
           ? orderEntity?.status === 'paid'
@@ -116,17 +116,24 @@ export async function POST(req: NextRequest) {
         order.paymentStatus !== 'Fully Paid' &&
         order.orderStatus !== 'Cancelled'
       ) {
-        const expectedPaise = Math.round(
-          Number(order.amountPaidToday || order.totalOrderValue) * 100
-        );
+        const expectedRupees = isBalancePayment
+          ? Number(order.remainingBalance || 0)
+          : Number(order.amountPaidToday || order.totalOrderValue);
+        const expectedPaise = Math.round(expectedRupees * 100);
         const currencyOk = (paymentEntity?.currency || orderEntity?.currency) === 'INR';
 
-        if (currencyOk && amountPaise >= expectedPaise) {
+        if (currencyOk && expectedPaise > 0 && amountPaise >= expectedPaise) {
           order.paymentStatus = 'Fully Paid';
           order.orderStatus = 'Ready for Fulfilment';
           order.remainingBalance = 0;
-          order.paymentTransactionId = rzpPaymentId;
-          if (rzpOrderId) order.razorpayOrderId = rzpOrderId;
+          if (isBalancePayment) {
+            order.amountPaidToday = order.totalOrderValue;
+            order.balancePaidAt = new Date().toISOString();
+            order.balanceTransactionId = rzpPaymentId;
+          } else {
+            order.paymentTransactionId = rzpPaymentId;
+          }
+          if (capturedOrderId) order.razorpayOrderId = capturedOrderId;
           order.paymentMethod = `Razorpay Webhook (${(paymentEntity?.method || 'VERIFIED').toUpperCase()})`;
 
           order.history.push({
@@ -135,19 +142,8 @@ export async function POST(req: NextRequest) {
             note: `Webhook confirmed captured payment ${rzpPaymentId} (₹${(amountPaise / 100).toFixed(0)}).`,
           });
 
-          const liveProducts = await getEffectiveProducts();
-          for (const item of order.items) {
-            const liveProd = liveProducts.find((p) => p.id === item.productId);
-            if (liveProd && liveProd.isAvailable && !liveProd.isPreorder && liveProd.inventory > 0) {
-              liveProd.inventory = Math.max(0, liveProd.inventory - item.quantity);
-              if (liveProd.inventory === 0) {
-                liveProd.isAvailable = false;
-                liveProd.status = 'Out of Stock';
-              }
-              const prodIdx = db.products.findIndex((p) => p.id === liveProd.id);
-              if (prodIdx >= 0) db.products[prodIdx] = liveProd;
-              await syncProductToCloud(liveProd);
-            }
+          if (!isBalancePayment) {
+            await decrementInventoryForOrder(order, db.products);
           }
 
           void sendOrderConfirmationEmail(order).catch(() => {});

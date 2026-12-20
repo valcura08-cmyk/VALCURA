@@ -3,23 +3,13 @@ import { getDb, saveDb } from '@/lib/db';
 import { recordContactInquiry } from '@/lib/cloudDb';
 import {
   checkRateLimit,
+  generateCustomerAccountId,
   generateSecureId,
   getClientIp,
   isValidEmail,
   sanitizeString,
   verifySameOrigin,
 } from '@/lib/security';
-
-function generateAccountId(email: string, phone: string = ''): string {
-  const seed = (email + phone).toLowerCase();
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash << 5) - hash + seed.charCodeAt(i);
-    hash |= 0;
-  }
-  const code = Math.abs(hash % 90000) + 10000;
-  return `VAL-CUST-${code}`;
-}
 
 export async function POST(req: NextRequest) {
   if (!verifySameOrigin(req)) {
@@ -59,7 +49,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const accountId = generateAccountId(cleanEmail, cleanPhone);
+    const accountId = generateCustomerAccountId(cleanEmail, cleanPhone);
 
     const inquiry = {
       id: generateSecureId('inq'),

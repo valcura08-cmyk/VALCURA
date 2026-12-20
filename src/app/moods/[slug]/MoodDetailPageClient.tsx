@@ -309,7 +309,7 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
                 return (
                   <div
                     key={product.id}
-                    className="bg-[#FAF6EE] border border-[#E8DFD3] hover:border-[#8C6D42] rounded-2xl max-w-[270px] sm:max-w-[280px] w-full mx-auto flex flex-col justify-between overflow-hidden shadow-2xs hover:shadow-md transition-all duration-300"
+                    className="bg-[#FAF6EE] border border-[#E8DFD3] hover:border-[#8C6D42] rounded-2xl max-w-[270px] sm:max-w-[280px] w-full mx-auto flex flex-col justify-between overflow-hidden shadow-sm hover:shadow-md transition-all duration-300"
                   >
                     {/* Compact Bottle Image with Status Tag */}
                     <Link
@@ -324,7 +324,7 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
                         priority
                       />
                       <div className="absolute top-2 left-2">
-                        <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-[#110D09] text-[#FAF7F2] font-bold rounded-full shadow-xs">
+                        <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-[#110D09] text-[#FAF7F2] font-bold rounded-full shadow-sm">
                           Available Now • 50 ML
                         </span>
                       </div>
@@ -364,7 +364,7 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
                           <span className="text-[10px] text-[#110D09]/40 line-through font-mono">
                             ₹{mrp}
                           </span>
-                          <span className="text-[9px] font-mono font-bold uppercase text-emerald-800 bg-emerald-50 px-1.5 py-0.2 border border-emerald-200 rounded">
+                          <span className="text-[9px] font-mono font-bold uppercase text-emerald-800 bg-emerald-50 px-1.5 py-0.5 border border-emerald-200 rounded">
                             Save ₹{mrp - price}
                           </span>
                         </div>
@@ -399,7 +399,7 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
                         <button
                           type="button"
                           onClick={() => handleAddToCart(product)}
-                          className="w-full btn-luxury-primary py-2 px-3 text-[11px] font-bold tracking-luxury uppercase flex items-center justify-center space-x-1.5 rounded-lg shadow-2xs cursor-pointer"
+                          className="w-full btn-luxury-primary py-2 px-3 text-[11px] font-bold tracking-luxury uppercase flex items-center justify-center space-x-1.5 rounded-lg shadow-sm cursor-pointer"
                         >
                           {isAdded ? (
                             <>
@@ -430,7 +430,7 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
               return (
                 <div
                   key={product.id}
-                  className="bg-[#FAF6EE] border border-[#E8DFD3] rounded-xl max-w-[270px] sm:max-w-[280px] w-full mx-auto flex flex-col justify-between overflow-hidden shadow-2xs hover:border-[#110D09]/40 transition-all duration-300"
+                  className="bg-[#FAF6EE] border border-[#E8DFD3] rounded-xl max-w-[270px] sm:max-w-[280px] w-full mx-auto flex flex-col justify-between overflow-hidden shadow-sm hover:border-[#110D09]/40 transition-all duration-300"
                 >
                   <div className="relative aspect-[16/10] max-h-40 sm:max-h-44 bg-[#F4ECE1] overflow-hidden block">
                     <Image

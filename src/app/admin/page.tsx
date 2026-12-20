@@ -11,9 +11,7 @@ import {
   Mail,
   Phone,
   MapPin,
-  Calendar,
   CheckCircle,
-  CheckCircle2,
   Clock,
   AlertTriangle,
   AlertCircle,
@@ -27,10 +25,7 @@ import {
   Square,
   Copy,
   Check,
-  MessageCircle,
   ArrowRight,
-  X,
-  Send,
   Lock,
   LogOut,
   Eye,
@@ -115,7 +110,7 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<'orders' | 'requests' | 'customers' | 'products' | 'waitlist'>('orders');
 
   // Filter States
-  const [orderFilter, setOrderFilter] = useState<'all' | 'pending_delivery' | 'delivered' | 'paid' | 'deposit'>('all');
+  const [orderFilter, setOrderFilter] = useState<'all' | 'pending_delivery' | 'delivered' | 'paid'>('all');
   const [requestFilter, setRequestFilter] = useState<'all' | 'pending' | 'cancellation' | 'damage' | 'resolved'>('all');
   const [customerFilter, setCustomerFilter] = useState<'all' | 'lacking' | 'all_clear'>('all');
 
@@ -646,7 +641,6 @@ export default function AdminDashboardPage() {
       return false;
     }
     if (orderFilter === 'paid' && !isPaid) return false;
-    if (orderFilter === 'deposit' && order.plan !== 'deposit') return false;
 
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
@@ -874,7 +868,7 @@ export default function AdminDashboardPage() {
             <MessageSquare className="w-4 h-4 text-[#8C6D42]" />
             <span>Customer Requests & Messages ({requestsList.length})</span>
             {(data.stats.openRequestsCount || 0) > 0 && (
-              <span className="ml-1.5 px-1.5 py-0.2 bg-amber-500 text-white rounded-full text-[9px] font-bold">
+              <span className="ml-1.5 px-1.5 py-0.5 bg-amber-500 text-white rounded-full text-[9px] font-bold">
                 {data.stats.openRequestsCount}
               </span>
             )}
@@ -915,7 +909,7 @@ export default function AdminDashboardPage() {
             <Bell className="w-4 h-4 text-[#8C6D42]" />
             <span>Restock Waitlist ({data.restockWaitlist?.length || 0})</span>
             {(data.restockWaitlist?.length || 0) > 0 && (
-              <span className="ml-1 px-1.5 py-0.2 bg-amber-600 text-white rounded-full text-[9px] font-bold">
+              <span className="ml-1 px-1.5 py-0.5 bg-amber-600 text-white rounded-full text-[9px] font-bold">
                 {data.restockWaitlist?.length}
               </span>
             )}
@@ -1108,21 +1102,6 @@ export default function AdminDashboardPage() {
                                 )}
                               </div>
                             </div>
-
-                            {order.receiptImageUrl && (
-                              <div className="text-[11px] font-mono text-[#110D09]/80 flex items-center justify-between pt-1 border-t border-[#E8E2D8]/60 mt-1">
-                                <span className="text-[#110D09]/50">Receipt Proof:</span>
-                                <a
-                                  href={order.receiptImageUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center space-x-1 text-[11px] text-[#8C6D42] hover:text-[#110D09] underline font-semibold"
-                                >
-                                  <span>View Screenshot</span>
-                                  <ExternalLink className="w-3 h-3" />
-                                </a>
-                              </div>
-                            )}
                           </div>
                         </div>
 
@@ -1772,14 +1751,14 @@ export default function AdminDashboardPage() {
                       setTimeout(() => setNotificationBanner(null), 3000);
                     }
                   }}
-                  className="py-2 px-3.5 bg-[#110D09] hover:bg-[#8C6D42] text-white text-xs font-mono font-bold uppercase rounded-md transition-all flex items-center space-x-1.5 shadow-2xs"
+                  className="py-2 px-3.5 bg-[#110D09] hover:bg-[#8C6D42] text-white text-xs font-mono font-bold uppercase rounded-md transition-all flex items-center space-x-1.5 shadow-sm"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>Copy All Emails</span>
                 </button>
 
                 <a
-                  href={`mailto:${(data?.restockWaitlist || []).map((w: any) => w.email).filter(Boolean).join(',')}`}
+                  href={`mailto:?bcc=${encodeURIComponent((data?.restockWaitlist || []).map((w: any) => w.email).filter(Boolean).join(','))}`}
                   className="py-2 px-3.5 bg-[#FAF8F5] border border-[#D5CDC2] text-[#110D09] hover:bg-[#EFE9DF] text-xs font-mono font-bold uppercase rounded-md transition-all flex items-center space-x-1.5"
                 >
                   <Mail className="w-3.5 h-3.5 text-[#8C6D42]" />
@@ -2063,17 +2042,6 @@ export default function AdminDashboardPage() {
                         <span className="text-[#110D09]/60 text-[11px] block">
                           {o.items?.[0]?.productName || 'Cacao Citrine'} • ₹{o.amountPaidToday} Paid • Payment ID: {o.paymentTransactionId || 'Pending'}
                         </span>
-                        {o.receiptImageUrl && (
-                          <a
-                            href={o.receiptImageUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center space-x-1 text-[11px] text-[#8C6D42] hover:text-[#110D09] underline font-medium mt-0.5"
-                          >
-                            <span>Receipt Proof</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
                       </div>
 
                       <div className="flex items-center space-x-3">
@@ -2335,7 +2303,7 @@ export default function AdminDashboardPage() {
               <button
                 type="submit"
                 disabled={savingProduct}
-                className="btn-luxury px-6 py-2 text-xs font-mono font-bold"
+                className="btn-luxury-primary px-6 py-2 text-xs font-mono font-bold"
               >
                 {savingProduct ? 'Saving...' : 'Save Changes'}
               </button>

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getDb, saveDb } from '@/lib/db';
-import { getEffectiveProducts, syncOrderToCloud, syncProductToCloud } from '@/lib/cloudDb';
+import { getEffectiveProducts, getOrdersFromCloud, syncOrderToCloud, syncProductToCloud } from '@/lib/cloudDb';
 import { verifyAdminSessionToken, sanitizeString, verifySameOrigin } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
@@ -87,9 +87,16 @@ export async function POST(req: NextRequest) {
     let notifiedOrdersCount = 0;
     if (status === 'Available' && oldStatus === 'Pre-order') {
       const now = new Date().toISOString();
+      const cloudOrders = await getOrdersFromCloud().catch(() => []);
+      const orderMap = new Map<string, (typeof db.orders)[number]>();
+      db.orders.forEach((o) => {
+        if (o?.id) orderMap.set(o.id, o);
+      });
+      cloudOrders.forEach((o) => {
+        if (o?.id) orderMap.set(o.id, { ...(orderMap.get(o.id) || {}), ...o });
+      });
 
-      for (let i = 0; i < db.orders.length; i++) {
-        const order = db.orders[i];
+      for (const order of Array.from(orderMap.values())) {
         const containsProduct = order.items.some((item) => item.productId === cleanProductId);
         if (!containsProduct) continue;
 
@@ -113,7 +120,12 @@ export async function POST(req: NextRequest) {
           });
         }
 
-        db.orders[i] = order;
+        const localOrderIdx = db.orders.findIndex((o) => o.id === order.id);
+        if (localOrderIdx >= 0) {
+          db.orders[localOrderIdx] = order;
+        } else {
+          db.orders.unshift(order);
+        }
         await syncOrderToCloud(order);
       }
     }

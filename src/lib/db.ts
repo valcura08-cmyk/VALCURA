@@ -110,7 +110,6 @@ export interface Order {
   deliveredAt?: string | null;
   trackingNumber?: string;
   trackingPartner?: string;
-  receiptImageUrl?: string;
   history: OrderHistoryEntry[];
 }
 
@@ -153,20 +152,3 @@ export function saveDb(data: StoreData): void {
   }
 }
 
-// Pricing calculation helper function - ₹499 launch price (MRP ₹599)
-export function calculatePreorderPricing(quantity: number, plan?: PaymentPlanMode) {
-  const qty = Math.max(1, quantity);
-  const standardUnitPrice = 599;
-  const unitPrice = 499;
-
-  return {
-    standardTotal: standardUnitPrice * qty,
-    payableToday: unitPrice * qty,
-    remainingBalance: 0,
-    totalPlanPrice: unitPrice * qty,
-    unitPayableToday: unitPrice,
-    unitRemaining: 0,
-    unitTotal: unitPrice,
-    savings: (standardUnitPrice - unitPrice) * qty,
-  };
-}

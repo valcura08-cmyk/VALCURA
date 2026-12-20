@@ -55,7 +55,7 @@ export default function CollectionsOverviewPage() {
         <div className="flex justify-center">
           <Link
             href="/collections/cacaoaveil"
-            className="group w-full max-w-[220px] sm:max-w-[240px] bg-[#FAF6EE] border border-[#E8DFD3] hover:border-[#110D09] rounded-2xl transition-all duration-300 shadow-2xs hover:shadow-md hover:-translate-y-0.5 overflow-hidden flex flex-col"
+            className="group w-full max-w-[220px] sm:max-w-[240px] bg-[#FAF6EE] border border-[#E8DFD3] hover:border-[#110D09] rounded-2xl transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-0.5 overflow-hidden flex flex-col"
           >
             {/* Compact Image */}
             <div className="relative aspect-[4/3] w-full bg-[#F4ECE1] overflow-hidden">

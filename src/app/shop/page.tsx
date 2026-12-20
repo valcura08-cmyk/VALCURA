@@ -51,7 +51,7 @@ export default async function ShopAllFragrancesPage() {
               return (
                 <div
                   key={product.id}
-                  className="bg-white border border-[#E8DFD3] hover:border-[#8C6D42] rounded-2xl max-w-[270px] sm:max-w-[280px] w-full mx-auto flex flex-col justify-between overflow-hidden shadow-2xs hover:shadow-md transition-all duration-300"
+                  className="bg-white border border-[#E8DFD3] hover:border-[#8C6D42] rounded-2xl max-w-[270px] sm:max-w-[280px] w-full mx-auto flex flex-col justify-between overflow-hidden shadow-sm hover:shadow-md transition-all duration-300"
                 >
                   <Link href={`/product/${product.slug}`} className="relative aspect-[16/10] max-h-40 sm:max-h-44 bg-[#F8F5F0] overflow-hidden block group">
                     <Image
@@ -63,7 +63,7 @@ export default async function ShopAllFragrancesPage() {
                       priority
                     />
                     <div className="absolute top-2 left-2">
-                      <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-emerald-950 text-emerald-200 border border-emerald-500/40 font-bold rounded-full shadow-xs">
+                      <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-emerald-950 text-emerald-200 border border-emerald-500/40 font-bold rounded-full shadow-sm">
                         {product.isPreorder ? 'Pre-order' : 'In Stock'} • {product.volume}
                       </span>
                     </div>
@@ -87,21 +87,25 @@ export default async function ShopAllFragrancesPage() {
                         </span>
                         {mrp > price && (
                           <>
-                            <span className="text-[10px] text-[#110D09]/40 line-through font-mono">
+                            <span className="text-[10px] text-[#110D09]/40 line-through">
                               MRP ₹{mrp}
                             </span>
-                            <span className="text-[9px] text-emerald-800 bg-emerald-50 px-1.5 py-0.2 border border-emerald-200 font-mono font-bold rounded">
+                            <span className="text-[9px] text-emerald-800 bg-emerald-50 px-1.5 py-0.5 border border-emerald-200 font-semibold rounded">
                               Save ₹{mrp - price}
                             </span>
                           </>
                         )}
                       </div>
+
+                      <p className="text-[10px] text-[#6E6459] font-medium pt-0.5">
+                        20% Oil Concentration · 8–10h Wear
+                      </p>
                     </div>
 
                     <div className="pt-2 border-t border-[#E8E2D8] space-y-1.5">
                       <Link
                         href={`/product/${product.slug}`}
-                        className="w-full py-2.5 px-3 bg-[#110D09] hover:bg-[#8C6D42] text-white text-[11px] font-serif font-bold uppercase tracking-[0.16em] rounded-xl transition-all shadow-2xs hover:shadow-sm active:scale-[0.98] flex items-center justify-center space-x-1.5 cursor-pointer text-center"
+                        className="w-full py-2.5 px-3 bg-[#110D09] hover:bg-[#8C6D42] text-white text-[11px] font-serif font-bold uppercase tracking-[0.16em] rounded-xl transition-all shadow-sm hover:shadow-sm active:scale-[0.98] flex items-center justify-center space-x-1.5 cursor-pointer text-center"
                       >
                         <ShoppingBag className="w-3.5 h-3.5" />
                         <span>Order Now • ₹{price}</span>
@@ -122,7 +126,7 @@ export default async function ShopAllFragrancesPage() {
             return (
               <div
                 key={product.id}
-                className="bg-white border border-[#E8E2D8] rounded-xl max-w-[270px] sm:max-w-[280px] w-full mx-auto flex flex-col justify-between overflow-hidden shadow-2xs transition-all duration-300"
+                className="bg-white border border-[#E8E2D8] rounded-xl max-w-[270px] sm:max-w-[280px] w-full mx-auto flex flex-col justify-between overflow-hidden shadow-sm transition-all duration-300"
               >
                 <Link href={`/product/${product.slug}`} className="relative aspect-[16/10] max-h-40 sm:max-h-44 bg-[#F8F5F0] overflow-hidden block">
                   <Image

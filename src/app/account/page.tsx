@@ -4,18 +4,10 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
-  User,
   Package,
-  Search,
   ArrowRight,
-  ShieldCheck,
-  Clock,
   CheckCircle2,
   LogOut,
-  MapPin,
-  Sparkles,
-  Phone,
-  Mail,
   RefreshCw,
   ShoppingBag,
 } from 'lucide-react';
@@ -444,7 +436,6 @@ export default function AccountPage() {
                 </div>
 
                 {orders.map((order) => {
-                  const isDeposit = order.plan === 'deposit';
                   const orderDate = new Date(order.createdAt).toLocaleDateString('en-IN', {
                     year: 'numeric',
                     month: 'short',

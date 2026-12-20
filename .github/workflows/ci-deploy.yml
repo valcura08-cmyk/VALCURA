@@ -1,0 +1,82 @@
+name: VALCURA CI & Continuous Deployment
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: valcura-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-and-build:
+    name: Typecheck, Hygiene Check & Next.js Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Repository Hygiene Check (Block Junk / Secret Files)
+        run: |
+          if git ls-files | grep -E '(\.env\.local|\.DS_Store|Thumbs\.db|Desktop\.ini|\.bak$|\.tmp$)'; then
+            echo "::error::Sensitive or junk files detected in git index!"
+            exit 1
+          fi
+          echo "Repository hygiene verified cleanly."
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run Next.js production build
+        env:
+          NEXT_PUBLIC_APP_URL: https://www.valcura.shop
+        run: npm run build
+
+  deploy-production:
+    name: Deploy to Vercel Production
+    needs: verify-and-build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Trigger or Verify Vercel Production Deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID || 'team_HpDd75RNCi8ZZSacinz5SYUE' }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID || 'prj_HiRgFFmeM5fL7xxLn2rTtqEwQyNd' }}
+        run: |
+          if [ -n "$VERCEL_TOKEN" ]; then
+            echo "Deploying prebuilt production bundle via Vercel CLI..."
+            npm install --global vercel@latest
+            vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+            vercel build --prod --token="$VERCEL_TOKEN"
+            vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+          else
+            echo "VERCEL_TOKEN secret is not set in GitHub Actions."
+            echo "Relying on native GitHub <-> Vercel automatic deployment integration for valcura (prj_HiRgFFmeM5fL7xxLn2rTtqEwQyNd)."
+            echo "To also deploy directly from GitHub Actions, add VERCEL_TOKEN to Repository Secrets."
+          fi

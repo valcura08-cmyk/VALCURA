@@ -13,6 +13,8 @@ import {
   getClientIp,
   hashPassword,
   isValidEmail,
+  isValidIndianPhone,
+  isValidPincode,
   normalizeIndianPhone,
   parseJsonBody,
   sanitizeString,
@@ -163,14 +165,13 @@ export async function POST(req: NextRequest) {
       }
     } else {
       // No password account exists yet for this email
-      if (mode === 'signin' && !localRecord) {
-        // Check if guest orders exist; only allow seamless password claim if checkout phone matches
-        const existingCloudOrders = await getUserOrdersFromCloud(email);
-        const existingLocalOrders = db.orders.filter(
-          (o) => o.customer?.email?.toLowerCase().trim() === email
-        );
-        const allExistingOrders = [...existingCloudOrders, ...existingLocalOrders];
+      const existingCloudOrders = await getUserOrdersFromCloud(email);
+      const existingLocalOrders = db.orders.filter(
+        (o) => o.customer?.email?.toLowerCase().trim() === email
+      );
+      const allExistingOrders = [...existingCloudOrders, ...existingLocalOrders];
 
+      if (mode === 'signin') {
         if (allExistingOrders.length > 0) {
           const normalizedProvided = normalizeIndianPhone(phone);
           const matchesOrderPhone =
@@ -193,24 +194,21 @@ export async function POST(req: NextRequest) {
             { status: 401 }
           );
         }
-      } else if (mode === 'signup') {
-        const existingCloudOrders = await getUserOrdersFromCloud(email);
-        if (existingCloudOrders.length > 0) {
-          const normalizedProvided = normalizeIndianPhone(phone);
-          const matchesOrderPhone =
-            normalizedProvided.length === 10 &&
-            existingCloudOrders.some(
-              (ord) => normalizeIndianPhone(ord.customer?.phone || '') === normalizedProvided
-            );
-          if (!matchesOrderPhone) {
-            return NextResponse.json(
-              {
-                error:
-                  'Security verification required: This email already has orders on file. Please include your checkout 10-digit mobile number to verify ownership.',
-              },
-              { status: 401 }
-            );
-          }
+      } else if (mode === 'signup' && allExistingOrders.length > 0) {
+        const normalizedProvided = normalizeIndianPhone(phone);
+        const matchesOrderPhone =
+          normalizedProvided.length === 10 &&
+          allExistingOrders.some(
+            (ord) => normalizeIndianPhone(ord.customer?.phone || '') === normalizedProvided
+          );
+        if (!matchesOrderPhone) {
+          return NextResponse.json(
+            {
+              error:
+                'Security verification required: This email already has orders on file. Please include your checkout 10-digit mobile number to verify ownership.',
+            },
+            { status: 401 }
+          );
         }
       }
 
@@ -311,12 +309,27 @@ export async function PUT(req: NextRequest) {
 
     const body = parsedBody.data;
     const cleanEmail = auth.email.toLowerCase().trim();
-    const fullName = sanitizeString(body?.fullName, 100);
-    const phone = sanitizeString(body?.phone, 20);
-    const address = sanitizeString(body?.address, 280);
-    const city = sanitizeString(body?.city, 100);
-    const state = sanitizeString(body?.state, 100);
-    const pincode = sanitizeString(body?.pincode, 10);
+    const hasFullName = body?.fullName !== undefined;
+    const hasPhone = body?.phone !== undefined;
+    const hasAddress = body?.address !== undefined;
+    const hasCity = body?.city !== undefined;
+    const hasState = body?.state !== undefined;
+    const hasPincode = body?.pincode !== undefined;
+
+    const fullName = hasFullName ? sanitizeString(body.fullName, 100) : undefined;
+    const rawPhone = hasPhone ? sanitizeString(body.phone, 20) : undefined;
+    const phone = rawPhone ? normalizeIndianPhone(rawPhone) : rawPhone;
+    const address = hasAddress ? sanitizeString(body.address, 280) : undefined;
+    const city = hasCity ? sanitizeString(body.city, 100) : undefined;
+    const state = hasState ? sanitizeString(body.state, 100) : undefined;
+    const pincode = hasPincode ? sanitizeString(body.pincode, 10) : undefined;
+
+    if (phone && !isValidIndianPhone(phone)) {
+      return NextResponse.json({ error: 'Please enter a valid 10-digit Indian mobile number.' }, { status: 400 });
+    }
+    if (pincode && !isValidPincode(pincode)) {
+      return NextResponse.json({ error: 'Please enter a valid 6-digit Indian PIN code.' }, { status: 400 });
+    }
 
     const db = getDb();
     if (!db.settings) db.settings = {};
@@ -324,27 +337,29 @@ export async function PUT(req: NextRequest) {
     const idx = db.settings.registeredUsers.findIndex(
       (u: any) => u.email?.toLowerCase() === cleanEmail
     );
+    const existingLocal = idx !== -1 ? db.settings.registeredUsers[idx] : {};
+    const existingCloud = await getCustomerFromCloud(cleanEmail);
+
+    const nextProfile = {
+      fullName: fullName || existingCloud?.full_name || existingLocal?.fullName || cleanEmail.split('@')[0],
+      phone: phone !== undefined ? phone : (existingCloud?.phone || existingLocal?.phone || ''),
+      address: address !== undefined ? address : (existingCloud?.address || existingLocal?.address || ''),
+      city: city !== undefined ? city : (existingCloud?.city || existingLocal?.city || ''),
+      state: state !== undefined ? state : (existingCloud?.state || existingLocal?.state || ''),
+      pincode: pincode !== undefined ? pincode : (existingCloud?.pincode || existingLocal?.pincode || ''),
+    };
+
     if (idx !== -1) {
       db.settings.registeredUsers[idx] = {
         ...db.settings.registeredUsers[idx],
-        ...(fullName ? { fullName } : {}),
-        phone,
-        address,
-        city,
-        state,
-        pincode,
+        ...nextProfile,
       };
       saveDb(db);
     }
 
     await upsertCustomerProfile({
       email: cleanEmail,
-      fullName: fullName || cleanEmail.split('@')[0],
-      phone,
-      address,
-      city,
-      state,
-      pincode,
+      ...nextProfile,
     });
 
     return NextResponse.json({ success: true });

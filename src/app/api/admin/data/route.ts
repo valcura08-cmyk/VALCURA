@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getDb, saveDb, Order } from '@/lib/db';
 import {
@@ -9,24 +9,16 @@ import {
   getOrdersFromCloud,
   getRestockWaitlistFromCloud,
 } from '@/lib/cloudDb';
-import { verifyAdminSessionToken } from '@/lib/security';
+import {
+  generateCustomerAccountId,
+  sanitizeOrderForClient,
+  verifyAdminSessionToken,
+} from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 const SESSION_COOKIE_NAME = 'valcura_admin_session';
-
-// Helper to generate a consistent, deterministic client account ID
-function generateAccountId(email: string, phone: string = ''): string {
-  const seed = (email + phone).toLowerCase();
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash << 5) - hash + seed.charCodeAt(i);
-    hash |= 0;
-  }
-  const code = Math.abs(hash % 90000) + 10000;
-  return `VAL-CUST-${code}`;
-}
 
 export async function GET() {
   try {
@@ -87,7 +79,6 @@ export async function GET() {
           paymentTransactionId: cloudOrd.paymentTransactionId || localOrd.paymentTransactionId || '',
           trackingNumber: cloudOrd.trackingNumber || localOrd.trackingNumber || '',
           trackingPartner: cloudOrd.trackingPartner || localOrd.trackingPartner || '',
-          receiptImageUrl: (localOrd as any)?.receiptImageUrl || (cloudOrd as any)?.receiptImageUrl || '',
           isDelivered: !!isDelivered,
           history: (cloudOrd.history?.length || 0) >= (localOrd.history?.length || 0) ? cloudOrd.history : localOrd.history,
           customer: {
@@ -98,7 +89,7 @@ export async function GET() {
       }
     });
 
-    const allOrders = Array.from(orderMap.values());
+    const allOrders = Array.from(orderMap.values()).map((o) => sanitizeOrderForClient(o));
     allOrders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     // Sync cloud orders into local store cache
@@ -111,7 +102,7 @@ export async function GET() {
     allOrders.forEach((o: any) => {
       if (o.customer) {
         if (!o.customer.accountId) {
-          o.customer.accountId = generateAccountId(o.customer.email || '', o.customer.phone || '');
+          o.customer.accountId = generateCustomerAccountId(o.customer.email || '', o.customer.phone || '');
         }
         if (o.orderStatus === 'Delivered') {
           o.isDelivered = true;
@@ -135,7 +126,7 @@ export async function GET() {
       inquiryMap.set(cInq.id, {
         ...existing,
         ...cInq,
-        accountId: cInq.accountId || existing.accountId || generateAccountId(cInq.email || '', cInq.phone || ''),
+        accountId: cInq.accountId || existing.accountId || generateCustomerAccountId(cInq.email || '', cInq.phone || ''),
       });
     });
     const contactInquiries = Array.from(inquiryMap.values()).sort(
@@ -143,7 +134,7 @@ export async function GET() {
     );
     contactInquiries.forEach((inq: any) => {
       if (!inq.accountId) {
-        inq.accountId = generateAccountId(inq.email || '', inq.phone || '');
+        inq.accountId = generateCustomerAccountId(inq.email || '', inq.phone || '');
       }
     });
 
@@ -169,22 +160,35 @@ export async function GET() {
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
 
-    // 4. Metrics
+    // 4. Metrics (only count actually paid/confirmed orders toward revenue, bottles & delivery queue)
+    const isPaidOrder = (o: Order) =>
+      o.paymentStatus === 'Fully Paid' ||
+      o.paymentStatus === 'Deposit Paid' ||
+      o.orderStatus === 'Fully Paid' ||
+      o.orderStatus === 'Ready for Fulfilment' ||
+      o.orderStatus === 'Shipped' ||
+      o.orderStatus === 'Delivered' ||
+      o.orderStatus === 'Completed';
+
     const totalOrders = allOrders.length;
+    const paidOrders = allOrders.filter(isPaidOrder);
     const fullyPaidOrders = allOrders.filter(
       (o) =>
         o.paymentStatus === 'Fully Paid' ||
         o.orderStatus === 'Fully Paid' ||
         o.orderStatus === 'Ready for Fulfilment' ||
-        o.orderStatus === 'Delivered'
+        o.orderStatus === 'Shipped' ||
+        o.orderStatus === 'Delivered' ||
+        o.orderStatus === 'Completed'
     );
     const deliveredOrders = allOrders.filter(
       (o: any) => o.isDelivered === true || o.orderStatus === 'Delivered'
     );
-    const pendingDeliveryOrders = allOrders.filter(
+    const pendingDeliveryOrders = paidOrders.filter(
       (o: any) =>
         o.orderStatus !== 'Cancelled' &&
         o.orderStatus !== 'Refunded' &&
+        o.paymentStatus !== 'Refunded' &&
         o.isDelivered !== true &&
         o.orderStatus !== 'Delivered'
     );
@@ -192,9 +196,9 @@ export async function GET() {
       (o) => o.paymentStatus === 'Deposit Paid' || o.orderStatus.includes('Deposit Paid')
     );
 
-    const totalRevenueCollected = allOrders.reduce((acc, o) => acc + (o.amountPaidToday || 0), 0);
-    const totalPendingBalances = allOrders.reduce((acc, o) => acc + (o.remainingBalance || 0), 0);
-    const totalBottlesReserved = allOrders.reduce((acc, o) => acc + (o.totalQuantity || 0), 0);
+    const totalRevenueCollected = paidOrders.reduce((acc, o) => acc + (o.amountPaidToday || 0), 0);
+    const totalPendingBalances = paidOrders.reduce((acc, o) => acc + (o.remainingBalance || 0), 0);
+    const totalBottlesReserved = paidOrders.reduce((acc, o) => acc + (o.totalQuantity || 0), 0);
 
     const openRequestsCount = contactInquiries.filter(
       (r: any) => r.status === 'New' || r.status === 'In Progress'
@@ -211,7 +215,7 @@ export async function GET() {
       if (u && u.email) {
         const cleanEmail = u.email.toLowerCase().trim();
         customerMap.set(cleanEmail, {
-          accountId: generateAccountId(cleanEmail, u.phone || ''),
+          accountId: generateCustomerAccountId(cleanEmail, u.phone || ''),
           email: cleanEmail,
           fullName: u.fullName || cleanEmail.split('@')[0],
           phone: u.phone || '',
@@ -229,7 +233,7 @@ export async function GET() {
         const cleanEmail = o.customer.email.toLowerCase().trim();
         const existing = customerMap.get(cleanEmail) || {};
         const accountId =
-          o.customer.accountId || existing.accountId || generateAccountId(cleanEmail, o.customer.phone || '');
+          o.customer.accountId || existing.accountId || generateCustomerAccountId(cleanEmail, o.customer.phone || '');
 
         customerMap.set(cleanEmail, {
           accountId,
@@ -259,7 +263,7 @@ export async function GET() {
         const cleanEmail = inq.email.toLowerCase().trim();
         if (!customerMap.has(cleanEmail)) {
           customerMap.set(cleanEmail, {
-            accountId: inq.accountId || generateAccountId(cleanEmail, inq.phone || ''),
+            accountId: inq.accountId || generateCustomerAccountId(cleanEmail, inq.phone || ''),
             email: cleanEmail,
             fullName: inq.name || cleanEmail.split('@')[0],
             phone: inq.phone || '',
@@ -281,7 +285,7 @@ export async function GET() {
           const existing = customerMap.get(cleanEmail) || {};
           customerMap.set(cleanEmail, {
             ...existing,
-            accountId: existing.accountId || generateAccountId(cleanEmail, c.phone || ''),
+            accountId: existing.accountId || generateCustomerAccountId(cleanEmail, c.phone || ''),
             email: cleanEmail,
             fullName: c.full_name || existing.fullName || cleanEmail.split('@')[0],
             phone: c.phone || existing.phone || '',
@@ -305,9 +309,10 @@ export async function GET() {
         (inq) => inq.email?.toLowerCase().trim() === cleanEmail
       );
 
-      const ordersCount = customerOrders.length;
-      const totalSpent = customerOrders.reduce((sum, o) => sum + (o.amountPaidToday || 0), 0);
-      const pendingBalance = customerOrders.reduce((sum, o) => sum + (o.remainingBalance || 0), 0);
+      const paidCustomerOrders = customerOrders.filter(isPaidOrder);
+      const ordersCount = paidCustomerOrders.reduce((sum, o) => sum + (o.totalQuantity || 1), 0);
+      const totalSpent = paidCustomerOrders.reduce((sum, o) => sum + (o.amountPaidToday || 0), 0);
+      const pendingBalance = paidCustomerOrders.reduce((sum, o) => sum + (o.remainingBalance || 0), 0);
 
       // Audit gaps ("where we are lacking")
       const lackingGaps: Array<{
@@ -319,11 +324,12 @@ export async function GET() {
         inquiryId?: string;
       }> = [];
 
-      // 1. Delivery Gap Check: Is an order awaiting delivery tick?
-      customerOrders.forEach((o: any) => {
+      // 1. Delivery & Tracking Gap Checks (paid, active orders only)
+      paidCustomerOrders.forEach((o: any) => {
         if (
           o.orderStatus !== 'Cancelled' &&
           o.orderStatus !== 'Refunded' &&
+          o.paymentStatus !== 'Refunded' &&
           o.isDelivered !== true &&
           o.orderStatus !== 'Delivered'
         ) {
@@ -340,6 +346,7 @@ export async function GET() {
         if (
           o.orderStatus !== 'Cancelled' &&
           o.orderStatus !== 'Refunded' &&
+          o.paymentStatus !== 'Refunded' &&
           !o.isDelivered &&
           !o.trackingNumber
         ) {

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, Compass, Sparkles, Wind, Sun, Moon, ShoppingBag, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Compass, ShoppingBag } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 
 export default function CacaoCitrineCharacterPage() {
@@ -20,9 +20,9 @@ export default function CacaoCitrineCharacterPage() {
         category: 'Unisex',
         volume: '50 ML',
         quantity: 1,
-        paymentPlan: 'full',
+        paymentPlan: 'standard_full',
       },
-      'full'
+      'standard_full'
     );
     setIsAdded(true);
     setIsCartOpen(true);
@@ -74,7 +74,7 @@ export default function CacaoCitrineCharacterPage() {
 
       {/* Hero Opening with Velvet Spotlight Entrance Animation */}
       <section className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-12">
-        <div className="text-center max-w-3xl mx-auto space-y-4 animate-fadeIn">
+        <div className="text-center max-w-3xl mx-auto space-y-4 animate-fade-in">
           <div className="inline-flex items-center space-x-2 px-3 py-1 bg-[#FAF6EE] border border-[#E8DFD3] text-[10px] tracking-luxury uppercase font-mono text-[#8C6D42]">
             <Compass className="w-3 h-3 text-[#8C6D42]" />
             <span>Scent Persona & Sensory Aura</span>
@@ -194,7 +194,7 @@ export default function CacaoCitrineCharacterPage() {
           </div>
 
           {/* Active Season Preview Box */}
-          <div className="p-6 bg-[#FAF7F2] border border-[#E8DFD3] space-y-3 animate-fadeIn">
+          <div className="p-6 bg-[#FAF7F2] border border-[#E8DFD3] space-y-3 animate-fade-in">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono uppercase text-[#8C6D42] font-semibold">
                 {seasonProfiles[selectedSeason].vibe}

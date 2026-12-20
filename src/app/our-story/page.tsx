@@ -105,7 +105,7 @@ export default function OurStoryPage() {
             </Link>
             <Link
               href="/moods"
-              className="btn-luxury-secondary text-xs tracking-luxury uppercase px-6 py-3"
+              className="btn-luxury-outline text-xs tracking-luxury uppercase px-6 py-3"
             >
               Discover Curated Moods
             </Link>

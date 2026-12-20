@@ -9,5 +9,5 @@ export const metadata = {
 
 export default function ExploreMoodPage() {
   const db = getDb();
-  return <MoodsClientView moods={db.moods} products={db.products} />;
+  return <MoodsClientView moods={db.moods} />;
 }

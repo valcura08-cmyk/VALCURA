@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, ArrowRight, BookOpen, Sparkles, Feather, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Feather, ShoppingBag } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 
 export default function CacaoCitrineInspirationPage() {
@@ -20,9 +20,9 @@ export default function CacaoCitrineInspirationPage() {
         category: 'Unisex',
         volume: '50 ML',
         quantity: 1,
-        paymentPlan: 'full',
+        paymentPlan: 'standard_full',
       },
-      'full'
+      'standard_full'
     );
     setIsAdded(true);
     setIsCartOpen(true);
@@ -51,7 +51,7 @@ export default function CacaoCitrineInspirationPage() {
 
       {/* Hero Opening with Editorial Curtain Split */}
       <section className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-12">
-        <div className="text-center max-w-3xl mx-auto space-y-4 animate-fadeIn">
+        <div className="text-center max-w-3xl mx-auto space-y-4 animate-fade-in">
           <div className="inline-flex items-center space-x-2 px-3 py-1 bg-[#FAF6EE] border border-[#E8DFD3] text-[10px] tracking-luxury uppercase font-mono text-[#8C6D42]">
             <BookOpen className="w-3 h-3 text-[#8C6D42]" />
             <span>Fragrance Lookbook & Botanical Journal</span>

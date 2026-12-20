@@ -3,9 +3,8 @@ import crypto from 'crypto';
 import Razorpay from 'razorpay';
 import { getDb, saveDb, Order } from '@/lib/db';
 import {
-  getEffectiveProducts,
+  decrementInventoryForOrder,
   syncOrderToCloud,
-  syncProductToCloud,
   getOrderFromCloud,
   getOrdersFromCloud,
 } from '@/lib/cloudDb';
@@ -153,19 +152,27 @@ export async function POST(req: NextRequest) {
 
     // 4. Idempotency & Replay Protection
     const orderToken = createOrderAccessToken(order.id);
-    if (
-      order.paymentStatus === 'Fully Paid' &&
-      (order.paymentTransactionId === razorpay_payment_id ||
-        order.balanceTransactionId === razorpay_payment_id)
-    ) {
-      return NextResponse.json({
-        success: true,
-        verified: true,
-        orderId: order.id,
-        orderToken,
-        paymentId: razorpay_payment_id,
-        redirectUrl: `/order-confirmation/${order.id}?token=${encodeURIComponent(orderToken)}`,
-      });
+    if (order.paymentStatus === 'Fully Paid') {
+      if (
+        order.paymentTransactionId === razorpay_payment_id ||
+        order.balanceTransactionId === razorpay_payment_id
+      ) {
+        return NextResponse.json({
+          success: true,
+          verified: true,
+          orderId: order.id,
+          orderToken,
+          paymentId: razorpay_payment_id,
+          redirectUrl: `/order-confirmation/${order.id}?token=${encodeURIComponent(orderToken)}`,
+        });
+      }
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'This order has already been paid in full with a different transaction.',
+        },
+        { status: 409 }
+      );
     }
 
     const duplicateLocal = db.orders.find(
@@ -340,20 +347,7 @@ export async function POST(req: NextRequest) {
 
     // Decrement tracked inventory for live available (non-preorder) items in both store.json and Supabase
     if (paymentPurpose !== 'balance') {
-      const liveProducts = await getEffectiveProducts();
-      for (const item of order.items) {
-        const liveProd = liveProducts.find((p) => p.id === item.productId);
-        if (liveProd && liveProd.isAvailable && !liveProd.isPreorder && liveProd.inventory > 0) {
-          liveProd.inventory = Math.max(0, liveProd.inventory - item.quantity);
-          if (liveProd.inventory === 0) {
-            liveProd.isAvailable = false;
-            liveProd.status = 'Out of Stock';
-          }
-          const prodIdx = db.products.findIndex((p) => p.id === liveProd.id);
-          if (prodIdx >= 0) db.products[prodIdx] = liveProd;
-          await syncProductToCloud(liveProd);
-        }
-      }
+      await decrementInventoryForOrder(order, db.products);
     }
 
     const index = db.orders.findIndex((o) => o.id === order!.id);

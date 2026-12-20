@@ -65,7 +65,7 @@ export default function Footer() {
               href="https://www.instagram.com/valcura__/"
               target="_blank"
               rel="noopener noreferrer"
-              className="w-11 h-11 bg-[#111111] text-white flex items-center justify-center rounded-xl hover:bg-[#8C6D42] transition-colors shadow-2xs"
+              className="w-11 h-11 bg-[#111111] text-white flex items-center justify-center rounded-xl hover:bg-[#8C6D42] transition-colors shadow-sm"
               aria-label="VALCURA Instagram"
             >
               <Instagram className="w-5 h-5" />
