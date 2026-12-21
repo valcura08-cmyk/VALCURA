@@ -7,14 +7,11 @@ import Script from 'next/script';
 import { useRouter } from 'next/navigation';
 import {
   Lock,
-  ShieldCheck,
-  Sparkles,
   Loader2,
   ShoppingBag,
   Plus,
   Minus,
   Trash2,
-  Truck,
   CreditCard,
   Smartphone,
   Building2,
@@ -22,11 +19,9 @@ import {
   CheckCircle2,
   AlertCircle,
   ArrowRight,
-  MapPin,
   ChevronDown,
   Search,
   Check,
-  Cpu,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
@@ -95,8 +90,8 @@ function ScrollSelect({
 
   return (
     <div ref={containerRef} className="relative">
-      <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold mb-1.5">
-        {label} <span className="text-rose-600">*</span>
+      <label className="block text-xs font-medium text-[#5E544A] mb-1.5">
+        {label}
       </label>
 
       <button
@@ -110,28 +105,27 @@ function ScrollSelect({
         }}
         className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs transition-all text-left cursor-pointer ${
           disabled
-            ? 'bg-neutral-100 border-[#E8DFD3] text-[#888075] cursor-not-allowed'
+            ? 'bg-[#F5EFE6]/60 border-[#EAE1D3] text-[#9A8F82] cursor-not-allowed'
             : error
-            ? 'bg-rose-50/40 border-rose-400 text-[#110D09]'
+            ? 'bg-rose-50/40 border-rose-300 text-[#1C1611]'
             : open
-            ? 'bg-white border-[#110D09] ring-1 ring-[#110D09] text-[#110D09]'
-            : 'bg-[#FAF8F5] border-[#D5CDC2] hover:border-[#8C6D42] text-[#110D09]'
+            ? 'bg-white border-[#1C1611] text-[#1C1611]'
+            : 'bg-[#FAF7F2] border-[#E4DACB] hover:border-[#8C6D42] text-[#1C1611]'
         }`}
       >
-        <span className={value ? 'font-medium text-[#110D09] truncate' : 'text-[#888075] truncate'}>
+        <span className={value ? 'font-medium text-[#1C1611] truncate' : 'text-[#8C8073] truncate'}>
           {value || placeholder}
         </span>
         <ChevronDown
-          className={`w-4 h-4 text-[#8C6D42] shrink-0 transition-transform ${
+          className={`w-4 h-4 text-[#8C6D42] shrink-0 transition-transform duration-200 ${
             open ? 'rotate-180' : ''
           }`}
         />
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 mt-1.5 z-40 bg-white border border-[#D5CDC2] rounded-xl shadow-2xl overflow-hidden animate-fade-in">
-          {/* Search Bar inside Scroll Dropdown */}
-          <div className="p-2 border-b border-[#E8DFD3] bg-[#FAF8F5] flex items-center gap-2">
+        <div className="absolute left-0 right-0 mt-1.5 z-40 bg-white border border-[#E2D8C9] rounded-xl shadow-lg overflow-hidden animate-fade-in">
+          <div className="p-2 border-b border-[#EFE8DC] bg-[#FAF7F2] flex items-center gap-2">
             <Search className="w-3.5 h-3.5 text-[#8C6D42] shrink-0" />
             <input
               type="text"
@@ -139,14 +133,13 @@ function ScrollSelect({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={searchPlaceholder}
               autoFocus
-              className="w-full bg-transparent text-xs text-[#110D09] placeholder:text-[#888075] focus:outline-none"
+              className="w-full bg-transparent text-xs text-[#1C1611] placeholder:text-[#8C8073] focus:outline-none"
             />
           </div>
 
-          {/* Scrollable List */}
-          <div className="max-h-56 overflow-y-auto divide-y divide-[#FAF6EE]">
+          <div className="max-h-52 overflow-y-auto divide-y divide-[#F5EFE6]">
             {filteredOptions.length === 0 ? (
-              <div className="px-3.5 py-4 text-xs font-mono text-[#888075] text-center">
+              <div className="px-3.5 py-4 text-xs text-[#8C8073] text-center">
                 No match found
               </div>
             ) : (
@@ -163,8 +156,8 @@ function ScrollSelect({
                     }}
                     className={`w-full px-3.5 py-2.5 text-xs text-left flex items-center justify-between transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-[#110D09] text-[#FAF7F2] font-bold'
-                        : 'text-[#110D09] hover:bg-[#FAF6EE]'
+                        ? 'bg-[#1C1611] text-[#FAF7F2] font-medium'
+                        : 'text-[#1C1611] hover:bg-[#FAF7F2]'
                     }`}
                   >
                     <span className="truncate">{opt}</span>
@@ -177,9 +170,7 @@ function ScrollSelect({
         </div>
       )}
 
-      {error && (
-        <p className="text-[11px] text-rose-600 font-mono mt-1">{error}</p>
-      )}
+      {error && <p className="text-[11px] text-rose-600 mt-1">{error}</p>}
     </div>
   );
 }
@@ -608,134 +599,105 @@ export default function CheckoutClient({ products }: Props) {
 
   const methodOptions: Array<{
     id: PreferredMethod;
-    title: string;
-    subtitle: string;
+    label: string;
     icon: React.ReactNode;
   }> = [
-    {
-      id: 'upi',
-      title: 'UPI & QR Code',
-      subtitle: 'GPay, PhonePe, Paytm, BHIM, Cred',
-      icon: <Smartphone className="w-4 h-4 text-[#8C6D42]" />,
-    },
-    {
-      id: 'card',
-      title: 'Credit & Debit Cards',
-      subtitle: 'Visa, Mastercard, RuPay, Amex',
-      icon: <CreditCard className="w-4 h-4 text-[#8C6D42]" />,
-    },
-    {
-      id: 'netbanking',
-      title: 'NetBanking',
-      subtitle: 'HDFC, ICICI, SBI, Axis & 50+ Banks',
-      icon: <Building2 className="w-4 h-4 text-[#8C6D42]" />,
-    },
-    {
-      id: 'wallet',
-      title: 'Wallets & Pay Later',
-      subtitle: 'Amazon Pay, Simpl, LazyPay, EMI',
-      icon: <Wallet className="w-4 h-4 text-[#8C6D42]" />,
-    },
+    { id: 'all', label: 'All Methods', icon: <Lock className="w-3.5 h-3.5" /> },
+    { id: 'upi', label: 'UPI / QR', icon: <Smartphone className="w-3.5 h-3.5" /> },
+    { id: 'card', label: 'Card', icon: <CreditCard className="w-3.5 h-3.5" /> },
+    { id: 'netbanking', label: 'NetBanking', icon: <Building2 className="w-3.5 h-3.5" /> },
+    { id: 'wallet', label: 'Wallet', icon: <Wallet className="w-3.5 h-3.5" /> },
   ];
 
   const isBusy = processingStage !== 'idle';
   const phoneDigitsCount = normalizeIndianMobile(phone).length;
 
   return (
-    <div className="bg-[#FAF7F2] text-[#110D09] min-h-screen pb-16">
+    <div className="bg-[#FAF7F2] text-[#1C1611] min-h-screen pb-14 sm:pb-16">
       <Script
         src="https://checkout.razorpay.com/v1/checkout.js"
         strategy="afterInteractive"
         onLoad={() => setRzpScriptLoaded(true)}
       />
 
-      {/* Clean Editorial Security Header */}
-      <div className="border-b border-[#E8DFD3] bg-white/95 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      {/* Minimal Header Strip */}
+      <div className="border-b border-[#EDE6DA] bg-[#FAF7F2]/90 backdrop-blur-sm">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <Link
-            href="/shop"
-            className="text-xs tracking-luxury uppercase text-[#110D09] hover:text-[#8C6D42] font-semibold transition-colors"
+            href="/product/cacao-citrine"
+            className="text-xs text-[#6E6358] hover:text-[#1C1611] transition-colors"
           >
-            ← Back to Fragrances
+            ← Back to Shop
           </Link>
 
-          <div className="flex items-center gap-2 text-[11px] font-mono text-[#554D45]">
-            <Lock className="w-3.5 h-3.5 text-emerald-700" />
-            <span>
-              256-Bit SSL Encrypted •{' '}
-              <strong className="text-[#110D09]">Powered by Razorpay</strong>
-            </span>
+          <div className="flex items-center gap-1.5 text-[11px] text-[#6E6358]">
+            <Lock className="w-3 h-3 text-[#4A6B53]" />
+            <span>Razorpay 256-Bit Encrypted</span>
           </div>
         </div>
       </div>
 
       {/* Main Container */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-9">
-        {/* Luxury Title Block */}
-        <div className="text-center max-w-2xl mx-auto mb-7 sm:mb-9 space-y-2">
-          <span className="text-[10px] tracking-[0.28em] uppercase text-[#8C6D42] font-mono font-bold block">
-            VALCURA • Authenticated Checkout
-          </span>
-          <h1 className="text-3xl sm:text-4xl font-serif font-bold uppercase tracking-wide text-[#110D09]">
-            Delivery &amp; Razorpay Payment
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
+        <div className="mb-6 sm:mb-8">
+          <h1 className="text-2xl sm:text-3xl font-serif font-medium tracking-wide text-[#1C1611]">
+            Checkout
           </h1>
-          <p className="text-xs sm:text-sm text-[#554D45] font-light">
-            Enter your PIN code for automatic city &amp; state detection, verified in real time before secure Razorpay checkout.
+          <p className="text-xs text-[#6E6358] mt-1">
+            Enter your shipping details and complete payment via Razorpay.
           </p>
         </div>
 
         <form onSubmit={handleRazorpayCheckout} noValidate>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-            {/* LEFT COLUMN: Mandatory Customer Details + Smart AI Guard + Razorpay */}
+            {/* LEFT COLUMN: Shipping Details + Smooth Payment */}
             <div className="lg:col-span-7 space-y-5">
-              {/* STEP 1: Mandatory Delivery Details */}
-              <div className="bg-white border border-[#E8DFD3] rounded-2xl p-5 sm:p-7 shadow-sm space-y-5">
-                <div className="flex items-center justify-between pb-3 border-b border-[#E8DFD3]">
-                  <div className="flex items-center gap-3">
-                    <span className="w-7 h-7 rounded-full bg-[#110D09] text-[#FAF7F2] text-xs font-mono font-bold flex items-center justify-center">
-                      1
-                    </span>
-                    <div>
-                      <h2 className="text-sm sm:text-base font-serif font-bold uppercase tracking-wide text-[#110D09]">
-                        Customer &amp; Delivery Details
-                      </h2>
-                      <p className="text-[11px] text-[#554D45] font-light">
-                        All fields marked <span className="text-rose-600 font-bold">*</span> are mandatory
-                      </p>
-                    </div>
-                  </div>
-                  <MapPin className="w-4 h-4 text-[#8C6D42]" />
+              {/* DELIVERY DETAILS CARD */}
+              <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#EFE8DC]">
+                  <h2 className="text-base font-serif text-[#1C1611]">
+                    Delivery Details
+                  </h2>
+                  <span
+                    className={`text-[11px] px-2.5 py-0.5 rounded-full font-medium transition-colors ${
+                      smartReport.valid
+                        ? 'bg-[#EEF4EE] text-[#4A6B53]'
+                        : 'bg-[#F5EFE6] text-[#7D613D]'
+                    }`}
+                  >
+                    {smartReport.valid ? 'Verified ✓' : `${smartReport.score}% Ready`}
+                  </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {/* Full Name */}
                   <div className="sm:col-span-2">
-                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold mb-1.5">
-                      Full Name <span className="text-rose-600">*</span>
+                    <label className="block text-xs font-medium text-[#5E544A] mb-1.5">
+                      Full Name
                     </label>
                     <input
                       type="text"
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Enter your full name"
-                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#110D09] border focus:outline-none transition-colors ${
+                      placeholder="Full name for delivery"
+                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none transition-all ${
                         showFieldErrors && smartReport.errors.fullName
-                          ? 'bg-rose-50/40 border-rose-400 focus:border-rose-600'
-                          : 'bg-[#FAF8F5] border-[#D5CDC2] focus:border-[#110D09] focus:bg-white'
+                          ? 'bg-rose-50/40 border-rose-300 focus:border-rose-500'
+                          : 'bg-[#FAF7F2] border-[#E4DACB] focus:border-[#1C1611] focus:bg-white'
                       }`}
                     />
                     {showFieldErrors && smartReport.errors.fullName && (
-                      <p className="text-[11px] text-rose-600 font-mono mt-1">
+                      <p className="text-[11px] text-rose-600 mt-1">
                         {smartReport.errors.fullName}
                       </p>
                     )}
                   </div>
 
-                  {/* Email Address */}
+                  {/* Email */}
                   <div>
-                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold mb-1.5">
-                      Email Address <span className="text-rose-600">*</span>
+                    <label className="block text-xs font-medium text-[#5E544A] mb-1.5">
+                      Email Address
                     </label>
                     <input
                       type="email"
@@ -743,44 +705,44 @@ export default function CheckoutClient({ products }: Props) {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@domain.com"
-                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#110D09] border focus:outline-none transition-colors ${
+                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none transition-all ${
                         showFieldErrors && smartReport.errors.email
-                          ? 'bg-rose-50/40 border-rose-400 focus:border-rose-600'
-                          : 'bg-[#FAF8F5] border-[#D5CDC2] focus:border-[#110D09] focus:bg-white'
+                          ? 'bg-rose-50/40 border-rose-300 focus:border-rose-500'
+                          : 'bg-[#FAF7F2] border-[#E4DACB] focus:border-[#1C1611] focus:bg-white'
                       }`}
                     />
                     {smartReport.emailSuggestion && (
                       <button
                         type="button"
                         onClick={() => setEmail(smartReport.emailSuggestion!)}
-                        className="mt-1 text-[11px] font-mono text-[#8C6D42] hover:text-[#110D09] underline"
+                        className="mt-1 text-[11px] text-[#8C6D42] hover:text-[#1C1611] underline cursor-pointer"
                       >
-                        Did you mean {smartReport.emailSuggestion}? Tap to fix
+                        Use {smartReport.emailSuggestion}?
                       </button>
                     )}
                     {showFieldErrors && smartReport.errors.email && (
-                      <p className="text-[11px] text-rose-600 font-mono mt-1">
+                      <p className="text-[11px] text-rose-600 mt-1">
                         {smartReport.errors.email}
                       </p>
                     )}
                   </div>
 
-                  {/* Indian +91 10-Digit Mobile Number */}
+                  {/* Indian +91 Mobile */}
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold">
-                        Mobile Number (+91) <span className="text-rose-600">*</span>
+                      <label className="block text-xs font-medium text-[#5E544A]">
+                        Mobile Number
                       </label>
                       <span
-                        className={`text-[10px] font-mono font-bold ${
-                          phoneDigitsCount === 10 ? 'text-emerald-700' : 'text-[#888075]'
+                        className={`text-[11px] ${
+                          phoneDigitsCount === 10 ? 'text-[#4A6B53] font-medium' : 'text-[#8C8073]'
                         }`}
                       >
-                        {phoneDigitsCount}/10 digits
+                        {phoneDigitsCount}/10
                       </span>
                     </div>
                     <div className="flex">
-                      <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-[#D5CDC2] bg-[#F4ECE1] text-xs font-mono font-bold text-[#110D09]">
+                      <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-[#E4DACB] bg-[#F3ECE1] text-xs font-medium text-[#5E544A]">
                         +91
                       </span>
                       <input
@@ -792,62 +754,61 @@ export default function CheckoutClient({ products }: Props) {
                         onChange={(e) =>
                           setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
                         }
-                        placeholder="10-digit Indian mobile"
-                        className={`w-full rounded-r-xl px-3.5 py-2.5 text-xs font-mono text-[#110D09] border focus:outline-none transition-colors ${
+                        placeholder="10-digit mobile"
+                        className={`w-full rounded-r-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none transition-all ${
                           showFieldErrors && smartReport.errors.phone
-                            ? 'bg-rose-50/40 border-rose-400 focus:border-rose-600'
-                            : 'bg-[#FAF8F5] border-[#D5CDC2] focus:border-[#110D09] focus:bg-white'
+                            ? 'bg-rose-50/40 border-rose-300 focus:border-rose-500'
+                            : 'bg-[#FAF7F2] border-[#E4DACB] focus:border-[#1C1611] focus:bg-white'
                         }`}
                       />
                     </div>
                     {showFieldErrors && smartReport.errors.phone && (
-                      <p className="text-[11px] text-rose-600 font-mono mt-1">
+                      <p className="text-[11px] text-rose-600 mt-1">
                         {smartReport.errors.phone}
                       </p>
                     )}
                   </div>
 
-                  {/* Mandatory Address Line */}
+                  {/* Street Address */}
                   <div className="sm:col-span-2">
-                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold mb-1.5">
-                      Delivery Address Line <span className="text-rose-600">*</span>
+                    <label className="block text-xs font-medium text-[#5E544A] mb-1.5">
+                      Delivery Address
                     </label>
                     <input
                       type="text"
                       required
                       value={addressLine1}
                       onChange={(e) => setAddressLine1(e.target.value)}
-                      placeholder="House / Flat No., Building, Street, Locality & Landmark"
-                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#110D09] border focus:outline-none transition-colors ${
+                      placeholder="House / Flat No., Building, Street & Landmark"
+                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none transition-all ${
                         showFieldErrors && smartReport.errors.addressLine1
-                          ? 'bg-rose-50/40 border-rose-400 focus:border-rose-600'
-                          : 'bg-[#FAF8F5] border-[#D5CDC2] focus:border-[#110D09] focus:bg-white'
+                          ? 'bg-rose-50/40 border-rose-300 focus:border-rose-500'
+                          : 'bg-[#FAF7F2] border-[#E4DACB] focus:border-[#1C1611] focus:bg-white'
                       }`}
                     />
                     {showFieldErrors && smartReport.errors.addressLine1 && (
-                      <p className="text-[11px] text-rose-600 font-mono mt-1">
+                      <p className="text-[11px] text-rose-600 mt-1">
                         {smartReport.errors.addressLine1}
                       </p>
                     )}
                   </div>
 
-                  {/* 6-Digit PIN Code (Auto-detects State & City) */}
+                  {/* 6-Digit PIN Auto-Detect */}
                   <div className="sm:col-span-2">
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-[10px] font-mono uppercase tracking-wider text-[#554D45] font-semibold">
-                        PIN Code (6 Digits — Auto-Detects City &amp; State){' '}
-                        <span className="text-rose-600">*</span>
+                      <label className="block text-xs font-medium text-[#5E544A]">
+                        PIN Code
                       </label>
                       {pinLookupLoading && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[#8C6D42] font-semibold">
+                        <span className="inline-flex items-center gap-1 text-[11px] text-[#8C6D42]">
                           <Loader2 className="w-3 h-3 animate-spin" />
-                          Detecting location...
+                          Detecting...
                         </span>
                       )}
                       {!pinLookupLoading && pinDetectedInfo && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-700 font-bold">
+                        <span className="inline-flex items-center gap-1 text-[11px] text-[#4A6B53] font-medium">
                           <CheckCircle2 className="w-3 h-3" />
-                          Detected: {pinDetectedInfo.city}, {pinDetectedInfo.state}
+                          {pinDetectedInfo.city}, {pinDetectedInfo.state}
                         </span>
                       )}
                     </div>
@@ -861,27 +822,27 @@ export default function CheckoutClient({ products }: Props) {
                       onChange={(e) =>
                         setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))
                       }
-                      placeholder="Enter 6-digit PIN code (e.g. 301001, 110001, 400001)"
-                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs font-mono text-[#110D09] border focus:outline-none transition-colors ${
+                      placeholder="6-digit PIN code (auto-fills city & state)"
+                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none transition-all ${
                         (showFieldErrors && smartReport.errors.pincode) || pinLookupError
-                          ? 'bg-rose-50/40 border-rose-400 focus:border-rose-600'
-                          : 'bg-[#FAF8F5] border-[#D5CDC2] focus:border-[#110D09] focus:bg-white'
+                          ? 'bg-rose-50/40 border-rose-300 focus:border-rose-500'
+                          : 'bg-[#FAF7F2] border-[#E4DACB] focus:border-[#1C1611] focus:bg-white'
                       }`}
                     />
                     {pinLookupError && (
-                      <p className="text-[11px] text-rose-600 font-mono mt-1">{pinLookupError}</p>
+                      <p className="text-[11px] text-rose-600 mt-1">{pinLookupError}</p>
                     )}
                     {showFieldErrors && smartReport.errors.pincode && !pinLookupError && (
-                      <p className="text-[11px] text-rose-600 font-mono mt-1">
+                      <p className="text-[11px] text-rose-600 mt-1">
                         {smartReport.errors.pincode}
                       </p>
                     )}
                   </div>
 
-                  {/* State Scrollable Dropdown */}
+                  {/* State Dropdown */}
                   <ScrollSelect
-                    label="State / Union Territory"
-                    placeholder="Select State (Scrollable)"
+                    label="State"
+                    placeholder="Select State"
                     searchPlaceholder="Search Indian State..."
                     value={selectedState}
                     options={ALL_INDIAN_STATES}
@@ -889,14 +850,10 @@ export default function CheckoutClient({ products }: Props) {
                     onChange={handleStateChange}
                   />
 
-                  {/* City Scrollable Dropdown (Filtered by Selected State) */}
+                  {/* City Dropdown */}
                   <ScrollSelect
-                    label="City / Town"
-                    placeholder={
-                      selectedState
-                        ? `Select City in ${selectedState}`
-                        : 'Select State First'
-                    }
+                    label="City"
+                    placeholder={selectedState ? 'Select City' : 'Select State First'}
                     searchPlaceholder="Search city..."
                     value={city}
                     options={availableCities}
@@ -905,74 +862,21 @@ export default function CheckoutClient({ products }: Props) {
                     onChange={(val) => setCity(val)}
                   />
                 </div>
-
-                {/* VALCURA Smart AI Verification Bar */}
-                <div className="bg-[#FAF6EE] border border-[#E8DFD3] rounded-xl p-3.5 sm:p-4 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Cpu className="w-4 h-4 text-[#8C6D42]" />
-                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#110D09]">
-                        VALCURA Smart Guard Verification
-                      </span>
-                    </div>
-                    <span
-                      className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${
-                        smartReport.valid
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                          : 'bg-white text-[#8C6D42] border-[#D5CDC2]'
-                      }`}
-                    >
-                      {smartReport.score}% Verified
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    {smartReport.checks.map((chk) => (
-                      <div
-                        key={chk.id}
-                        className={`flex items-center gap-2 text-[11px] px-2.5 py-1.5 rounded-lg border ${
-                          chk.passed
-                            ? 'bg-white border-emerald-200 text-emerald-950'
-                            : 'bg-white/70 border-[#E8DFD3] text-[#554D45]'
-                        }`}
-                      >
-                        {chk.passed ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        ) : (
-                          <span className="w-3.5 h-3.5 rounded-full border border-[#D5CDC2] shrink-0" />
-                        )}
-                        <span className="truncate font-medium">{chk.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
               </div>
 
-              {/* STEP 2: Powered by Razorpay */}
-              <div className="bg-white border border-[#E8DFD3] rounded-2xl p-5 sm:p-7 shadow-sm space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E8DFD3]">
-                  <div className="flex items-center gap-3">
-                    <span className="w-7 h-7 rounded-full bg-[#110D09] text-[#FAF7F2] text-xs font-mono font-bold flex items-center justify-center">
-                      2
-                    </span>
-                    <div>
-                      <h2 className="text-sm sm:text-base font-serif font-bold uppercase tracking-wide text-[#110D09]">
-                        Razorpay Secure Payment
-                      </h2>
-                      <p className="text-[11px] text-[#554D45] font-light">
-                        Instant UPI, Cards, NetBanking &amp; Wallets
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#072654] text-white text-[10px] font-mono font-bold tracking-wider">
-                    <ShieldCheck className="w-3.5 h-3.5 text-sky-300" />
-                    <span>POWERED BY RAZORPAY</span>
-                  </div>
+              {/* PAYMENT CARD */}
+              <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#EFE8DC]">
+                  <h2 className="text-base font-serif text-[#1C1611]">
+                    Payment
+                  </h2>
+                  <span className="text-[11px] text-[#6E6358]">
+                    Secured by Razorpay
+                  </span>
                 </div>
 
-                {/* Method Selector Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {/* Clean Pill Method Selector */}
+                <div className="flex flex-wrap gap-2">
                   {methodOptions.map((opt) => {
                     const selected = preferredMethod === opt.id;
                     return (
@@ -980,93 +884,67 @@ export default function CheckoutClient({ products }: Props) {
                         key={opt.id}
                         type="button"
                         onClick={() => setPreferredMethod(opt.id)}
-                        className={`text-left p-3.5 rounded-xl border transition-all flex items-start gap-3 cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs transition-all cursor-pointer ${
                           selected
-                            ? 'border-[#110D09] bg-[#FAF6EE] shadow-sm ring-1 ring-[#110D09]'
-                            : 'border-[#E8DFD3] bg-[#FAF8F5] hover:border-[#8C6D42]'
+                            ? 'bg-[#1C1611] border-[#1C1611] text-[#FAF7F2] font-medium'
+                            : 'bg-[#FAF7F2] border-[#E4DACB] text-[#5E544A] hover:border-[#8C6D42] hover:text-[#1C1611]'
                         }`}
                       >
-                        <div className="w-8 h-8 rounded-lg bg-white border border-[#E8DFD3] flex items-center justify-center shrink-0">
-                          {opt.icon}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-xs font-serif font-bold text-[#110D09]">
-                            {opt.title}
-                          </p>
-                          <p className="text-[10px] text-[#554D45] font-mono leading-snug">
-                            {opt.subtitle}
-                          </p>
-                        </div>
+                        {opt.icon}
+                        <span>{opt.label}</span>
                       </button>
                     );
                   })}
                 </div>
 
                 {errorMsg && (
-                  <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-2.5">
-                    <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                     <span>{errorMsg}</span>
                   </div>
                 )}
 
-                <div className="space-y-3 pt-1">
-                  <button
-                    type="submit"
-                    disabled={isBusy || !isStoreAcceptingOrders}
-                    className="w-full py-4 px-6 rounded-xl bg-[#110D09] hover:bg-[#8C6D42] disabled:bg-[#110D09]/40 disabled:cursor-not-allowed text-[#FAF7F2] font-serif font-bold text-sm sm:text-base uppercase tracking-[0.16em] shadow-lg transition-all flex items-center justify-center gap-2.5 cursor-pointer"
-                  >
-                    {isBusy ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>
-                          {processingStage === 'creating_order' && 'Verifying & Locking Order...'}
-                          {processingStage === 'opening_gateway' && 'Connecting to Razorpay...'}
-                          {processingStage === 'verifying_payment' && 'Confirming Bank Capture...'}
-                          {processingStage === 'success' && 'Payment Verified! Redirecting...'}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Lock className="w-4 h-4 text-[#DFCBB5]" />
-                        <span>Pay ₹{totalPayableAmount} Securely via Razorpay</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </>
-                    )}
-                  </button>
+                <button
+                  type="submit"
+                  disabled={isBusy || !isStoreAcceptingOrders}
+                  className="w-full h-12 px-6 rounded-xl bg-[#1C1611] hover:bg-[#7D613D] disabled:bg-[#1C1611]/40 disabled:cursor-not-allowed text-[#FAF7F2] text-xs uppercase tracking-[0.2em] font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {isBusy ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>
+                        {processingStage === 'creating_order' && 'Preparing Order...'}
+                        {processingStage === 'opening_gateway' && 'Opening Razorpay...'}
+                        {processingStage === 'verifying_payment' && 'Confirming Payment...'}
+                        {processingStage === 'success' && 'Order Confirmed!'}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="w-3.5 h-3.5 text-[#DFCBB5]" />
+                      <span>Pay ₹{totalPayableAmount}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
 
-                  <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[10px] font-mono text-[#554D45]">
-                    <span className="flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-700" />
-                      UPI / QR
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-700" />
-                      Cards
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-700" />
-                      NetBanking
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-700" />
-                      Wallets &amp; EMI
-                    </span>
-                  </div>
-                </div>
+                <p className="text-[11px] text-[#7D7165] text-center">
+                  UPI (GPay, PhonePe, Paytm), Cards, NetBanking &amp; Wallets
+                </p>
               </div>
             </div>
 
-            {/* RIGHT COLUMN: Sticky Luxury Order Summary */}
-            <div className="lg:col-span-5 space-y-4">
-              <div className="bg-white border border-[#E8DFD3] rounded-2xl p-5 sm:p-6 shadow-sm sticky top-20 space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#E8DFD3]">
+            {/* RIGHT COLUMN: Calm Minimal Order Summary */}
+            <div className="lg:col-span-5">
+              <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-6 lg:sticky lg:top-20 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#EFE8DC]">
                   <div className="flex items-center gap-2">
                     <ShoppingBag className="w-4 h-4 text-[#8C6D42]" />
-                    <h2 className="text-sm font-serif font-bold uppercase tracking-wide text-[#110D09]">
+                    <h2 className="text-base font-serif text-[#1C1611]">
                       Order Summary
                     </h2>
                   </div>
-                  <span className="text-[11px] font-semibold text-[#8C6D42]">
+                  <span className="text-xs text-[#8C6D42] font-medium">
                     {bottleCount} Bottle{bottleCount === 1 ? '' : 's'}
                   </span>
                 </div>
@@ -1075,15 +953,19 @@ export default function CheckoutClient({ products }: Props) {
                   <div className="space-y-3">
                     {items.map((item) => {
                       const prod = products.find((p) => p.id === item.productId);
-                      const itemSell = Number(prod?.fullPrice) || Number(item.fullUnitPrice) || unitPrice;
-                      const itemMrp = Number(prod?.standardPrice) || Number(item.standardUnitPrice) || Math.max(mrpPrice, itemSell);
+                      const itemSell =
+                        Number(prod?.fullPrice) || Number(item.fullUnitPrice) || unitPrice;
+                      const itemMrp =
+                        Number(prod?.standardPrice) ||
+                        Number(item.standardUnitPrice) ||
+                        Math.max(mrpPrice, itemSell);
 
                       return (
                         <div
                           key={item.productId}
-                          className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E8DFD3] flex items-center gap-3"
+                          className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EAE1D3] flex items-center gap-3"
                         >
-                          <div className="relative w-14 h-16 rounded-lg bg-[#F4ECE1] border border-[#E8DFD3] shrink-0 overflow-hidden">
+                          <div className="relative w-14 h-16 rounded-lg bg-[#F4ECE1] border border-[#EAE1D3] shrink-0 overflow-hidden">
                             <Image
                               src={item.image || '/products/cacao-citrine-1-v3.jpg'}
                               alt={item.name}
@@ -1094,24 +976,24 @@ export default function CheckoutClient({ products }: Props) {
 
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-2">
-                              <h3 className="font-serif font-bold text-sm text-[#110D09] truncate">
+                              <h3 className="font-serif text-sm text-[#1C1611] font-medium truncate">
                                 {item.name}
                               </h3>
                               <button
                                 type="button"
                                 onClick={() => removeFromCart(item.productId)}
-                                className="text-[#110D09]/40 hover:text-red-600 transition-colors p-0.5 cursor-pointer"
+                                className="text-[#9A8F82] hover:text-rose-600 transition-colors p-0.5 cursor-pointer"
                                 title="Remove item"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
-                            <p className="text-[10px] text-[#8C6D42] font-medium">
-                              {item.category} • {item.volume}
+                            <p className="text-[11px] text-[#8C6D42]">
+                              {item.category} · {item.volume}
                             </p>
 
                             <div className="flex items-center justify-between mt-2">
-                              <div className="inline-flex items-center border border-[#D5CDC2] rounded-lg bg-white overflow-hidden">
+                              <div className="inline-flex items-center border border-[#DDD3C3] rounded-lg bg-white overflow-hidden">
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -1119,11 +1001,11 @@ export default function CheckoutClient({ products }: Props) {
                                       ? updateQuantity(item.productId, item.quantity - 1)
                                       : removeFromCart(item.productId)
                                   }
-                                  className="w-6 h-6 flex items-center justify-center text-[#110D09] hover:bg-[#FAF6EE] cursor-pointer"
+                                  className="w-6 h-6 flex items-center justify-center text-[#1C1611] hover:bg-[#FAF7F2] cursor-pointer"
                                 >
                                   <Minus className="w-3 h-3" />
                                 </button>
-                                <span className="w-7 text-center text-xs font-bold">
+                                <span className="w-7 text-center text-xs font-medium">
                                   {item.quantity}
                                 </span>
                                 <button
@@ -1134,18 +1016,18 @@ export default function CheckoutClient({ products }: Props) {
                                       Math.min(10, item.quantity + 1)
                                     )
                                   }
-                                  className="w-6 h-6 flex items-center justify-center text-[#110D09] hover:bg-[#FAF6EE] cursor-pointer"
+                                  className="w-6 h-6 flex items-center justify-center text-[#1C1611] hover:bg-[#FAF7F2] cursor-pointer"
                                 >
                                   <Plus className="w-3 h-3" />
                                 </button>
                               </div>
 
                               <div className="text-right">
-                                <p className="font-bold text-xs text-[#110D09]">
+                                <p className="font-medium text-xs text-[#1C1611]">
                                   ₹{itemSell * item.quantity}
                                 </p>
                                 {itemMrp > itemSell && (
-                                  <p className="text-[9px] text-[#110D09]/40 line-through">
+                                  <p className="text-[10px] text-[#9A8F82] line-through">
                                     ₹{itemMrp * item.quantity}
                                   </p>
                                 )}
@@ -1157,9 +1039,9 @@ export default function CheckoutClient({ products }: Props) {
                     })}
                   </div>
                 ) : (
-                  <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E8DFD3] space-y-3">
+                  <div className="p-3.5 rounded-xl bg-[#FAF7F2] border border-[#EAE1D3] space-y-3">
                     <div className="flex items-center gap-3">
-                      <div className="relative w-14 h-16 rounded-lg bg-[#F4ECE1] border border-[#E8DFD3] shrink-0 overflow-hidden">
+                      <div className="relative w-14 h-16 rounded-lg bg-[#F4ECE1] border border-[#EAE1D3] shrink-0 overflow-hidden">
                         <Image
                           src={cacaoCitrine?.images[0] || '/products/cacao-citrine-1-v3.jpg'}
                           alt={cacaoCitrine?.name || 'Cacao Citrine'}
@@ -1168,19 +1050,19 @@ export default function CheckoutClient({ products }: Props) {
                         />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-serif font-bold text-sm text-[#110D09] truncate">
+                        <h3 className="font-serif text-sm text-[#1C1611] font-medium truncate">
                           {cacaoCitrine?.name || 'Cacao Citrine'}
                         </h3>
-                        <p className="text-[10px] text-[#8C6D42] font-medium">
-                          Unisex • 50 ML Eau de Parfum (20% Oil)
+                        <p className="text-[11px] text-[#8C6D42]">
+                          50 ML Eau de Parfum
                         </p>
-                        <span className="inline-block px-2 py-0.5 mt-1 rounded bg-emerald-50 border border-emerald-200 text-[9px] font-bold text-emerald-800">
-                          In Stock • ₹{unitPrice}
+                        <span className="text-[10px] text-[#4A6B53] font-medium">
+                          In Stock
                         </span>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="font-bold text-sm text-[#110D09]">₹{unitPrice}</p>
-                        <p className="text-[9px] text-[#110D09]/40 line-through">
+                        <p className="font-medium text-sm text-[#1C1611]">₹{unitPrice}</p>
+                        <p className="text-[10px] text-[#9A8F82] line-through">
                           ₹{mrpPrice}
                         </p>
                       </div>
@@ -1189,68 +1071,43 @@ export default function CheckoutClient({ products }: Props) {
                     <button
                       type="button"
                       onClick={handleQuickAddCacaoCitrine}
-                      className="w-full py-2 px-3 rounded-lg bg-white border border-[#8C6D42] hover:bg-[#8C6D42] hover:text-white text-[11px] font-serif font-bold text-[#8C6D42] transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                      className="w-full py-2 px-3 rounded-xl bg-white border border-[#DDD3C3] hover:border-[#1C1611] text-xs font-medium text-[#1C1611] transition-colors flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>Add 1 Bottle to Bag</span>
+                      <span>Add Bottle to Bag</span>
                     </button>
                   </div>
                 )}
 
                 {/* Totals */}
-                <div className="space-y-2 pt-3 border-t border-[#E8DFD3] text-xs font-mono">
-                  <div className="flex justify-between text-[#554D45]">
-                    <span>MRP Value:</span>
-                    <span className="line-through">₹{standardTotalValue}</span>
+                <div className="space-y-2 pt-3 border-t border-[#EFE8DC] text-xs">
+                  <div className="flex justify-between text-[#6E6358]">
+                    <span>MRP</span>
+                    <span className="line-through text-[#9A8F82]">₹{standardTotalValue}</span>
                   </div>
-                  <div className="flex justify-between text-[#8C6D42] font-bold">
-                    <span>Launch Offer Discount:</span>
+                  <div className="flex justify-between text-[#7D613D]">
+                    <span>Launch Savings</span>
                     <span>- ₹{totalSavings}</span>
                   </div>
-                  <div className="flex justify-between text-[#554D45]">
-                    <span>Pan-India Insured Courier:</span>
-                    <span className="text-emerald-700 font-bold uppercase text-[10px]">
-                      FREE (₹0)
-                    </span>
+                  <div className="flex justify-between text-[#6E6358]">
+                    <span>Insured Shipping</span>
+                    <span className="text-[#4A6B53] font-medium">Free</span>
                   </div>
 
-                  <div className="flex justify-between items-baseline pt-3 border-t border-[#E8DFD3]">
-                    <span className="font-serif font-bold text-sm sm:text-base text-[#110D09]">
-                      Total Payable:
+                  <div className="flex justify-between items-baseline pt-3 border-t border-[#EFE8DC]">
+                    <span className="font-serif text-base text-[#1C1611] font-medium">
+                      Total
                     </span>
-                    <span className="font-mono font-bold text-xl text-[#110D09]">
+                    <span className="font-serif font-semibold text-xl text-[#1C1611]">
                       ₹{totalPayableAmount}
                     </span>
                   </div>
                 </div>
 
-                {/* Security Pillars */}
-                <div className="grid grid-cols-2 gap-2 pt-2">
-                  <div className="p-2.5 bg-[#FAF8F5] border border-[#E8DFD3] rounded-xl text-center space-y-0.5">
-                    <ShieldCheck className="w-4 h-4 text-emerald-700 mx-auto" />
-                    <p className="text-[10px] font-bold text-[#110D09]">PCI-DSS Level 1</p>
-                    <p className="text-[9px] text-[#554D45] font-mono">Razorpay Secured</p>
-                  </div>
-                  <div className="p-2.5 bg-[#FAF8F5] border border-[#E8DFD3] rounded-xl text-center space-y-0.5">
-                    <Lock className="w-4 h-4 text-[#8C6D42] mx-auto" />
-                    <p className="text-[10px] font-bold text-[#110D09]">HMAC-SHA256</p>
-                    <p className="text-[9px] text-[#554D45] font-mono">Capture Verified</p>
-                  </div>
-                  <div className="p-2.5 bg-[#FAF8F5] border border-[#E8DFD3] rounded-xl text-center space-y-0.5">
-                    <Truck className="w-4 h-4 text-[#8C6D42] mx-auto" />
-                    <p className="text-[10px] font-bold text-[#110D09]">Insured Dispatch</p>
-                    <p className="text-[9px] text-[#554D45] font-mono">Pan-India Free</p>
-                  </div>
-                  <div className="p-2.5 bg-[#FAF8F5] border border-[#E8DFD3] rounded-xl text-center space-y-0.5">
-                    <Sparkles className="w-4 h-4 text-[#8C6D42] mx-auto" />
-                    <p className="text-[10px] font-bold text-[#110D09]">100% Authentic</p>
-                    <p className="text-[9px] text-[#554D45] font-mono">50 ML Eau de Parfum</p>
-                  </div>
-                </div>
-
-                <div className="p-2.5 rounded-xl bg-[#FAF6EE] border border-[#E8DFD3] text-center font-mono text-[10px] text-[#554D45]">
-                  Concierge Email: <strong className="text-[#110D09]">valcura08@gmail.com</strong>
-                </div>
+                <p className="text-[11px] text-[#7D7165] text-center pt-1 border-t border-[#EFE8DC]">
+                  20% Pure EDP · Pan-India Insured Delivery · Need help?{' '}
+                  <span className="text-[#1C1611]">valcura08@gmail.com</span>
+                </p>
               </div>
             </div>
           </div>
