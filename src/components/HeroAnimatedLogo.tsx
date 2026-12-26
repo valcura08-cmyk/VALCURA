@@ -15,12 +15,12 @@ export default function HeroAnimatedLogo() {
 
     // Timeline:
     // Stage 0: Initial state (V emblem appears)
-    // Stage 1 (350ms): VAL and CURA pop out from below the logo to form VALCURA
-    // Stage 2 (1100ms): Tagline reveals
-    // Stage 3 (1500ms): CTAs fade in
-    const timer1 = setTimeout(() => setStage(1), 350);
-    const timer2 = setTimeout(() => setStage(2), 1100);
-    const timer3 = setTimeout(() => setStage(3), 1500);
+    // Stage 1 (120ms): VAL and CURA pop out from below the logo to form VALCURA
+    // Stage 2 (380ms): Tagline reveals
+    // Stage 3 (620ms): CTAs fade in smooth
+    const timer1 = setTimeout(() => setStage(1), 120);
+    const timer2 = setTimeout(() => setStage(2), 380);
+    const timer3 = setTimeout(() => setStage(3), 620);
 
     return () => {
       clearTimeout(timer1);
@@ -144,10 +144,10 @@ export default function HeroAnimatedLogo() {
 
         {/* Primary CTAs: Explore By Scents & Explore By Moods */}
         <div
-          className={`mt-4 sm:mt-5 flex flex-col sm:flex-row items-center gap-3 transition-all duration-1000 ease-out ${
+          className={`mt-4 sm:mt-5 flex flex-col sm:flex-row items-center gap-3 transition-all duration-700 ease-out ${
             isCtaVisible
               ? 'opacity-100 translate-y-0'
-              : 'opacity-0 translate-y-4 pointer-events-none'
+              : 'opacity-0 translate-y-3'
           }`}
         >
           <Link
@@ -166,7 +166,6 @@ export default function HeroAnimatedLogo() {
           </Link>
         </div>
 
-
         {/* Scroll Down Indicator - Positioned cleanly below CTAs with no overlap */}
         <button
           type="button"
@@ -178,8 +177,8 @@ export default function HeroAnimatedLogo() {
               window.scrollTo({ top: window.innerHeight * 0.75, behavior: 'smooth' });
             }
           }}
-          className={`mt-5 sm:mt-6 flex flex-col items-center space-y-1.5 transition-all duration-1000 cursor-pointer group ${
-            isCtaVisible ? 'opacity-60 hover:opacity-100' : 'opacity-0 pointer-events-none'
+          className={`mt-5 sm:mt-6 flex flex-col items-center space-y-1.5 transition-all duration-700 cursor-pointer group ${
+            isCtaVisible ? 'opacity-60 hover:opacity-100' : 'opacity-0'
           }`}
           title="Scroll down to discover"
         >

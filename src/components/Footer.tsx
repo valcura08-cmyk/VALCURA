@@ -82,18 +82,18 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/product/silken-sambac" className="hover:text-[#8C6D42] transition-colors">
-                  Silken Sambac
-                </Link>
-              </li>
-              <li>
-                <Link href="/product/roasted-zest" className="hover:text-[#8C6D42] transition-colors">
-                  Roasted Zest
+                <Link href="/product/scarlet-passage" className="hover:text-[#8C6D42] transition-colors">
+                  Scarlet Passage
                 </Link>
               </li>
               <li>
                 <Link href="/collections/cacaoaveil" className="hover:text-[#8C6D42] transition-colors">
                   Cacaoaveil
+                </Link>
+              </li>
+              <li>
+                <Link href="/collections/postcard-from-elsewhere" className="hover:text-[#8C6D42] transition-colors">
+                  Postcard from Elsewhere
                 </Link>
               </li>
               <li>

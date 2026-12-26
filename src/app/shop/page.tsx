@@ -37,7 +37,7 @@ export default async function ShopAllFragrancesPage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8">
         <div className="flex items-center justify-between pb-2.5 mb-4 border-b border-[#E8E2D8] text-xs text-[#110D09]/60 font-mono">
           <span>Showing {products.length} Fragrance Profiles</span>
-          <span>Collection: Cacaoaveil Edition</span>
+          <span className="hidden sm:inline">Editions: Cacaoaveil &amp; Postcard from Elsewhere</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
@@ -72,7 +72,7 @@ export default async function ShopAllFragrancesPage() {
                   <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between space-y-2.5">
                     <div className="space-y-0.5 text-center">
                       <span className="text-[9px] text-[#8C6D42] font-mono uppercase tracking-wider font-semibold block">
-                        {product.category} • Eau de Parfum
+                        {product.collection} • {product.category}
                       </span>
 
                       <Link href={`/product/${product.slug}`}>

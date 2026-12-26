@@ -7,9 +7,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/shop',
     '/collections',
     '/collections/cacaoaveil',
+    '/collections/postcard-from-elsewhere',
     '/product/cacao-citrine',
     '/product/silken-sambac',
     '/product/roasted-zest',
+    '/product/scarlet-passage',
+    '/product/velvet-meridian',
     '/moods',
     '/fragrance-finder',
     '/our-story',
@@ -25,7 +28,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return routes.map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date(),
-    changeFrequency: route === '' || route === '/product/cacao-citrine' ? 'daily' : 'weekly',
-    priority: route === '' ? 1 : route.includes('cacao-citrine') ? 0.9 : 0.7,
+    changeFrequency:
+      route === '' || route === '/product/cacao-citrine' || route === '/product/scarlet-passage'
+        ? 'daily'
+        : 'weekly',
+    priority:
+      route === ''
+        ? 1
+        : route.includes('cacao-citrine') || route.includes('scarlet-passage')
+        ? 0.9
+        : 0.7,
   }));
 }

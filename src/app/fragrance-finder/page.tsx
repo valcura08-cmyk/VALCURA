@@ -105,10 +105,30 @@ export default function FragranceFinderPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ occasion, mood, notes, direction }),
       });
-      const data: RecommendationResult = await res.json();
-      setResult(data);
-    } catch (e) {
-      console.error(e);
+      const data = await res.json();
+      if (!res.ok) {
+        setResult({
+          hasMatch: false,
+          product: null,
+          matchScore: 0,
+          matchReason: data?.error || 'Could not compute recommendation right now. Please try again.',
+          matchedAttributes: [],
+          explanation: data?.error || 'Please retake the Fragrance Finder quiz.',
+          isAiEnhanced: false,
+        });
+      } else {
+        setResult(data as RecommendationResult);
+      }
+    } catch {
+      setResult({
+        hasMatch: false,
+        product: null,
+        matchScore: 0,
+        matchReason: 'Network issue while fetching your recommendation. Please retake the quiz.',
+        matchedAttributes: [],
+        explanation: 'A temporary network error occurred while matching your fragrance profile.',
+        isAiEnhanced: false,
+      });
     } finally {
       setLoading(false);
     }
@@ -200,30 +220,31 @@ export default function FragranceFinderPage() {
                     {q.options.map((opt) => {
                       const isSelected = q.currentValue === opt;
                       return (
-                        <div
+                        <button
                           key={opt}
+                          type="button"
                           onClick={() => q.setter(opt)}
-                          className={`cursor-pointer p-4 border transition-all flex items-center justify-between ${
+                          className={`w-full text-left cursor-pointer p-4 border rounded-xl transition-all duration-200 flex items-center justify-between active:scale-[0.99] ${
                             isSelected
                               ? 'border-[#110D09] bg-[#FAF8F5] text-[#110D09] shadow-sm font-medium'
-                              : 'border-[#E8E2D8] bg-white text-[#110D09]/75 hover:border-[#110D09]/40'
+                              : 'border-[#E8E2D8] bg-white text-[#110D09]/75 hover:border-[#8C6D42]/60'
                           }`}
                         >
                           <span className="text-xs sm:text-sm tracking-wide font-light">
                             {opt}
                           </span>
-                          <div
-                            className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                          <span
+                            className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
                               isSelected
                                 ? 'border-[#110D09] bg-[#110D09]'
                                 : 'border-[#D5CDC2]'
                             }`}
                           >
                             {isSelected && (
-                              <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-white" />
                             )}
-                          </div>
-                        </div>
+                          </span>
+                        </button>
                       );
                     })}
                   </div>

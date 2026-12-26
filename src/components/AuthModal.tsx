@@ -33,6 +33,15 @@ export default function AuthModal() {
     }
   }, [isAuthModalOpen, authModalMode]);
 
+  useEffect(() => {
+    if (!isAuthModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeAuthModal();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAuthModalOpen, closeAuthModal]);
+
   if (!isAuthModalOpen) return null;
 
   const handleEmailSubmit = async (e: React.FormEvent) => {
@@ -221,12 +230,13 @@ export default function AuthModal() {
                 {mode === 'signin' && (
                   <button
                     type="button"
-                    onClick={() =>
-                      alert(
-                        'Please contact our client concierge at valcura08@gmail.com to reset your credentials.'
-                      )
-                    }
-                    className="text-[10px] text-[#8C6D42] hover:underline"
+                    onClick={() => {
+                      setErrorMsg('');
+                      setSuccessMsg(
+                        'To reset your password, contact concierge at valcura08@gmail.com with your registered email.'
+                      );
+                    }}
+                    className="text-[10px] text-[#8C6D42] hover:underline cursor-pointer"
                   >
                     Forgot?
                   </button>

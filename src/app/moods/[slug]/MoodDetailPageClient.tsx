@@ -426,18 +426,19 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
                 );
               }
 
-              // COMING SOON PERFUMES (Silken Sambac, Roasted Zest)
+              // COMING SOON PERFUMES (Silken Sambac, Roasted Zest, Velvet Meridian)
               return (
-                <div
+                <Link
                   key={product.id}
-                  className="bg-[#FAF6EE] border border-[#E8DFD3] rounded-xl max-w-[270px] sm:max-w-[280px] w-full mx-auto flex flex-col justify-between overflow-hidden shadow-sm hover:border-[#110D09]/40 transition-all duration-300"
+                  href={`/product/${product.slug}`}
+                  className="group bg-[#FAF6EE] border border-[#E8DFD3] rounded-xl max-w-[270px] sm:max-w-[280px] w-full mx-auto flex flex-col justify-between overflow-hidden shadow-sm hover:border-[#8C6D42] hover:shadow-md transition-all duration-300"
                 >
                   <div className="relative aspect-[16/10] max-h-40 sm:max-h-44 bg-[#F4ECE1] overflow-hidden block">
                     <Image
                       src={product.images[0]}
                       alt={product.name}
                       fill
-                      className="object-cover opacity-90"
+                      className="object-cover opacity-90 transition-transform duration-500 group-hover:scale-105"
                     />
                     <div className="absolute top-2 left-2">
                       <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-[#FAF7F2]/95 text-[#110D09] border border-[#D5CDC2] rounded-full font-bold">
@@ -451,7 +452,7 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
                       <span className="text-[9px] font-mono uppercase tracking-wider text-[#8C6D42] font-semibold block">
                         {product.collection || 'Cacaoaveil'}
                       </span>
-                      <h3 className="text-base sm:text-lg font-serif font-bold tracking-wide uppercase text-[#110D09] leading-tight">
+                      <h3 className="text-base sm:text-lg font-serif font-bold tracking-wide uppercase text-[#110D09] group-hover:text-[#8C6D42] transition-colors leading-tight">
                         {product.name}
                       </h3>
                       <p className="text-[10px] text-[#110D09]/65 italic font-serif">
@@ -460,12 +461,12 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
                     </div>
 
                     <div className="w-full pt-2 border-t border-[#E8DFD3]">
-                      <div className="w-full py-2 px-3 bg-[#FAF7F2] border border-[#D5CDC2] text-center text-[10px] font-mono font-bold tracking-luxury uppercase text-[#110D09] rounded-lg">
-                        Coming Soon
+                      <div className="w-full py-2 px-3 bg-[#FAF7F2] group-hover:bg-[#110D09] group-hover:text-[#FAF7F2] border border-[#D5CDC2] text-center text-[10px] font-mono font-bold tracking-luxury uppercase text-[#110D09] rounded-lg transition-colors">
+                        Coming Soon · Preview →
                       </div>
                     </div>
                   </div>
-                </div>
+                </Link>
               );
             })}
           </div>
@@ -819,10 +820,14 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
                             </button>
                           ) : (
                             <Link
-                              href="/collections/cacaoaveil"
-                              className="flex-1 py-3 px-5 bg-[#110D09] text-white text-xs font-serif font-bold uppercase tracking-[0.2em] rounded-xl text-center"
+                              href={
+                                (quizResultProduct.collection || '').toLowerCase().includes('postcard')
+                                  ? '/collections/postcard-from-elsewhere'
+                                  : '/collections/cacaoaveil'
+                              }
+                              className="flex-1 py-3 px-5 bg-[#110D09] hover:bg-[#8C6D42] text-white text-xs font-serif font-bold uppercase tracking-[0.2em] rounded-xl text-center transition-colors"
                             >
-                              Preview in Cacaoaveil
+                              Preview in {quizResultProduct.collection || 'Cacaoaveil'}
                             </Link>
                           )}
 

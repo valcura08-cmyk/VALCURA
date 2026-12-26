@@ -79,6 +79,64 @@
       "notes": [],
       "inventory": 0,
       "featured": false
+    },
+    {
+      "id": "scarlet-passage",
+      "slug": "scarlet-passage",
+      "name": "Scarlet Passage",
+      "collection": "Postcard from Elsewhere",
+      "category": "Unisex",
+      "volume": "50 ML",
+      "status": "Available",
+      "isAvailable": true,
+      "isPreorder": false,
+      "isComingSoon": false,
+      "standardPrice": 599,
+      "fullPrice": 499,
+      "preorderFullPrice": 499,
+      "reserveTotal": 499,
+      "depositToday": 499,
+      "balanceRemaining": 0,
+      "images": [
+        "/products/scarlet-passage.jpg",
+        "/editorial/postcard-from-elsewhere.jpg"
+      ],
+      "shortDescription": "Sun-warmed saffron & blood orange folding into spiced Damascus rose, pomegranate skin, and velvet amber.",
+      "notes": [
+        "Crimson Saffron & Blood Orange",
+        "Spiced Damask Rose & Pomegranate",
+        "Velvet Amber & Warm Cedar"
+      ],
+      "inventory": 100,
+      "featured": true
+    },
+    {
+      "id": "velvet-meridian",
+      "slug": "velvet-meridian",
+      "name": "Velvet Meridian",
+      "collection": "Postcard from Elsewhere",
+      "category": "Unisex",
+      "volume": "50 ML",
+      "status": "Coming Soon",
+      "isAvailable": false,
+      "isPreorder": false,
+      "isComingSoon": true,
+      "standardPrice": null,
+      "fullPrice": null,
+      "reserveTotal": null,
+      "depositToday": null,
+      "balanceRemaining": null,
+      "images": [
+        "/products/velvet-meridian-teaser.jpg"
+      ],
+      "shortDescription": "Soft iris veil, warm cardamom mist, and skin-musk stillness crafted for quiet horizons.",
+      "notes": [
+        "Cardamom Mist & Bergamot",
+        "Powdery Iris & White Tea",
+        "Velvet Musk & Soft Sandalwood"
+      ],
+      "inventory": 0,
+      "featured": false
     }
   ],
   "moods": [

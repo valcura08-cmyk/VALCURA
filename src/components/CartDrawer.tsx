@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { X, Trash2, ArrowRight, ShieldCheck } from 'lucide-react';
@@ -18,6 +18,15 @@ export default function CartDrawer() {
     totalSavings,
     totalQuantity,
   } = useCart();
+
+  useEffect(() => {
+    if (!isCartOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsCartOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isCartOpen, setIsCartOpen]);
 
   if (!isCartOpen) return null;
 
@@ -43,6 +52,7 @@ export default function CartDrawer() {
               </p>
             </div>
             <button
+              type="button"
               onClick={() => setIsCartOpen(false)}
               className="p-1.5 rounded-full text-[#1C1611]/60 hover:text-[#1C1611] hover:bg-[#EFE7DA] transition-colors cursor-pointer"
               aria-label="Close bag"
@@ -59,15 +69,15 @@ export default function CartDrawer() {
                   <span className="font-serif text-xl text-[#1C1611]">V</span>
                 </div>
                 <p className="text-xs text-[#5E544A] leading-relaxed max-w-xs">
-                  Your bag is currently empty. Discover Cacao Citrine (50 ML Eau de Parfum) at ₹499.
+                  Your bag is currently empty. Discover Cacao Citrine &amp; Scarlet Passage (50 ML Eau de Parfum) at ₹499.
                 </p>
                 <div className="flex flex-col gap-2 w-full max-w-xs pt-1">
                   <Link
-                    href="/product/cacao-citrine"
+                    href="/shop"
                     onClick={() => setIsCartOpen(false)}
                     className="inline-flex items-center justify-center space-x-2 text-xs tracking-widest uppercase bg-[#1C1611] text-[#FAF7F2] px-5 py-3 hover:bg-[#7D613D] transition-all rounded-xl font-medium"
                   >
-                    <span>Shop Cacao Citrine · ₹499</span>
+                    <span>Explore Fragrances · ₹499</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -97,9 +107,11 @@ export default function CartDrawer() {
                           </h3>
                         </div>
                         <button
+                          type="button"
                           onClick={() => removeFromCart(item.productId)}
                           className="text-[#1C1611]/40 hover:text-red-600 transition-colors p-1 cursor-pointer"
                           title="Remove item"
+                          aria-label={`Remove ${item.name}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -108,8 +120,10 @@ export default function CartDrawer() {
                       <div className="flex items-center justify-between pt-2">
                         <div className="inline-flex items-center border border-[#DDD3C3] rounded-lg bg-white overflow-hidden">
                           <button
+                            type="button"
                             onClick={() => updateQuantity(item.productId, item.quantity - 1)}
                             className="w-7 h-7 text-xs text-[#1C1611] hover:bg-[#F5EFE6] transition-colors cursor-pointer"
+                            aria-label={`Decrease quantity for ${item.name}`}
                           >
                             -
                           </button>
@@ -117,6 +131,7 @@ export default function CartDrawer() {
                             {item.quantity}
                           </span>
                           <button
+                            type="button"
                             onClick={() => updateQuantity(item.productId, item.quantity + 1)}
                             className="w-7 h-7 text-xs text-[#1C1611] hover:bg-[#F5EFE6] transition-colors cursor-pointer"
                           >

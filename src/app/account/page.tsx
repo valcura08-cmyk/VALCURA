@@ -112,16 +112,34 @@ export default function AccountPage() {
     }
   };
 
-  const handleReorder = (productId: string) => {
-    // Reorder Cacao Citrine
+  const getProductImage = (productId: string) => {
+    if (productId === 'cacao-citrine') return '/products/cacao-citrine-1-v3.jpg';
+    if (productId === 'scarlet-passage') return '/products/scarlet-passage.jpg';
+    if (productId === 'velvet-meridian') return '/products/velvet-meridian-teaser.jpg';
+    if (productId === 'silken-sambac') return '/products/silken-sambac-teaser.jpg';
+    return '/products/roasted-zest-teaser.jpg';
+  };
+
+  const handleReorder = (item: {
+    productId: string;
+    productName?: string;
+    category?: string;
+  }) => {
+    const pid = item.productId || 'cacao-citrine';
+    const cleanName =
+      item.productName ||
+      (pid === 'scarlet-passage' ? 'Scarlet Passage' : 'Cacao Citrine');
+    const cleanCategory = item.category?.split('|')[0]?.trim() || 'Unisex';
     addToCart({
-      productId: 'cacao-citrine',
-      name: 'Cacao Citrine',
-      slug: 'cacao-citrine',
-      image: '/products/cacao-citrine-1-v3.jpg',
-      category: 'Unisex',
+      productId: pid,
+      name: cleanName,
+      slug: pid,
+      image: getProductImage(pid),
+      category: cleanCategory,
       volume: '50 ML',
       paymentPlan: 'standard_full',
+      standardUnitPrice: 599,
+      fullUnitPrice: 499,
       quantity: 1,
     });
   };
@@ -486,13 +504,7 @@ export default function AccountPage() {
                             <div className="flex items-center space-x-4">
                               <div className="relative w-16 h-16 sm:w-20 sm:h-20 bg-[#F4ECE1] border border-[#E8DFD3] flex-shrink-0 overflow-hidden">
                                 <Image
-                                  src={
-                                    item.productId === 'cacao-citrine'
-                                      ? '/products/cacao-citrine-1-v3.jpg'
-                                      : item.productId === 'silken-sambac'
-                                      ? '/products/silken-sambac-teaser.jpg'
-                                      : '/products/roasted-zest-teaser.jpg'
-                                  }
+                                  src={getProductImage(item.productId)}
                                   alt={item.productName}
                                   fill
                                   className="object-cover"
@@ -517,8 +529,8 @@ export default function AccountPage() {
                               </div>
                               <button
                                 type="button"
-                                onClick={() => handleReorder(item.productId)}
-                                className="inline-flex items-center space-x-1.5 text-[11px] font-mono uppercase tracking-wider text-[#8C6D42] hover:text-[#110D09] font-bold border-b border-[#8C6D42] pb-0.5 transition-colors"
+                                onClick={() => handleReorder(item)}
+                                className="inline-flex items-center space-x-1.5 text-[11px] font-mono uppercase tracking-wider text-[#8C6D42] hover:text-[#110D09] font-bold border-b border-[#8C6D42] pb-0.5 transition-colors cursor-pointer"
                               >
                                 <ShoppingBag className="w-3 h-3" />
                                 <span>Reorder Fragrance</span>

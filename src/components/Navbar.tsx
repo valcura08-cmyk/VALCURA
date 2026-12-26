@@ -34,6 +34,18 @@ export default function Navbar() {
     setSearchOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!mobileMenuOpen && !searchOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+        setSearchOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen, searchOpen]);
+
   const navLinks = [
     { label: 'Home', href: '/' },
     { label: 'Explore By Moods', href: '/moods' },
@@ -167,8 +179,9 @@ export default function Navbar() {
 
               {/* Bag Trigger */}
               <button
+                type="button"
                 onClick={() => setIsCartOpen(true)}
-                className="relative text-[#110D09]/80 hover:text-[#A68455] transition-colors p-1 flex items-center"
+                className="relative text-[#110D09]/80 hover:text-[#A68455] transition-colors p-1 flex items-center cursor-pointer"
                 aria-label="Shopping Bag"
               >
                 <ShoppingBag className="w-4 h-4" />
@@ -279,11 +292,19 @@ export default function Navbar() {
 
       {/* Global Quick Search Modal */}
       {searchOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-24 px-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-2xl bg-white border border-[#E8E2D8] p-6 shadow-2xl relative">
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center pt-24 px-4 bg-black/50 backdrop-blur-sm animate-fade-in"
+          onClick={() => setSearchOpen(false)}
+        >
+          <div
+            className="w-full max-w-2xl bg-white border border-[#E8E2D8] rounded-2xl p-6 shadow-2xl relative"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
+              type="button"
               onClick={() => setSearchOpen(false)}
-              className="absolute top-4 right-4 text-[#110D09]/60 hover:text-[#110D09]"
+              className="absolute top-4 right-4 text-[#110D09]/60 hover:text-[#110D09] cursor-pointer"
+              aria-label="Close search"
             >
               <X className="w-5 h-5" />
             </button>
@@ -291,7 +312,7 @@ export default function Navbar() {
               <Search className="w-5 h-5 text-[#8C6D42]" />
               <input
                 type="text"
-                placeholder="Search notes, collections, or moods (e.g. Citrus, Chocolate, Bergamot)..."
+                placeholder="Search notes, collections, or moods (e.g. Citrus, Saffron, Rose, Cacao)..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 autoFocus
@@ -307,11 +328,14 @@ export default function Navbar() {
                 {(() => {
                   const searchableTags = [
                     { name: 'Cacao Citrine', keywords: 'cacao citrine perfume citrus chocolate vanilla 50ml', href: '/product/cacao-citrine' },
+                    { name: 'Scarlet Passage', keywords: 'scarlet passage perfume saffron blood orange pomegranate damask rose amber 50ml postcard', href: '/product/scarlet-passage' },
+                    { name: 'Velvet Meridian (Coming Soon)', keywords: 'velvet meridian coming soon postcard elsewhere cardamom iris sandalwood', href: '/product/velvet-meridian' },
+                    { name: 'Postcard from Elsewhere', keywords: 'postcard from elsewhere collection scarlet passage velvet meridian', href: '/collections/postcard-from-elsewhere' },
+                    { name: 'Cacaoaveil Collection', keywords: 'cacaoaveil collection trilogy', href: '/collections/cacaoaveil' },
                     { name: 'Calabrian Bergamot', keywords: 'bergamot citrus top note fresh', href: '/product/cacao-citrine' },
-                    { name: 'Roasted Cacao Absolute', keywords: 'cacao cocoa roasted chocolate', href: '/product/cacao-citrine' },
+                    { name: 'Crimson Saffron & Rose', keywords: 'saffron blood orange pomegranate damask rose amber', href: '/product/scarlet-passage' },
                     { name: 'Creamy Chocolate Note', keywords: 'chocolate vanilla gourmand sweet creamy', href: '/product/cacao-citrine' },
-                    { name: 'Golden Amber Silk', keywords: 'amber musk rose base', href: '/product/cacao-citrine' },
-                    { name: '20% Eau De Parfum', keywords: 'edp eau de parfum 50ml concentration', href: '/product/cacao-citrine' },
+                    { name: '20% Eau De Parfum', keywords: 'edp eau de parfum 50ml concentration', href: '/shop' },
                     { name: 'The Coffee Date (Mood 01)', keywords: 'coffee date cafe espresso mood', href: '/moods/coffee-date' },
                     { name: 'After Hours (Mood 02)', keywords: 'after hours dinner evening night mood', href: '/moods/after-hours' },
                     { name: 'Slow Moments (Mood 04)', keywords: 'slow moments cosy book relaxed mood', href: '/moods/slow-moments' },
@@ -319,7 +343,6 @@ export default function Navbar() {
                     { name: 'Light Up (Mood 05)', keywords: 'light up midnight bold mood', href: '/moods/light-up' },
                     { name: 'Silken Sambac (Coming Soon)', keywords: 'silken sambac jasmine floral her', href: '/product/silken-sambac' },
                     { name: 'Roasted Zest (Coming Soon)', keywords: 'roasted zest woods him', href: '/product/roasted-zest' },
-                    { name: 'Cacaoaveil Collection', keywords: 'cacaoaveil collection trilogy', href: '/collections/cacaoaveil' },
                     { name: 'Fragrance Finder Quiz', keywords: 'quiz finder recommend match', href: '/fragrance-finder' },
                     { name: 'About VALCURA', keywords: 'story about jaipur', href: '/our-story' },
                   ];

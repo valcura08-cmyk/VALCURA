@@ -51,34 +51,70 @@ export default function CollectionsOverviewPage() {
           </p>
         </div>
 
-        {/* Cacaoaveil Collection - Small Compact Square Box */}
-        <div className="flex justify-center">
+        {/* Collections Cards Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-xl mx-auto justify-items-center">
+          {/* Cacaoaveil */}
           <Link
             href="/collections/cacaoaveil"
-            className="group w-full max-w-[220px] sm:max-w-[240px] bg-[#FAF6EE] border border-[#E8DFD3] hover:border-[#110D09] rounded-2xl transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-0.5 overflow-hidden flex flex-col"
+            className="group w-full max-w-[250px] bg-[#FAF6EE] border border-[#E8DFD3] hover:border-[#110D09] rounded-2xl transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-0.5 overflow-hidden flex flex-col"
           >
-            {/* Compact Image */}
             <div className="relative aspect-[4/3] w-full bg-[#F4ECE1] overflow-hidden">
               <Image
                 src="/editorial/cacao-collection-citrus.jpg"
                 alt="Cacaoaveil by VALCURA"
                 fill
+                sizes="(max-width: 640px) 100vw, 250px"
                 className="object-cover transition-transform duration-500 group-hover:scale-105"
                 priority
               />
-
             </div>
 
-            {/* Compact Minimal Details */}
-            <div className="p-3 flex flex-col text-center space-y-1 bg-[#FAF6EE]">
-              <h3 className="text-xs sm:text-sm font-serif font-bold uppercase tracking-wide text-[#110D09] group-hover:text-[#8C6D42] transition-colors leading-tight">
-                Cacaoaveil
-              </h3>
-              <p className="text-[9px] font-mono text-[#8C6D42] uppercase tracking-wider">
-                50 ML Eau de Parfum
-              </p>
+            <div className="p-3.5 flex flex-col text-center space-y-1 bg-[#FAF6EE] flex-1 justify-between">
+              <div className="space-y-1">
+                <h3 className="text-sm sm:text-base font-serif font-bold uppercase tracking-wide text-[#110D09] group-hover:text-[#8C6D42] transition-colors leading-tight">
+                  Cacaoaveil
+                </h3>
+                <p className="text-[9px] font-mono text-[#8C6D42] uppercase tracking-wider">
+                  3 Fragrances · 50 ML EDP
+                </p>
+              </div>
 
-              <div className="pt-1.5">
+              <div className="pt-2">
+                <div className="w-full inline-flex items-center justify-center space-x-1 py-1.5 px-3 bg-[#110D09] group-hover:bg-[#8C6D42] text-[#FAF7F2] text-[10px] font-mono font-bold uppercase tracking-wider rounded-lg transition-all duration-200">
+                  <span>Open Collection</span>
+                  <ArrowRight className="w-2.5 h-2.5 transition-transform group-hover:translate-x-0.5" />
+                </div>
+              </div>
+            </div>
+          </Link>
+
+          {/* Postcard from Elsewhere */}
+          <Link
+            href="/collections/postcard-from-elsewhere"
+            className="group w-full max-w-[250px] bg-[#FAF6EE] border border-[#E8DFD3] hover:border-[#110D09] rounded-2xl transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-0.5 overflow-hidden flex flex-col"
+          >
+            <div className="relative aspect-[4/3] w-full bg-[#F4ECE1] overflow-hidden">
+              <Image
+                src="/editorial/postcard-from-elsewhere.jpg"
+                alt="Postcard from Elsewhere by VALCURA"
+                fill
+                sizes="(max-width: 640px) 100vw, 250px"
+                className="object-cover transition-transform duration-500 group-hover:scale-105"
+                priority
+              />
+            </div>
+
+            <div className="p-3.5 flex flex-col text-center space-y-1 bg-[#FAF6EE] flex-1 justify-between">
+              <div className="space-y-1">
+                <h3 className="text-sm sm:text-base font-serif font-bold uppercase tracking-wide text-[#110D09] group-hover:text-[#8C6D42] transition-colors leading-tight">
+                  Postcard from Elsewhere
+                </h3>
+                <p className="text-[9px] font-mono text-[#8C6D42] uppercase tracking-wider">
+                  2 Fragrances · 50 ML EDP
+                </p>
+              </div>
+
+              <div className="pt-2">
                 <div className="w-full inline-flex items-center justify-center space-x-1 py-1.5 px-3 bg-[#110D09] group-hover:bg-[#8C6D42] text-[#FAF7F2] text-[10px] font-mono font-bold uppercase tracking-wider rounded-lg transition-all duration-200">
                   <span>Open Collection</span>
                   <ArrowRight className="w-2.5 h-2.5 transition-transform group-hover:translate-x-0.5" />

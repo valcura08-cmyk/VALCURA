@@ -111,6 +111,61 @@ export function evaluateFragranceRecommendation(
       } else {
         score += 10;
       }
+    } else if (prod.id === 'scarlet-passage') {
+      // 1. Direction matching
+      if (
+        answers.direction === 'Balanced and Unisex' ||
+        answers.direction === 'No Particular Preference' ||
+        answers.direction === 'Traditionally Feminine-Leaning'
+      ) {
+        score += 30;
+        matches.push('Expressive Unisex Velvet Profile');
+      } else {
+        score += 18;
+      }
+
+      // 2. Note preference matching
+      if (
+        answers.notes === 'Floral and Soft' ||
+        answers.notes === 'Woody and Warm' ||
+        answers.notes === 'I Am Open to Anything'
+      ) {
+        score += 36;
+        matches.push(
+          answers.notes === 'I Am Open to Anything' ? 'Open Scent Horizon' : answers.notes
+        );
+      } else if (answers.notes === 'Citrus and Fresh' || answers.notes === 'Sweet and Gourmand') {
+        score += 22;
+        matches.push('Blood Orange & Amber Spiced Accord');
+      } else {
+        score += 12;
+      }
+
+      // 3. Mood matching
+      if (
+        answers.mood === 'Confident and Expressive' ||
+        answers.mood === 'Warm and Indulgent'
+      ) {
+        score += 28;
+        matches.push(answers.mood);
+      } else if (
+        answers.mood === 'Fresh and Uplifting' ||
+        answers.mood === 'Soft and Comforting'
+      ) {
+        score += 18;
+        matches.push('Velvet Floral Radiance');
+      }
+
+      // 4. Occasion matching
+      if (
+        answers.occasion === 'Dinner or Date Night' ||
+        answers.occasion === 'Special Occasion'
+      ) {
+        score += 24;
+        matches.push(answers.occasion);
+      } else {
+        score += 14;
+      }
     }
 
     if (score > highestScore) {
