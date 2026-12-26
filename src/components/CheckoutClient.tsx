@@ -22,6 +22,7 @@ import {
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { Product } from '@/lib/db';
+import RazorpayPaymentButton from '@/components/RazorpayPaymentButton';
 import {
   ALL_INDIAN_STATES,
   getCitiesForState,
@@ -645,10 +646,10 @@ export default function CheckoutClient({ products }: Props) {
           </p>
         </div>
 
-        <form onSubmit={handleRazorpayCheckout} noValidate>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-            {/* LEFT COLUMN: Clean Delivery + One-Tap Razorpay */}
-            <div className="lg:col-span-7 space-y-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+          {/* LEFT COLUMN: Clean Delivery + Standard & Express Razorpay */}
+          <div className="lg:col-span-7 space-y-5">
+            <form onSubmit={handleRazorpayCheckout} noValidate className="space-y-5">
               {/* DELIVERY DETAILS CARD */}
               <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm">
                 <h2 className="text-base font-serif text-[#1C1611] pb-3 border-b border-[#EFE8DC]">
@@ -887,7 +888,16 @@ export default function CheckoutClient({ products }: Props) {
                   UPI, Cards, NetBanking &amp; Wallets via Razorpay
                 </p>
               </div>
+            </form>
+
+            {/* EXPRESS RAZORPAY PAYMENT BUTTON */}
+            <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-4 sm:p-5 space-y-2.5 shadow-sm text-center">
+              <span className="text-[10px] uppercase tracking-[0.18em] text-[#8C8073] block">
+                Or Instant Pay with Razorpay Button
+              </span>
+              <RazorpayPaymentButton buttonId="pl_UGmBLnT5HXFufw" />
             </div>
+          </div>
 
             {/* RIGHT COLUMN: Calm Minimal Order Summary */}
             <div className="lg:col-span-5">
@@ -1077,7 +1087,6 @@ export default function CheckoutClient({ products }: Props) {
               </div>
             </div>
           </div>
-        </form>
       </main>
     </div>
   );
