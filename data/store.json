@@ -175,12 +175,13 @@
       "visualDirection": "An evening dinner setting, chocolate dessert, intimate conversations and sophisticated ambience.",
       "description": "For evenings that deserve a little more character.",
       "image": "/moods/after-hours.jpg",
-      "recommendedProductId": "roasted-zest",
+      "recommendedProductId": "scarlet-passage",
       "recommendedProductIds": [
-        "roasted-zest",
-        "cacao-citrine"
+        "scarlet-passage",
+        "cacao-citrine",
+        "roasted-zest"
       ],
-      "storySnippet": "As dusk descends and the atmosphere deepens, an evening calls for quiet confidence and magnetic warmth. Roasted Zest commands the room with smoky woods and bitter cocoa rind, beautifully complemented by the sparkling chocolate glow of Cacao Citrine."
+      "storySnippet": "As dusk descends and the atmosphere deepens, an evening calls for quiet confidence and magnetic warmth. Scarlet Passage unfolds with crimson saffron and Damascus rose over velvet amber, alongside the sparkling cacao glow of Cacao Citrine."
     },
     {
       "id": "little-indulgence",
@@ -192,10 +193,11 @@
       "recommendedProductId": "cacao-citrine",
       "recommendedProductIds": [
         "cacao-citrine",
+        "scarlet-passage",
         "silken-sambac",
         "roasted-zest"
       ],
-      "storySnippet": "An exquisite sensory celebration of everyday luxury and dessert-table delight. Why settle for just one? A Little Indulgence brings together all three distinct expressions: the creamy citrus radiance of Cacao Citrine, the ethereal floral silk of Silken Sambac, and the smoked roasted depth of Roasted Zest."
+      "storySnippet": "An exquisite sensory celebration of everyday luxury and unhurried pleasure — bringing together creamy citrus and chocolate in Cacao Citrine alongside spiced damask rose and amber in Scarlet Passage."
     },
     {
       "id": "light-up",
@@ -204,12 +206,13 @@
       "visualDirection": "A flick of flame illuminating glossy red lips, midnight allure, and spontaneous sparks.",
       "description": "For electric nights sparked by bold confidence and magnetic warmth.",
       "image": "/moods/light-up.jpg",
-      "recommendedProductId": "cacao-citrine",
+      "recommendedProductId": "scarlet-passage",
       "recommendedProductIds": [
+        "scarlet-passage",
         "cacao-citrine",
         "roasted-zest"
       ],
-      "storySnippet": "A sudden spark in the velvet dark. A flick of a flame illuminating glossy lips, smoky allure, and unspoken chemistry. Cacao Citrine captures this intoxicating energy with radiant solar citrus freshness that melts into the rich, addictive warmth of creamy chocolate, vanilla, and roasted cacao."
+      "storySnippet": "A sudden spark in the velvet dark. Scarlet Passage radiates with spiced Damascus rose, pomegranate, and crimson saffron over glowing amber, paired with the vibrant cocoa warmth of Cacao Citrine."
     }
   ],
   "orders": [

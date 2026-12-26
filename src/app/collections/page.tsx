@@ -74,8 +74,11 @@ export default function CollectionsOverviewPage() {
                 <h3 className="text-sm sm:text-base font-serif font-bold uppercase tracking-wide text-[#110D09] group-hover:text-[#8C6D42] transition-colors leading-tight">
                   Cacaoaveil
                 </h3>
-                <p className="text-[9px] font-mono text-[#8C6D42] uppercase tracking-wider">
+                <p className="text-[10px] font-mono text-[#8C6D42] uppercase tracking-wider">
                   3 Fragrances · 50 ML EDP
+                </p>
+                <p className="text-[11px] text-[#5E544A] font-light leading-snug pt-0.5">
+                  Cacao Citrine · Silken Sambac · Roasted Zest
                 </p>
               </div>
 
@@ -109,8 +112,11 @@ export default function CollectionsOverviewPage() {
                 <h3 className="text-sm sm:text-base font-serif font-bold uppercase tracking-wide text-[#110D09] group-hover:text-[#8C6D42] transition-colors leading-tight">
                   Postcard from Elsewhere
                 </h3>
-                <p className="text-[9px] font-mono text-[#8C6D42] uppercase tracking-wider">
+                <p className="text-[10px] font-mono text-[#8C6D42] uppercase tracking-wider">
                   2 Fragrances · 50 ML EDP
+                </p>
+                <p className="text-[11px] text-[#5E544A] font-light leading-snug pt-0.5">
+                  Scarlet Passage · Velvet Meridian
                 </p>
               </div>
 

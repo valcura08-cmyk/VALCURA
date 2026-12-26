@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getDb, saveDb } from '@/lib/db';
 import { syncOrderToCloud, getOrderFromCloud } from '@/lib/cloudDb';
-import { verifyAdminSessionToken, verifySameOrigin, sanitizeString } from '@/lib/security';
+import { parseJsonBody, verifyAdminSessionToken, verifySameOrigin, sanitizeString } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +28,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
+    const parsedBody = await parseJsonBody(req);
+    if (!parsedBody.ok) {
+      return NextResponse.json({ error: 'Invalid JSON request payload.' }, { status: 400 });
+    }
+    const body = parsedBody.data;
     const orderId = sanitizeString(body?.orderId, 64);
     const balanceTransactionId = sanitizeString(body?.balanceTransactionId, 100);
     const paymentMethod = sanitizeString(body?.paymentMethod, 100);

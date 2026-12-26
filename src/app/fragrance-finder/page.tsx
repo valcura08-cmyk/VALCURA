@@ -160,7 +160,7 @@ export default function FragranceFinderPage() {
       <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
         {/* STEP 0: INTRO SCREEN */}
         {currentStep === 0 && (
-          <div className="bg-white border border-[#E8E2D8] p-8 sm:p-12 text-center space-y-6 shadow-lg">
+          <div className="bg-white border border-[#E8E2D8] rounded-2xl p-8 sm:p-12 text-center space-y-6 shadow-sm">
             <div className="w-16 h-16 rounded-full border border-[#D5CDC2] mx-auto flex items-center justify-center">
               <span className="font-serif text-2xl text-[#110D09]">V</span>
             </div>
@@ -168,15 +168,39 @@ export default function FragranceFinderPage() {
               A Fragrance That Feels Like You
             </h2>
             <p className="text-sm text-[#110D09]/75 font-light max-w-lg mx-auto leading-relaxed">
-              We believe perfume discovery should not require navigating technical chemistry or
-              opaque jargon. In 4 quick questions, discover which scent from our collection aligns with
-              your current side.
+              Answer 4 short questions to be paired with your ideal signature scent across our launch creations — including <span className="text-[#110D09] font-medium">Cacao Citrine</span> &amp; <span className="text-[#110D09] font-medium">Scarlet Passage</span>.
             </p>
-            <div className="pt-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md mx-auto pt-1 text-left">
+              <Link
+                href="/product/cacao-citrine"
+                className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E8DFD3] hover:border-[#8C6D42] transition-colors flex items-center gap-3"
+              >
+                <div className="relative w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-[#F4ECE1]">
+                  <Image src="/products/cacao-citrine-1-v3.jpg" alt="Cacao Citrine" fill sizes="48px" className="object-cover" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[9px] font-mono uppercase tracking-wider text-[#8C6D42] block">Cacaoaveil</span>
+                  <span className="text-xs font-serif font-semibold text-[#110D09] block truncate">Cacao Citrine</span>
+                </div>
+              </Link>
+              <Link
+                href="/product/scarlet-passage"
+                className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E8DFD3] hover:border-[#8C6D42] transition-colors flex items-center gap-3"
+              >
+                <div className="relative w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-[#F4ECE1]">
+                  <Image src="/products/scarlet-passage.jpg" alt="Scarlet Passage" fill sizes="48px" className="object-cover" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[9px] font-mono uppercase tracking-wider text-[#8C6D42] block">Postcard from Elsewhere</span>
+                  <span className="text-xs font-serif font-semibold text-[#110D09] block truncate">Scarlet Passage</span>
+                </div>
+              </Link>
+            </div>
+            <div className="pt-2">
               <button
                 type="button"
                 onClick={() => setCurrentStep(1)}
-                className="btn-luxury-primary"
+                className="btn-luxury-primary text-xs cursor-pointer"
               >
                 Start Discovery Quiz
               </button>
@@ -369,10 +393,14 @@ export default function FragranceFinderPage() {
                         View Fragrance &amp; Order Now
                       </Link>
                       <Link
-                        href="/collections/cacaoaveil"
+                        href={
+                          (result.product.collection || '').toLowerCase().includes('postcard')
+                            ? '/collections/postcard-from-elsewhere'
+                            : '/collections/cacaoaveil'
+                        }
                         className="btn-luxury-outline text-center flex-1"
                       >
-                        Browse Full Collection
+                        Explore {result.product.collection || 'Collection'}
                       </Link>
                     </div>
                   </div>
@@ -395,7 +423,7 @@ export default function FragranceFinderPage() {
                 </h3>
                 <p className="text-sm text-[#110D09]/70 font-light max-w-lg mx-auto leading-relaxed">
                   {result?.explanation ||
-                    'Your selections lean towards fragrance families currently in private formulation (such as upcoming Silken Sambac and Roasted Zest). We invite you to explore our debut Cacaoaveil Collection.'}
+                    'Your selections lean towards fragrance families currently in private formulation. We invite you to explore Cacaoaveil and Postcard from Elsewhere.'}
                 </p>
                 <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
                   <button
@@ -405,8 +433,8 @@ export default function FragranceFinderPage() {
                   >
                     Adjust Quiz Answers
                   </button>
-                  <Link href="/collections/cacaoaveil" className="btn-luxury-primary text-xs">
-                    Browse Cacaoaveil
+                  <Link href="/collections" className="btn-luxury-primary text-xs">
+                    Browse All Collections
                   </Link>
                 </div>
               </div>

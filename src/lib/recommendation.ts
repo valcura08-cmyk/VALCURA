@@ -159,7 +159,7 @@ export function evaluateFragranceRecommendation(
       // 4. Occasion matching
       if (
         answers.occasion === 'Dinner or Date Night' ||
-        answers.occasion === 'Special Occasion'
+        answers.occasion.startsWith('Special Occasion')
       ) {
         score += 24;
         matches.push(answers.occasion);

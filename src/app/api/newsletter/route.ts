@@ -5,6 +5,7 @@ import {
   checkRateLimit,
   getClientIp,
   isValidEmail,
+  parseJsonBody,
   sanitizeString,
   verifySameOrigin,
 } from '@/lib/security';
@@ -24,7 +25,11 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const parsedBody = await parseJsonBody(req);
+    if (!parsedBody.ok) {
+      return NextResponse.json({ error: 'Invalid JSON request payload.' }, { status: 400 });
+    }
+    const body = parsedBody.data;
     const cleanEmail = sanitizeString(body?.email, 254).toLowerCase();
     const source = sanitizeString(body?.source || 'footer', 50);
 

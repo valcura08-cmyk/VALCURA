@@ -12,10 +12,6 @@ import {
   Plus,
   Minus,
   Trash2,
-  CreditCard,
-  Smartphone,
-  Building2,
-  Wallet,
   CheckCircle2,
   AlertCircle,
   ArrowRight,
@@ -44,8 +40,6 @@ declare global {
 interface Props {
   products: Product[];
 }
-
-type PreferredMethod = 'all' | 'upi' | 'card' | 'netbanking' | 'wallet';
 
 interface ScrollSelectProps {
   label: string;
@@ -259,7 +253,6 @@ export default function CheckoutClient({ products }: Props) {
   const [pinLookupError, setPinLookupError] = useState('');
 
   // UI & Payment State
-  const [preferredMethod, setPreferredMethod] = useState<PreferredMethod>('all');
   const [rzpScriptLoaded, setRzpScriptLoaded] = useState(false);
   const [showFieldErrors, setShowFieldErrors] = useState(false);
   const [processingStage, setProcessingStage] = useState<
@@ -519,7 +512,6 @@ export default function CheckoutClient({ products }: Props) {
         },
         notes: {
           valcuraOrderId: orderId,
-          preferredMethod,
         },
         theme: {
           color: '#110D09',
@@ -597,23 +589,28 @@ export default function CheckoutClient({ products }: Props) {
     }
   };
 
-  const methodOptions: Array<{
-    id: PreferredMethod;
-    label: string;
-    icon: React.ReactNode;
-  }> = [
-    { id: 'all', label: 'All Methods', icon: <Lock className="w-3.5 h-3.5" /> },
-    { id: 'upi', label: 'UPI / QR', icon: <Smartphone className="w-3.5 h-3.5" /> },
-    { id: 'card', label: 'Card', icon: <CreditCard className="w-3.5 h-3.5" /> },
-    { id: 'netbanking', label: 'NetBanking', icon: <Building2 className="w-3.5 h-3.5" /> },
-    { id: 'wallet', label: 'Wallet', icon: <Wallet className="w-3.5 h-3.5" /> },
-  ];
-
   const isBusy = processingStage !== 'idle';
   const phoneDigitsCount = normalizeIndianMobile(phone).length;
+  const backHref = items[0]?.slug ? `/product/${items[0].slug}` : '/shop';
+  const scarletPassage = products.find((p) => p.id === 'scarlet-passage');
+
+  const quickSelectFragrance = (prod: Product) => {
+    addToCart({
+      productId: prod.id,
+      name: prod.name,
+      slug: prod.slug,
+      image: prod.images[0] || '/products/cacao-citrine-1-v3.jpg',
+      category: prod.category,
+      volume: prod.volume,
+      quantity: 1,
+      paymentPlan: 'standard_full',
+      standardUnitPrice: prod.standardPrice || 599,
+      fullUnitPrice: prod.fullPrice || 499,
+    });
+  };
 
   return (
-    <div className="bg-[#FAF7F2] text-[#1C1611] min-h-screen pb-14 sm:pb-16">
+    <div className="bg-[#FAF7F2] text-[#1C1611] min-h-screen pb-14 sm:pb-16 animate-fade-in">
       <Script
         src="https://checkout.razorpay.com/v1/checkout.js"
         strategy="afterInteractive"
@@ -624,7 +621,7 @@ export default function CheckoutClient({ products }: Props) {
       <div className="border-b border-[#EDE6DA] bg-[#FAF7F2]/90 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <Link
-            href="/product/cacao-citrine"
+            href={backHref}
             className="text-xs text-[#6E6358] hover:text-[#1C1611] transition-colors"
           >
             ← Back to Shop
@@ -632,42 +629,31 @@ export default function CheckoutClient({ products }: Props) {
 
           <div className="flex items-center gap-1.5 text-[11px] text-[#6E6358]">
             <Lock className="w-3 h-3 text-[#4A6B53]" />
-            <span>Razorpay 256-Bit Encrypted</span>
+            <span>Secured by Razorpay</span>
           </div>
         </div>
       </div>
 
       {/* Main Container */}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
-        <div className="mb-6 sm:mb-8">
+        <div className="mb-6 sm:mb-7">
           <h1 className="text-2xl sm:text-3xl font-serif font-medium tracking-wide text-[#1C1611]">
             Checkout
           </h1>
           <p className="text-xs text-[#6E6358] mt-1">
-            Enter your shipping details and complete payment via Razorpay.
+            Fast, encrypted checkout · Pan-India complimentary delivery.
           </p>
         </div>
 
         <form onSubmit={handleRazorpayCheckout} noValidate>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-            {/* LEFT COLUMN: Shipping Details + Smooth Payment */}
+            {/* LEFT COLUMN: Clean Delivery + One-Tap Razorpay */}
             <div className="lg:col-span-7 space-y-5">
               {/* DELIVERY DETAILS CARD */}
-              <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#EFE8DC]">
-                  <h2 className="text-base font-serif text-[#1C1611]">
-                    Delivery Details
-                  </h2>
-                  <span
-                    className={`text-[11px] px-2.5 py-0.5 rounded-full font-medium transition-colors ${
-                      smartReport.valid
-                        ? 'bg-[#EEF4EE] text-[#4A6B53]'
-                        : 'bg-[#F5EFE6] text-[#7D613D]'
-                    }`}
-                  >
-                    {smartReport.valid ? 'Verified ✓' : `${smartReport.score}% Ready`}
-                  </span>
-                </div>
+              <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm">
+                <h2 className="text-base font-serif text-[#1C1611] pb-3 border-b border-[#EFE8DC]">
+                  Delivery Details
+                </h2>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {/* Full Name */}
@@ -681,7 +667,7 @@ export default function CheckoutClient({ products }: Props) {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Full name for delivery"
-                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none transition-all ${
+                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none focus:ring-2 focus:ring-[#8C6D42]/15 transition-all duration-200 ${
                         showFieldErrors && smartReport.errors.fullName
                           ? 'bg-rose-50/40 border-rose-300 focus:border-rose-500'
                           : 'bg-[#FAF7F2] border-[#E4DACB] focus:border-[#1C1611] focus:bg-white'
@@ -705,7 +691,7 @@ export default function CheckoutClient({ products }: Props) {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@domain.com"
-                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none transition-all ${
+                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none focus:ring-2 focus:ring-[#8C6D42]/15 transition-all duration-200 ${
                         showFieldErrors && smartReport.errors.email
                           ? 'bg-rose-50/40 border-rose-300 focus:border-rose-500'
                           : 'bg-[#FAF7F2] border-[#E4DACB] focus:border-[#1C1611] focus:bg-white'
@@ -755,7 +741,7 @@ export default function CheckoutClient({ products }: Props) {
                           setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
                         }
                         placeholder="10-digit mobile"
-                        className={`w-full rounded-r-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none transition-all ${
+                        className={`w-full rounded-r-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none focus:ring-2 focus:ring-[#8C6D42]/15 transition-all duration-200 ${
                           showFieldErrors && smartReport.errors.phone
                             ? 'bg-rose-50/40 border-rose-300 focus:border-rose-500'
                             : 'bg-[#FAF7F2] border-[#E4DACB] focus:border-[#1C1611] focus:bg-white'
@@ -780,7 +766,7 @@ export default function CheckoutClient({ products }: Props) {
                       value={addressLine1}
                       onChange={(e) => setAddressLine1(e.target.value)}
                       placeholder="House / Flat No., Building, Street & Landmark"
-                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none transition-all ${
+                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none focus:ring-2 focus:ring-[#8C6D42]/15 transition-all duration-200 ${
                         showFieldErrors && smartReport.errors.addressLine1
                           ? 'bg-rose-50/40 border-rose-300 focus:border-rose-500'
                           : 'bg-[#FAF7F2] border-[#E4DACB] focus:border-[#1C1611] focus:bg-white'
@@ -823,7 +809,7 @@ export default function CheckoutClient({ products }: Props) {
                         setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))
                       }
                       placeholder="6-digit PIN code (auto-fills city & state)"
-                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none transition-all ${
+                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none focus:ring-2 focus:ring-[#8C6D42]/15 transition-all duration-200 ${
                         (showFieldErrors && smartReport.errors.pincode) || pinLookupError
                           ? 'bg-rose-50/40 border-rose-300 focus:border-rose-500'
                           : 'bg-[#FAF7F2] border-[#E4DACB] focus:border-[#1C1611] focus:bg-white'
@@ -864,41 +850,10 @@ export default function CheckoutClient({ products }: Props) {
                 </div>
               </div>
 
-              {/* PAYMENT CARD */}
-              <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#EFE8DC]">
-                  <h2 className="text-base font-serif text-[#1C1611]">
-                    Payment
-                  </h2>
-                  <span className="text-[11px] text-[#6E6358]">
-                    Secured by Razorpay
-                  </span>
-                </div>
-
-                {/* Clean Pill Method Selector */}
-                <div className="flex flex-wrap gap-2">
-                  {methodOptions.map((opt) => {
-                    const selected = preferredMethod === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setPreferredMethod(opt.id)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs transition-all cursor-pointer ${
-                          selected
-                            ? 'bg-[#1C1611] border-[#1C1611] text-[#FAF7F2] font-medium'
-                            : 'bg-[#FAF7F2] border-[#E4DACB] text-[#5E544A] hover:border-[#8C6D42] hover:text-[#1C1611]'
-                        }`}
-                      >
-                        {opt.icon}
-                        <span>{opt.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
+              {/* CLEAN PAYMENT ACTION */}
+              <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-6 space-y-3.5 shadow-sm">
                 {errorMsg && (
-                  <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
+                  <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200 text-rose-800 text-xs flex items-start gap-2 animate-fade-in">
                     <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                     <span>{errorMsg}</span>
                   </div>
@@ -907,7 +862,7 @@ export default function CheckoutClient({ products }: Props) {
                 <button
                   type="submit"
                   disabled={isBusy || !isStoreAcceptingOrders}
-                  className="w-full h-12 px-6 rounded-xl bg-[#1C1611] hover:bg-[#7D613D] disabled:bg-[#1C1611]/40 disabled:cursor-not-allowed text-[#FAF7F2] text-xs uppercase tracking-[0.2em] font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full h-12 px-6 rounded-xl bg-[#1C1611] hover:bg-[#7D613D] active:scale-[0.99] disabled:bg-[#1C1611]/40 disabled:cursor-not-allowed text-[#FAF7F2] text-xs uppercase tracking-[0.2em] font-medium transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer shadow-sm"
                 >
                   {isBusy ? (
                     <>
@@ -929,14 +884,14 @@ export default function CheckoutClient({ products }: Props) {
                 </button>
 
                 <p className="text-[11px] text-[#7D7165] text-center">
-                  UPI (GPay, PhonePe, Paytm), Cards, NetBanking &amp; Wallets
+                  UPI, Cards, NetBanking &amp; Wallets via Razorpay
                 </p>
               </div>
             </div>
 
             {/* RIGHT COLUMN: Calm Minimal Order Summary */}
             <div className="lg:col-span-5">
-              <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-6 lg:sticky lg:top-20 space-y-4">
+              <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-6 lg:sticky lg:top-20 space-y-4 shadow-sm">
                 <div className="flex items-center justify-between pb-3 border-b border-[#EFE8DC]">
                   <div className="flex items-center gap-2">
                     <ShoppingBag className="w-4 h-4 text-[#8C6D42]" />
@@ -984,6 +939,7 @@ export default function CheckoutClient({ products }: Props) {
                                 onClick={() => removeFromCart(item.productId)}
                                 className="text-[#9A8F82] hover:text-rose-600 transition-colors p-0.5 cursor-pointer"
                                 title="Remove item"
+                                aria-label={`Remove ${item.name}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1002,6 +958,7 @@ export default function CheckoutClient({ products }: Props) {
                                       : removeFromCart(item.productId)
                                   }
                                   className="w-6 h-6 flex items-center justify-center text-[#1C1611] hover:bg-[#FAF7F2] cursor-pointer"
+                                  aria-label={`Decrease quantity for ${item.name}`}
                                 >
                                   <Minus className="w-3 h-3" />
                                 </button>
@@ -1017,6 +974,7 @@ export default function CheckoutClient({ products }: Props) {
                                     )
                                   }
                                   className="w-6 h-6 flex items-center justify-center text-[#1C1611] hover:bg-[#FAF7F2] cursor-pointer"
+                                  aria-label={`Increase quantity for ${item.name}`}
                                 >
                                   <Plus className="w-3 h-3" />
                                 </button>
@@ -1039,75 +997,83 @@ export default function CheckoutClient({ products }: Props) {
                     })}
                   </div>
                 ) : (
-                  <div className="p-3.5 rounded-xl bg-[#FAF7F2] border border-[#EAE1D3] space-y-3">
-                    <div className="flex items-center gap-3">
-                      <div className="relative w-14 h-16 rounded-lg bg-[#F4ECE1] border border-[#EAE1D3] shrink-0 overflow-hidden">
-                        <Image
-                          src={cacaoCitrine?.images[0] || '/products/cacao-citrine-1-v3.jpg'}
-                          alt={cacaoCitrine?.name || 'Cacao Citrine'}
-                          fill
-                          className="object-cover"
-                        />
+                  <div className="space-y-2.5">
+                    {cacaoCitrine && (
+                      <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EAE1D3] flex items-center gap-3">
+                        <div className="relative w-12 h-14 rounded-lg bg-[#F4ECE1] shrink-0 overflow-hidden">
+                          <Image
+                            src={cacaoCitrine.images[0] || '/products/cacao-citrine-1-v3.jpg'}
+                            alt={cacaoCitrine.name}
+                            fill
+                            className="object-cover"
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-serif text-sm text-[#1C1611] font-medium truncate">
+                            {cacaoCitrine.name}
+                          </h3>
+                          <p className="text-[11px] text-[#8C6D42]">50 ML · ₹{cacaoCitrine.fullPrice || 499}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => quickSelectFragrance(cacaoCitrine)}
+                          className="px-3 py-1.5 rounded-lg bg-white border border-[#DDD3C3] hover:border-[#1C1611] text-[11px] font-medium transition-colors cursor-pointer"
+                        >
+                          Select
+                        </button>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-serif text-sm text-[#1C1611] font-medium truncate">
-                          {cacaoCitrine?.name || 'Cacao Citrine'}
-                        </h3>
-                        <p className="text-[11px] text-[#8C6D42]">
-                          50 ML Eau de Parfum
-                        </p>
-                        <span className="text-[10px] text-[#4A6B53] font-medium">
-                          In Stock
-                        </span>
+                    )}
+                    {scarletPassage && scarletPassage.isAvailable && (
+                      <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EAE1D3] flex items-center gap-3">
+                        <div className="relative w-12 h-14 rounded-lg bg-[#F4ECE1] shrink-0 overflow-hidden">
+                          <Image
+                            src={scarletPassage.images[0] || '/products/scarlet-passage.jpg'}
+                            alt={scarletPassage.name}
+                            fill
+                            className="object-cover"
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-serif text-sm text-[#1C1611] font-medium truncate">
+                            {scarletPassage.name}
+                          </h3>
+                          <p className="text-[11px] text-[#8C6D42]">50 ML · ₹{scarletPassage.fullPrice || 499}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => quickSelectFragrance(scarletPassage)}
+                          className="px-3 py-1.5 rounded-lg bg-white border border-[#DDD3C3] hover:border-[#1C1611] text-[11px] font-medium transition-colors cursor-pointer"
+                        >
+                          Select
+                        </button>
                       </div>
-                      <div className="text-right shrink-0">
-                        <p className="font-medium text-sm text-[#1C1611]">₹{unitPrice}</p>
-                        <p className="text-[10px] text-[#9A8F82] line-through">
-                          ₹{mrpPrice}
-                        </p>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleQuickAddCacaoCitrine}
-                      className="w-full py-2 px-3 rounded-xl bg-white border border-[#DDD3C3] hover:border-[#1C1611] text-xs font-medium text-[#1C1611] transition-colors flex items-center justify-center gap-1 cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Add Bottle to Bag</span>
-                    </button>
+                    )}
                   </div>
                 )}
 
-                {/* Totals */}
+                {/* Calm Totals */}
                 <div className="space-y-2 pt-3 border-t border-[#EFE8DC] text-xs">
                   <div className="flex justify-between text-[#6E6358]">
-                    <span>MRP</span>
-                    <span className="line-through text-[#9A8F82]">₹{standardTotalValue}</span>
-                  </div>
-                  <div className="flex justify-between text-[#7D613D]">
-                    <span>Launch Savings</span>
-                    <span>- ₹{totalSavings}</span>
-                  </div>
-                  <div className="flex justify-between text-[#6E6358]">
-                    <span>Insured Shipping</span>
+                    <span>Shipping</span>
                     <span className="text-[#4A6B53] font-medium">Free</span>
                   </div>
 
-                  <div className="flex justify-between items-baseline pt-3 border-t border-[#EFE8DC]">
+                  <div className="flex justify-between items-baseline pt-2 border-t border-[#EFE8DC]">
                     <span className="font-serif text-base text-[#1C1611] font-medium">
                       Total
                     </span>
-                    <span className="font-serif font-semibold text-xl text-[#1C1611]">
-                      ₹{totalPayableAmount}
-                    </span>
+                    <div className="flex items-baseline gap-2">
+                      {totalSavings > 0 && (
+                        <span className="text-xs text-[#9A8F82] line-through">
+                          ₹{standardTotalValue}
+                        </span>
+                      )}
+                      <span className="font-serif font-semibold text-xl text-[#1C1611]">
+                        ₹{totalPayableAmount}
+                      </span>
+                    </div>
                   </div>
                 </div>
-
-                <p className="text-[11px] text-[#7D7165] text-center pt-1 border-t border-[#EFE8DC]">
-                  20% Pure EDP · Pan-India Insured Delivery · Need help?{' '}
-                  <span className="text-[#1C1611]">valcura08@gmail.com</span>
-                </p>
               </div>
             </div>
           </div>

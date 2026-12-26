@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getDb, saveDb } from '@/lib/db';
 import { getEffectiveProducts, getOrdersFromCloud, syncOrderToCloud, syncProductToCloud } from '@/lib/cloudDb';
-import { verifyAdminSessionToken, sanitizeString, verifySameOrigin } from '@/lib/security';
+import { parseJsonBody, verifyAdminSessionToken, sanitizeString, verifySameOrigin } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +21,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized: Atelier session required' }, { status: 401 });
     }
 
-    const body = await req.json();
+    const parsedBody = await parseJsonBody(req);
+    if (!parsedBody.ok) {
+      return NextResponse.json({ error: 'Invalid JSON request payload.' }, { status: 400 });
+    }
+    const body = parsedBody.data;
     const { productId, status, inventory, shortDescription, notes, fullPrice, standardPrice } = body;
 
     const cleanProductId = sanitizeString(productId, 64);

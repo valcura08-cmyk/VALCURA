@@ -32,14 +32,14 @@ export default function CartPage() {
               Your bag is currently empty
             </h2>
             <p className="text-xs text-[#5E544A] leading-relaxed">
-              Discover Cacao Citrine (50 ML Eau de Parfum), available at ₹499 with complimentary pan-India delivery.
+              Discover Cacao Citrine &amp; Scarlet Passage (50 ML Eau de Parfum), available at ₹499 with complimentary pan-India delivery.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-              <Link href="/product/cacao-citrine" className="btn-luxury-primary text-xs">
-                Shop Cacao Citrine · ₹499
+              <Link href="/shop" className="btn-luxury-primary text-xs">
+                Explore Fragrances · ₹499
               </Link>
-              <Link href="/collections/cacaoaveil" className="btn-luxury-outline text-xs">
-                Explore Cacaoaveil
+              <Link href="/collections" className="btn-luxury-outline text-xs">
+                Explore Collections
               </Link>
             </div>
           </div>

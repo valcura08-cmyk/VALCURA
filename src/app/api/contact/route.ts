@@ -7,6 +7,7 @@ import {
   generateSecureId,
   getClientIp,
   isValidEmail,
+  parseJsonBody,
   sanitizeString,
   verifySameOrigin,
 } from '@/lib/security';
@@ -26,7 +27,11 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const parsedBody = await parseJsonBody(req);
+    if (!parsedBody.ok) {
+      return NextResponse.json({ error: 'Invalid JSON request payload.' }, { status: 400 });
+    }
+    const body = parsedBody.data;
     const name = sanitizeString(body?.name, 100);
     const cleanEmail = sanitizeString(body?.email, 254).toLowerCase();
     const cleanPhone = sanitizeString(body?.phone || '', 20);

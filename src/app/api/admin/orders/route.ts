@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { getDb, saveDb, Order } from '@/lib/db';
 import { syncOrderToCloud, getOrderFromCloud } from '@/lib/cloudDb';
 import { sendOrderDispatchEmail } from '@/lib/mailer';
-import { verifyAdminSessionToken, sanitizeString, verifySameOrigin } from '@/lib/security';
+import { parseJsonBody, verifyAdminSessionToken, sanitizeString, verifySameOrigin } from '@/lib/security';
 
 const ALLOWED_ORDER_STATUSES = new Set([
   'Payment Pending',
@@ -31,7 +31,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized: Atelier session required' }, { status: 401 });
     }
 
-    const body = await req.json();
+    const parsedBody = await parseJsonBody(req);
+    if (!parsedBody.ok) {
+      return NextResponse.json({ error: 'Invalid JSON request payload.' }, { status: 400 });
+    }
+    const body = parsedBody.data;
     const { orderId, newStatus, note, isDelivered, trackingNumber, trackingPartner } = body;
 
     const cleanOrderId = sanitizeString(orderId, 64);
