@@ -643,7 +643,7 @@ export async function getEffectiveProducts(): Promise<Product[]> {
     return {
       ...localProd,
       ...cloudProd,
-      images: cloudProd.images.length > 0 ? cloudProd.images : localProd.images,
+      images: localProd.images.length > 0 ? localProd.images : cloudProd.images,
       notes: cloudProd.notes.length > 0 ? cloudProd.notes : localProd.notes,
     };
   });
