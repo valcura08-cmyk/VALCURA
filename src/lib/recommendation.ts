@@ -194,7 +194,9 @@ export function evaluateFragranceRecommendation(
 
   // Generate intelligent explanation
   const noteDesc =
-    answers.notes === 'Creamy and Nutty'
+    bestProduct.id === 'scarlet-passage'
+      ? 'crimson saffron, Damascus rose & velvet amber'
+      : answers.notes === 'Creamy and Nutty'
       ? 'creamy chocolate & vanilla nuance'
       : answers.notes === 'Citrus and Fresh'
       ? 'bright citrus freshness'
@@ -203,7 +205,10 @@ export function evaluateFragranceRecommendation(
   const moodDesc = answers.mood.toLowerCase();
   const occasionDesc = answers.occasion.toLowerCase();
 
-  const explanation = `Based on your preference for ${moodDesc} impressions suited for ${occasionDesc}, Cacao Citrine is an exceptional match. Its verified composition features bright citrus freshness evolving seamlessly into comforting creamy chocolate and vanilla — delivering the ${answers.direction.toLowerCase()} character you desire.`;
+  const explanation =
+    bestProduct.id === 'scarlet-passage'
+      ? `Based on your preference for ${moodDesc} impressions suited for ${occasionDesc}, Scarlet Passage from Postcard from Elsewhere is your signature match. Its composition opens with crimson saffron and blood orange before folding into spiced Damascus rose, pomegranate, and velvet amber.`
+      : `Based on your preference for ${moodDesc} impressions suited for ${occasionDesc}, ${bestProduct.name} is an exceptional match. Its composition features bright citrus freshness evolving seamlessly into comforting creamy chocolate and vanilla — delivering the ${answers.direction.toLowerCase()} character you desire.`;
 
   return {
     hasMatch: true,
