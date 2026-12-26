@@ -38,6 +38,7 @@ export default function SilkenSambacPage() {
               src="/products/silken-sambac-teaser.jpg"
               alt="Silken Sambac"
               fill
+              sizes="(max-width: 640px) 224px, 256px"
               className="object-cover"
               priority
             />

@@ -31,6 +31,7 @@ export default async function CacaoaveilCollectionPage() {
             src="/editorial/cacao-collection-citrus.jpg"
             alt="Cacaoaveil by VALCURA"
             fill
+            sizes="100vw"
             className="object-cover"
             priority
           />

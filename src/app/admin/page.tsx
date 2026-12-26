@@ -127,6 +127,7 @@ export default function AdminDashboardPage() {
   // Tracking edit states (per order)
   const [trackingInputs, setTrackingInputs] = useState<Record<string, { partner: string; awb: string }>>({});
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+  const [confirmDeleteOrderId, setConfirmDeleteOrderId] = useState<string | null>(null);
 
   // Request response notes
   const [requestNotes, setRequestNotes] = useState<Record<string, string>>({});
@@ -339,11 +340,9 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Delete Order
+  // Delete Order (inline 2-step confirmation)
   const handleDeleteOrder = async (orderId: string) => {
-    if (!window.confirm(`Are you sure you want to permanently delete Order #${orderId}? This will remove it from local and cloud databases.`)) {
-      return;
-    }
+    setConfirmDeleteOrderId(null);
     setUpdatingOrderId(orderId);
     try {
       const res = await fetch(`/api/admin/orders?id=${encodeURIComponent(orderId)}`, {
@@ -357,10 +356,11 @@ export default function AdminDashboardPage() {
         }
         fetchAdminData();
       } else {
-        alert(resData.error || 'Failed to delete order');
+        setNotificationBanner(`✗ ${resData.error || 'Failed to delete order'}`);
       }
     } catch (e) {
       console.error(e);
+      setNotificationBanner('✗ Network error while deleting order.');
     } finally {
       setUpdatingOrderId(null);
     }
@@ -719,6 +719,7 @@ export default function AdminDashboardPage() {
 
           <div className="flex items-center space-x-3">
             <button
+              type="button"
               onClick={() => {
                 setLoading(true);
                 fetchAdminData();
@@ -737,6 +738,7 @@ export default function AdminDashboardPage() {
               <ExternalLink className="w-3 h-3 text-[#8C6D42]" />
             </Link>
             <button
+              type="button"
               onClick={handleLogout}
               className="text-xs tracking-luxury uppercase bg-[#110D09] text-[#FAF8F5] px-4 py-2 hover:bg-[#8C6D42] transition-colors font-mono flex items-center space-x-1.5 shadow-sm"
               title="Sign out of Admin Command Center"
@@ -756,6 +758,7 @@ export default function AdminDashboardPage() {
             <span>{notificationBanner}</span>
           </div>
           <button
+            type="button"
             onClick={() => setNotificationBanner(null)}
             className="text-amber-700 hover:text-amber-950 text-xs font-mono font-bold"
           >
@@ -846,6 +849,7 @@ export default function AdminDashboardPage() {
         {/* FOUR MAIN NAVIGATION TABS */}
         <div className="flex border-b border-[#E8E2D8] overflow-x-auto">
           <button
+            type="button"
             onClick={() => setActiveTab('orders')}
             className={`pb-4 px-6 text-xs tracking-luxury uppercase font-mono transition-all border-b-2 flex items-center space-x-2 whitespace-nowrap ${
               activeTab === 'orders'
@@ -858,6 +862,7 @@ export default function AdminDashboardPage() {
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('requests')}
             className={`pb-4 px-6 text-xs tracking-luxury uppercase font-mono transition-all border-b-2 flex items-center space-x-2 whitespace-nowrap relative ${
               activeTab === 'requests'
@@ -875,6 +880,7 @@ export default function AdminDashboardPage() {
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('customers')}
             className={`pb-4 px-6 text-xs tracking-luxury uppercase font-mono transition-all border-b-2 flex items-center space-x-2 whitespace-nowrap ${
               activeTab === 'customers'
@@ -887,6 +893,7 @@ export default function AdminDashboardPage() {
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('products')}
             className={`pb-4 px-6 text-xs tracking-luxury uppercase font-mono transition-all border-b-2 flex items-center space-x-2 whitespace-nowrap ${
               activeTab === 'products'
@@ -899,6 +906,7 @@ export default function AdminDashboardPage() {
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('waitlist')}
             className={`pb-4 px-6 text-xs tracking-luxury uppercase font-mono transition-all border-b-2 flex items-center space-x-2 whitespace-nowrap relative ${
               activeTab === 'waitlist'
@@ -941,6 +949,7 @@ export default function AdminDashboardPage() {
                   { id: 'delivered', label: `Delivered ✓ (${data.stats.deliveredCount || 0})` },
                 ].map((f) => (
                   <button
+                    type="button"
                     key={f.id}
                     onClick={() => setOrderFilter(f.id as any)}
                     className={`px-3 py-1.5 border transition-all ${
@@ -1042,15 +1051,35 @@ export default function AdminDashboardPage() {
                             Inspect Profile →
                           </button>
 
-                          <button
-                            type="button"
-                            disabled={updatingOrderId === order.id}
-                            onClick={() => handleDeleteOrder(order.id)}
-                            className="p-1.5 text-rose-600 hover:text-white hover:bg-rose-600 rounded border border-rose-200 transition-colors"
-                            title="Delete Order"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {confirmDeleteOrderId === order.id ? (
+                            <div className="inline-flex items-center space-x-1">
+                              <button
+                                type="button"
+                                disabled={updatingOrderId === order.id}
+                                onClick={() => handleDeleteOrder(order.id)}
+                                className="px-2 py-1 text-[10px] font-mono bg-rose-600 text-white rounded hover:bg-rose-700 transition-colors"
+                              >
+                                Confirm
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteOrderId(null)}
+                                className="px-2 py-1 text-[10px] font-mono border border-[#D5CDC2] text-[#110D09] rounded hover:bg-[#FAF8F5] transition-colors"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={updatingOrderId === order.id}
+                              onClick={() => setConfirmDeleteOrderId(order.id)}
+                              className="p-1.5 text-rose-600 hover:text-white hover:bg-rose-600 rounded border border-rose-200 transition-colors"
+                              title="Delete Order"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </div>
 
@@ -1253,6 +1282,7 @@ export default function AdminDashboardPage() {
                   { id: 'resolved', label: 'Resolved ✓' },
                 ].map((f) => (
                   <button
+                    type="button"
                     key={f.id}
                     onClick={() => setRequestFilter(f.id as any)}
                     className={`px-3 py-1.5 border transition-all ${
@@ -1470,6 +1500,7 @@ export default function AdminDashboardPage() {
                   { id: 'all_clear', label: '✓ All Clear (Fulfilled)' },
                 ].map((f) => (
                   <button
+                    type="button"
                     key={f.id}
                     onClick={() => setCustomerFilter(f.id as any)}
                     className={`px-3 py-1.5 border transition-all ${
@@ -1622,6 +1653,7 @@ export default function AdminDashboardPage() {
                           src={product.images[0]}
                           alt={product.name}
                           fill
+                          sizes="(max-width: 768px) 100vw, 33vw"
                           className="object-cover"
                         />
                         <div className="absolute top-3 left-3">
@@ -1855,6 +1887,7 @@ export default function AdminDashboardPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
           <div className="bg-white border border-[#E8E2D8] w-full max-w-4xl max-h-[92vh] overflow-y-auto p-6 sm:p-8 space-y-6 shadow-2xl relative">
             <button
+              type="button"
               onClick={() => setSelectedCustomer(null)}
               className="absolute top-4 right-4 text-[#110D09]/60 hover:text-[#110D09] text-sm font-mono font-bold"
             >
@@ -2112,6 +2145,7 @@ export default function AdminDashboardPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fade-in">
           <div className="bg-white border border-[#E8E2D8] w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-6 shadow-2xl relative">
             <button
+              type="button"
               onClick={() => setSelectedOrder(null)}
               className="absolute top-4 right-4 text-[#110D09]/60 hover:text-[#110D09] text-sm font-mono font-bold"
             >

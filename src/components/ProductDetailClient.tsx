@@ -667,6 +667,7 @@ export default function ProductDetailClient({ product }: Props) {
                               src="/brand/valcura-emblem-dark.png"
                               alt="VALCURA Emblem"
                               fill
+                              sizes="20px"
                               className="object-contain p-0.5 invert"
                             />
                           </div>
@@ -699,6 +700,7 @@ export default function ProductDetailClient({ product }: Props) {
                           src={moodSlides[activeMoodIndex].image}
                           alt={moodSlides[activeMoodIndex].title}
                           fill
+                          sizes="(max-width: 640px) 100vw, 40vw"
                           className="object-cover transition-opacity duration-500"
                         />
                       </div>

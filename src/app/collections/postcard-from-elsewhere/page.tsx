@@ -26,6 +26,7 @@ export default async function PostcardCollectionPage() {
           src="/editorial/postcard-from-elsewhere-clean.jpg"
           alt="Postcard from Elsewhere - VALCURA Collection"
           fill
+          sizes="100vw"
           className="object-cover object-center opacity-80"
           priority
         />

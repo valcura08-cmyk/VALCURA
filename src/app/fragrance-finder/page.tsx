@@ -337,6 +337,7 @@ export default function FragranceFinderPage() {
                       src={result.product.images[0]}
                       alt={result.product.name}
                       fill
+                      sizes="(max-width: 768px) 100vw, 40vw"
                       className="object-cover"
                     />
                     <div className="absolute top-3 left-3 bg-[#110D09] text-white text-[10px] tracking-widest uppercase font-semibold px-2 py-0.5">

@@ -49,6 +49,7 @@ export default function OurStoryPage() {
               src="/editorial/our-story-arch.jpg"
               alt="Studio Sandstone Architecture"
               fill
+              sizes="(max-width: 768px) 100vw, 50vw"
               className="object-cover"
             />
           </div>
@@ -61,6 +62,7 @@ export default function OurStoryPage() {
               src="/moods/coffee-date.jpg"
               alt="Intimate Conversations"
               fill
+              sizes="(max-width: 768px) 100vw, 50vw"
               className="object-cover"
             />
           </div>
@@ -92,6 +94,7 @@ export default function OurStoryPage() {
               src="/brand/valcura-mood-campaign-banner.jpg"
               alt="VALCURA - For Every Mood Campaign"
               fill
+              sizes="(max-width: 1024px) 100vw, 896px"
               className="object-cover"
             />
           </div>

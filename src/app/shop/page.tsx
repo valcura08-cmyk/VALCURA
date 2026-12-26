@@ -17,6 +17,7 @@ export default async function ShopAllFragrancesPage() {
           src="/editorial/explore-by-scents-banner-v4.jpg"
           alt="Explore By Scents - VALCURA"
           fill
+          sizes="100vw"
           className="object-cover object-[center_20%] opacity-85"
           priority
         />

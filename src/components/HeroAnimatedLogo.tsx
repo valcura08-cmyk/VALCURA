@@ -76,6 +76,7 @@ export default function HeroAnimatedLogo() {
               src="/brand/v-emblem-center.png"
               alt="VALCURA Emblem"
               fill
+              sizes="(max-width: 640px) 112px, 160px"
               className="object-contain drop-shadow-[0_4px_16px_rgba(0,0,0,0.08)] transition-transform duration-500 hover:scale-105"
               priority
             />
@@ -100,6 +101,7 @@ export default function HeroAnimatedLogo() {
                 src="/brand/val-left.png"
                 alt="VAL"
                 fill
+                sizes="(max-width: 640px) 96px, 140px"
                 className="object-contain object-right pointer-events-none"
                 priority
               />
@@ -121,6 +123,7 @@ export default function HeroAnimatedLogo() {
                 src="/brand/cura-right.png"
                 alt="CURA"
                 fill
+                sizes="(max-width: 640px) 136px, 180px"
                 className="object-contain object-left pointer-events-none"
                 priority
               />

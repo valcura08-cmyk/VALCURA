@@ -17,6 +17,7 @@ export default function CollectionsOverviewPage() {
           src="/editorial/explore-all-collections-banner.jpg"
           alt="Our Collections - VALCURA"
           fill
+          sizes="100vw"
           className="object-cover object-center opacity-85"
           priority
         />

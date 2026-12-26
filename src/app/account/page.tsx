@@ -507,6 +507,7 @@ export default function AccountPage() {
                                   src={getProductImage(item.productId)}
                                   alt={item.productName}
                                   fill
+                                  sizes="80px"
                                   className="object-cover"
                                 />
                               </div>

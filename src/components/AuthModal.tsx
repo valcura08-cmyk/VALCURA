@@ -123,6 +123,7 @@ export default function AuthModal() {
                 src="/brand/valcura-emblem-dark.png"
                 alt="VALCURA Emblem"
                 fill
+                sizes="28px"
                 className="object-contain"
               />
             </div>

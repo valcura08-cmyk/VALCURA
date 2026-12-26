@@ -935,6 +935,7 @@ export default function CheckoutClient({ products }: Props) {
                               src={item.image || '/products/cacao-citrine-1-v3.jpg'}
                               alt={item.name}
                               fill
+                              sizes="56px"
                               className="object-cover"
                             />
                           </div>
@@ -1015,6 +1016,7 @@ export default function CheckoutClient({ products }: Props) {
                             src={cacaoCitrine.images[0] || '/products/cacao-citrine-1-v3.jpg'}
                             alt={cacaoCitrine.name}
                             fill
+                            sizes="48px"
                             className="object-cover"
                           />
                         </div>
@@ -1040,6 +1042,7 @@ export default function CheckoutClient({ products }: Props) {
                             src={scarletPassage.images[0] || '/products/scarlet-passage.jpg'}
                             alt={scarletPassage.name}
                             fill
+                            sizes="48px"
                             className="object-cover"
                           />
                         </div>

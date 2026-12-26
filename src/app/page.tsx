@@ -3,7 +3,6 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import HeroAnimatedLogo from '@/components/HeroAnimatedLogo';
-import HomeRotatingBanner from '@/components/HomeRotatingBanner';
 
 export const metadata = {
   title: 'VALCURA | A Scent for Every Side of You',
@@ -14,13 +13,10 @@ export const metadata = {
 export default function HomePage() {
   return (
     <div className="bg-[#FAF7F2] text-[#110D09] overflow-hidden">
-      {/* 1. HERO OPENING: ANIMATED VALCURA LOGO (Adjusted Proportions) */}
+      {/* 1. HERO OPENING: ANIMATED VALCURA LOGO */}
       <HeroAnimatedLogo />
 
-      {/* 2. ROTATING BRAND BANNER: RECTANGULAR CAMPAIGN SHOWCASE WITH ARROWS */}
-      <HomeRotatingBanner />
-
-      {/* 3. DISCOVERY GATEWAYS: 3 SQUARE / RECTANGULAR BOXES (MOODS, SCENTS, ALL COLLECTIONS) */}
+      {/* 2. DISCOVERY GATEWAYS: 3 PORTALS (MOODS, SCENTS, ALL COLLECTIONS) */}
       <section id="discovery-gateways" className="py-4 sm:py-6 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
         <div className="text-center max-w-xl mx-auto mb-3 sm:mb-5 space-y-1">
           <span className="text-[10px] tracking-[0.25em] uppercase text-[#8C6D42] font-mono font-bold block">
@@ -155,6 +151,7 @@ export default function HomePage() {
               src="/brand/valcura-emblem-dark.png"
               alt="VALCURA Emblem"
               fill
+              sizes="28px"
               className="object-contain"
             />
           </div>

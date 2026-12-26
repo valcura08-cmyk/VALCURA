@@ -38,6 +38,7 @@ export default function RoastedZestPage() {
               src="/products/roasted-zest-teaser.jpg"
               alt="Roasted Zest"
               fill
+              sizes="(max-width: 640px) 224px, 256px"
               className="object-cover"
               priority
             />

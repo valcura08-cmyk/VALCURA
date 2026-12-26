@@ -109,6 +109,7 @@ export default function Navbar() {
                     src="/brand/valcura-emblem-dark.png"
                     alt="VALCURA Emblem"
                     fill
+                    sizes="32px"
                     className="object-contain"
                     priority
                   />
@@ -118,6 +119,7 @@ export default function Navbar() {
                     src="/brand/valcura-wordmark-dark.png"
                     alt="VALCURA"
                     fill
+                    sizes="128px"
                     className="object-contain"
                     priority
                   />
@@ -129,6 +131,7 @@ export default function Navbar() {
             <div className="flex items-center space-x-2.5 sm:space-x-6">
               {/* Search Icon */}
               <button
+                type="button"
                 onClick={() => setSearchOpen(true)}
                 className="text-[#110D09]/80 hover:text-[#A68455] transition-colors p-1"
                 aria-label="Search Fragrances"
@@ -219,6 +222,7 @@ export default function Navbar() {
                     src="/brand/valcura-emblem-dark.png"
                     alt="VALCURA Emblem"
                     fill
+                    sizes="24px"
                     className="object-contain"
                   />
                 </div>
@@ -227,11 +231,14 @@ export default function Navbar() {
                     src="/brand/valcura-wordmark-dark.png"
                     alt="VALCURA"
                     fill
+                    sizes="96px"
                     className="object-contain"
                   />
                 </div>
               </Link>
               <button
+                type="button"
+                aria-label="Close Navigation Menu"
                 onClick={() => setMobileMenuOpen(false)}
                 className="text-[#110D09]/70 hover:text-[#110D09] p-1"
               >
@@ -262,6 +269,12 @@ export default function Navbar() {
                   className="text-xs tracking-luxury uppercase text-[#8C6D42] hover:text-[#110D09] transition-colors font-medium"
                 >
                   Cacaoaveil
+                </Link>
+                <Link
+                  href="/collections/postcard-from-elsewhere"
+                  className="text-xs tracking-luxury uppercase text-[#8C6D42] hover:text-[#110D09] transition-colors font-medium"
+                >
+                  Postcard from Elsewhere (Coming Soon)
                 </Link>
                 <Link
                   href="/account"

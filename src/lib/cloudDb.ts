@@ -564,7 +564,24 @@ function mapCloudRowToProduct(r: any): Product {
   };
 }
 
+const PRODUCTS_CLOUD_CACHE_TTL_MS = 20_000;
+
+interface CloudProductsCacheEntry {
+  products: Product[];
+  expiresAt: number;
+}
+
+export function invalidateCloudProductsCache() {
+  const g = globalThis as unknown as { __valcuraCloudProductsCache?: CloudProductsCacheEntry | null };
+  g.__valcuraCloudProductsCache = null;
+}
+
 export async function getProductsFromCloud(): Promise<Product[]> {
+  const g = globalThis as unknown as { __valcuraCloudProductsCache?: CloudProductsCacheEntry | null };
+  if (g.__valcuraCloudProductsCache && Date.now() < g.__valcuraCloudProductsCache.expiresAt) {
+    return g.__valcuraCloudProductsCache.products;
+  }
+
   const config = getSupabaseConfig();
   if (!config) return [];
 
@@ -572,11 +589,17 @@ export async function getProductsFromCloud(): Promise<Product[]> {
     const res = await fetch(`${config.url}/rest/v1/products?select=*`, {
       headers: buildHeaders(config.key),
       cache: 'no-store',
+      signal: AbortSignal.timeout(1800),
     });
     if (res.ok) {
       const rows = await res.json();
       if (Array.isArray(rows) && rows.length > 0) {
-        return rows.map(mapCloudRowToProduct);
+        const mapped = rows.map(mapCloudRowToProduct);
+        g.__valcuraCloudProductsCache = {
+          products: mapped,
+          expiresAt: Date.now() + PRODUCTS_CLOUD_CACHE_TTL_MS,
+        };
+        return mapped;
       }
     }
     return [];
@@ -621,6 +644,9 @@ export async function syncProductToCloud(product: Product): Promise<boolean> {
       }),
       cache: 'no-store',
     });
+    if (res.ok) {
+      invalidateCloudProductsCache();
+    }
     return res.ok;
   } catch {
     return false;

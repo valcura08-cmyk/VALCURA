@@ -245,6 +245,7 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
                 src={mood.image}
                 alt={mood.title}
                 fill
+                sizes="(max-width: 1024px) 100vw, 42vw"
                 className="object-cover"
                 priority
               />
@@ -320,6 +321,7 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
                         src={product.images[0]}
                         alt={product.name}
                         fill
+                        sizes="280px"
                         className="object-cover transition-transform duration-500 group-hover:scale-105"
                         priority
                       />
@@ -438,6 +440,7 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
                       src={product.images[0]}
                       alt={product.name}
                       fill
+                      sizes="280px"
                       className={`object-cover opacity-95 transition-transform duration-500 ${
                         (product.collection || '').toLowerCase() === 'postcard from elsewhere'
                           ? 'blur-[3px] scale-105'
@@ -777,6 +780,7 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
                           src={quizResultProduct.images[0]}
                           alt={quizResultProduct.name}
                           fill
+                          sizes="(max-width: 640px) 100vw, 33vw"
                           className="object-cover"
                         />
                       </div>

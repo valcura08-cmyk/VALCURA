@@ -89,9 +89,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Restore & verify session against server cookie on initial mount
+  // Restore local session immediately for instant UI, then verify server cookie without blocking initial paint
   useEffect(() => {
     let active = true;
+    let hasCachedUser = false;
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.email) {
+          hasCachedUser = true;
+          setUser({ ...parsed, provider: 'email' });
+          fetchOrdersForEmail(parsed.email);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+
     const initAuth = async () => {
       try {
         const res = await fetch('/api/auth', { method: 'GET' });
@@ -108,31 +124,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             return;
           }
         }
-        // Clear stale local session if server cookie is missing/expired
         if (active && res.status === 401) {
           localStorage.removeItem(STORAGE_KEY);
           setUser(null);
           return;
         }
       } catch {
-        // Fall back to local cache only on network error
-        try {
-          const saved = localStorage.getItem(STORAGE_KEY);
-          if (saved && active) {
-            const parsed = JSON.parse(saved);
-            if (parsed && parsed.email) {
-              setUser({ ...parsed, provider: 'email' });
-              fetchOrdersForEmail(parsed.email);
-            }
-          }
-        } catch {
-          // ignore
-        }
+        // Offline / network error already fell back cleanly to cached state
       }
     };
-    initAuth();
+
+    const delayMs = hasCachedUser ? 0 : 120;
+    const timer = setTimeout(() => {
+      if (active) void initAuth();
+    }, delayMs);
+
     return () => {
       active = false;
+      clearTimeout(timer);
     };
   }, []);
 
