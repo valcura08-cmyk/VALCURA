@@ -25,7 +25,6 @@ import {
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/lib/db';
-import RazorpayPaymentButton from '@/components/RazorpayPaymentButton';
 
 interface Props {
   product: Product;
@@ -510,13 +509,6 @@ export default function ProductDetailClient({ product }: Props) {
                       </>
                     )}
                   </button>
-                </div>
-
-                <div className="pt-2 border-t border-[#EDE6DA] space-y-2 text-center">
-                  <span className="text-[10px] uppercase tracking-[0.18em] text-[#8C8073] block">
-                    Or Quick Pay via Razorpay
-                  </span>
-                  <RazorpayPaymentButton buttonId="pl_UGmBLnT5HXFufw" />
                 </div>
 
                 <p className="text-[11px] text-[#7D7165] text-center pt-1">

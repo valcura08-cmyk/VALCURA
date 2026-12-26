@@ -18,11 +18,16 @@ import {
   ChevronDown,
   Search,
   Check,
+  ShieldCheck,
+  Smartphone,
+  CreditCard,
+  Building2,
+  MapPin,
+  RotateCcw,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { Product } from '@/lib/db';
-import RazorpayPaymentButton from '@/components/RazorpayPaymentButton';
 import {
   ALL_INDIAN_STATES,
   getCitiesForState,
@@ -256,6 +261,7 @@ export default function CheckoutClient({ products }: Props) {
   // UI & Payment State
   const [rzpScriptLoaded, setRzpScriptLoaded] = useState(false);
   const [showFieldErrors, setShowFieldErrors] = useState(false);
+  const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({});
   const [processingStage, setProcessingStage] = useState<
     'idle' | 'creating_order' | 'opening_gateway' | 'verifying_payment' | 'success'
   >('idle');
@@ -267,6 +273,70 @@ export default function CheckoutClient({ products }: Props) {
   } | null>(null);
 
   const prefilledEmailRef = useRef<string | null>(null);
+  const draftHydratedRef = useRef(false);
+
+  const markTouched = (field: string) => {
+    setTouchedFields((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+  };
+
+  const shouldShowError = (field: string) =>
+    Boolean((showFieldErrors || touchedFields[field]) && smartReport.errors[field]);
+
+  const handleClearDetails = () => {
+    setFullName('');
+    setEmail('');
+    setPhone('');
+    setAddressLine1('');
+    setPincode('');
+    setSelectedState('');
+    setCity('');
+    setPinDetectedInfo(null);
+    setPinLookupError('');
+    setTouchedFields({});
+    setShowFieldErrors(false);
+    setErrorMsg('');
+    try {
+      sessionStorage.removeItem('valcura_checkout_draft');
+    } catch {}
+  };
+
+  useEffect(() => {
+    if (draftHydratedRef.current) return;
+    draftHydratedRef.current = true;
+    try {
+      const saved = sessionStorage.getItem('valcura_checkout_draft');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          if (parsed.fullName) setFullName((p) => p || parsed.fullName);
+          if (parsed.email) setEmail((p) => p || parsed.email);
+          if (parsed.phone) setPhone((p) => p || normalizeIndianMobile(parsed.phone));
+          if (parsed.addressLine1) setAddressLine1((p) => p || parsed.addressLine1);
+          if (parsed.selectedState) setSelectedState((p) => p || parsed.selectedState);
+          if (parsed.city) setCity((p) => p || parsed.city);
+          if (parsed.pincode) setPincode((p) => p || parsed.pincode);
+        }
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (!draftHydratedRef.current) return;
+    try {
+      sessionStorage.setItem(
+        'valcura_checkout_draft',
+        JSON.stringify({
+          fullName,
+          email,
+          phone,
+          addressLine1,
+          pincode,
+          selectedState,
+          city,
+        })
+      );
+    } catch {}
+  }, [fullName, email, phone, addressLine1, pincode, selectedState, city]);
 
   useEffect(() => {
     if (user && prefilledEmailRef.current !== user.email) {
@@ -286,6 +356,41 @@ export default function CheckoutClient({ products }: Props) {
       setRzpScriptLoaded(true);
     }
   }, []);
+
+  const ensureRazorpayLoaded = async (): Promise<boolean> => {
+    if (typeof window !== 'undefined' && window.Razorpay) {
+      setRzpScriptLoaded(true);
+      return true;
+    }
+    return new Promise((resolve) => {
+      const existing = document.querySelector<HTMLScriptElement>(
+        'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+      );
+      if (existing) {
+        const timeout = window.setTimeout(() => resolve(Boolean(window.Razorpay)), 4000);
+        existing.addEventListener('load', () => {
+          window.clearTimeout(timeout);
+          setRzpScriptLoaded(Boolean(window.Razorpay));
+          resolve(Boolean(window.Razorpay));
+        });
+        existing.addEventListener('error', () => {
+          window.clearTimeout(timeout);
+          resolve(false);
+        });
+        return;
+      }
+
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.async = true;
+      script.onload = () => {
+        setRzpScriptLoaded(Boolean(window.Razorpay));
+        resolve(Boolean(window.Razorpay));
+      };
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
 
   // Automatically detect State & City when 6-digit Indian PIN code is entered
   useEffect(() => {
@@ -404,16 +509,28 @@ export default function CheckoutClient({ products }: Props) {
     }
 
     if (!smartReport.valid) {
+      const orderedKeys = ['fullName', 'email', 'phone', 'addressLine1', 'pincode', 'state', 'city'];
+      const firstInvalidKey = orderedKeys.find((k) => Boolean(smartReport.errors[k]));
       const firstError =
+        (firstInvalidKey && smartReport.errors[firstInvalidKey]) ||
         Object.values(smartReport.errors)[0] ||
         'Please complete all mandatory customer details accurately.';
       setErrorMsg(firstError);
+      if (firstInvalidKey && typeof document !== 'undefined') {
+        const el = document.querySelector<HTMLElement>(`[data-field="${firstInvalidKey}"]`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const focusable = el.querySelector<HTMLElement>('input, button');
+          focusable?.focus({ preventScroll: true });
+        }
+      }
       return;
     }
 
-    if (!window.Razorpay && !rzpScriptLoaded) {
+    const sdkReady = await ensureRazorpayLoaded();
+    if (!sdkReady || !window.Razorpay) {
       setErrorMsg(
-        'Razorpay secure payment gateway is loading. Please wait a second and try again.'
+        'Could not connect to Razorpay secure gateway. Please check your internet connection and retry.'
       );
       return;
     }
@@ -556,6 +673,9 @@ export default function CheckoutClient({ products }: Props) {
             if (verifyData.order) {
               saveOrderToAccount(verifyData.order);
             }
+            try {
+              sessionStorage.removeItem('valcura_checkout_draft');
+            } catch {}
             clearCart();
             router.push(
               verifyData.redirectUrl ||
@@ -637,44 +757,127 @@ export default function CheckoutClient({ products }: Props) {
 
       {/* Main Container */}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
-        <div className="mb-6 sm:mb-7">
-          <h1 className="text-2xl sm:text-3xl font-serif font-medium tracking-wide text-[#1C1611]">
-            Checkout
-          </h1>
-          <p className="text-xs text-[#6E6358] mt-1">
-            Fast, encrypted checkout · Pan-India complimentary delivery.
-          </p>
+        <div className="mb-6 sm:mb-7 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-serif font-medium tracking-wide text-[#1C1611]">
+              Checkout
+            </h1>
+            <p className="text-xs text-[#6E6358] mt-1">
+              Fast, encrypted checkout · Pan-India complimentary delivery.
+            </p>
+          </div>
+
+          {/* Subtle 2-step flow indicator */}
+          <div className="inline-flex items-center gap-2 text-[11px] bg-[#FDFBF8] border border-[#EAE1D3] rounded-full px-3.5 py-1.5 w-fit">
+            <span className="inline-flex items-center gap-1 font-medium text-[#1C1611]">
+              <span
+                className={`w-4 h-4 rounded-full text-[10px] inline-flex items-center justify-center ${
+                  smartReport.valid
+                    ? 'bg-[#4A6B53] text-white'
+                    : 'bg-[#1C1611] text-[#FAF7F2]'
+                }`}
+              >
+                {smartReport.valid ? '✓' : '1'}
+              </span>
+              Details
+            </span>
+            <span className="text-[#C7BBA9]">→</span>
+            <span
+              className={`inline-flex items-center gap-1 ${
+                smartReport.valid ? 'font-medium text-[#1C1611]' : 'text-[#8C8073]'
+              }`}
+            >
+              <span
+                className={`w-4 h-4 rounded-full text-[10px] inline-flex items-center justify-center ${
+                  smartReport.valid
+                    ? 'bg-[#1C1611] text-[#FAF7F2]'
+                    : 'bg-[#EFE8DC] text-[#7D7165]'
+                }`}
+              >
+                2
+              </span>
+              Razorpay Pay
+            </span>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-          {/* LEFT COLUMN: Clean Delivery + Standard & Express Razorpay */}
-          <div className="lg:col-span-7 space-y-5">
-            <form onSubmit={handleRazorpayCheckout} noValidate className="space-y-5">
-              {/* DELIVERY DETAILS CARD */}
+        <form onSubmit={handleRazorpayCheckout} noValidate>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            {/* LEFT COLUMN: Details Filling & Native Razorpay Checkout */}
+            <div className="lg:col-span-7 space-y-5">
+              {/* STEP 1: DELIVERY DETAILS CARD */}
               <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm">
-                <h2 className="text-base font-serif text-[#1C1611] pb-3 border-b border-[#EFE8DC]">
-                  Delivery Details
-                </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#EFE8DC]">
+                  <div>
+                    <h2 className="text-base font-serif text-[#1C1611]">
+                      1. Delivery Details
+                    </h2>
+                    {user && (
+                      <p className="text-[11px] text-[#7D7165] mt-0.5">
+                        Signed in as {user.email}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-[11px] px-2.5 py-1 rounded-full border font-medium ${
+                        smartReport.valid
+                          ? 'bg-emerald-50/80 border-emerald-200 text-[#3F6349]'
+                          : 'bg-[#FAF7F2] border-[#E4DACB] text-[#7D7165]'
+                      }`}
+                    >
+                      {smartReport.valid
+                        ? 'All details ready ✓'
+                        : `${smartReport.checks.filter((c) => c.passed).length}/4 Ready`}
+                    </span>
+
+                    {(fullName || email || phone || addressLine1 || pincode) && (
+                      <button
+                        type="button"
+                        onClick={handleClearDetails}
+                        className="inline-flex items-center gap-1 text-[11px] text-[#7D7165] hover:text-[#1C1611] px-2 py-1 rounded-lg hover:bg-[#FAF7F2] transition-colors cursor-pointer"
+                        title="Clear saved fields to enter a new recipient"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Reset</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {/* Full Name */}
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-[#5E544A] mb-1.5">
-                      Full Name
-                    </label>
+                  <div className="sm:col-span-2" data-field="fullName">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label
+                        htmlFor="checkout-full-name"
+                        className="block text-xs font-medium text-[#5E544A]"
+                      >
+                        Full Name
+                      </label>
+                      {fullName.trim().length >= 2 && !smartReport.errors.fullName && (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#4A6B53]" />
+                      )}
+                    </div>
                     <input
+                      id="checkout-full-name"
+                      name="fullName"
                       type="text"
+                      autoComplete="name"
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Full name for delivery"
+                      onBlur={() => markTouched('fullName')}
+                      aria-invalid={shouldShowError('fullName')}
+                      placeholder="Recipient full name for delivery"
                       className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none focus:ring-2 focus:ring-[#8C6D42]/15 transition-all duration-200 ${
-                        showFieldErrors && smartReport.errors.fullName
+                        shouldShowError('fullName')
                           ? 'bg-rose-50/40 border-rose-300 focus:border-rose-500'
                           : 'bg-[#FAF7F2] border-[#E4DACB] focus:border-[#1C1611] focus:bg-white'
                       }`}
                     />
-                    {showFieldErrors && smartReport.errors.fullName && (
+                    {shouldShowError('fullName') && (
                       <p className="text-[11px] text-rose-600 mt-1">
                         {smartReport.errors.fullName}
                       </p>
@@ -682,18 +885,31 @@ export default function CheckoutClient({ products }: Props) {
                   </div>
 
                   {/* Email */}
-                  <div>
-                    <label className="block text-xs font-medium text-[#5E544A] mb-1.5">
-                      Email Address
-                    </label>
+                  <div data-field="email">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label
+                        htmlFor="checkout-email"
+                        className="block text-xs font-medium text-[#5E544A]"
+                      >
+                        Email Address
+                      </label>
+                      {email.trim() && !smartReport.errors.email && (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#4A6B53]" />
+                      )}
+                    </div>
                     <input
+                      id="checkout-email"
+                      name="email"
                       type="email"
+                      autoComplete="email"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
+                      onBlur={() => markTouched('email')}
+                      aria-invalid={shouldShowError('email')}
                       placeholder="you@domain.com"
                       className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none focus:ring-2 focus:ring-[#8C6D42]/15 transition-all duration-200 ${
-                        showFieldErrors && smartReport.errors.email
+                        shouldShowError('email')
                           ? 'bg-rose-50/40 border-rose-300 focus:border-rose-500'
                           : 'bg-[#FAF7F2] border-[#E4DACB] focus:border-[#1C1611] focus:bg-white'
                       }`}
@@ -707,7 +923,7 @@ export default function CheckoutClient({ products }: Props) {
                         Use {smartReport.emailSuggestion}?
                       </button>
                     )}
-                    {showFieldErrors && smartReport.errors.email && (
+                    {shouldShowError('email') && (
                       <p className="text-[11px] text-rose-600 mt-1">
                         {smartReport.errors.email}
                       </p>
@@ -715,16 +931,24 @@ export default function CheckoutClient({ products }: Props) {
                   </div>
 
                   {/* Indian +91 Mobile */}
-                  <div>
+                  <div data-field="phone">
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-xs font-medium text-[#5E544A]">
+                      <label
+                        htmlFor="checkout-phone"
+                        className="block text-xs font-medium text-[#5E544A]"
+                      >
                         Mobile Number
                       </label>
                       <span
-                        className={`text-[11px] ${
-                          phoneDigitsCount === 10 ? 'text-[#4A6B53] font-medium' : 'text-[#8C8073]'
+                        className={`text-[11px] inline-flex items-center gap-1 ${
+                          phoneDigitsCount === 10 && !smartReport.errors.phone
+                            ? 'text-[#4A6B53] font-medium'
+                            : 'text-[#8C8073]'
                         }`}
                       >
+                        {phoneDigitsCount === 10 && !smartReport.errors.phone && (
+                          <CheckCircle2 className="w-3 h-3" />
+                        )}
                         {phoneDigitsCount}/10
                       </span>
                     </div>
@@ -733,23 +957,28 @@ export default function CheckoutClient({ products }: Props) {
                         +91
                       </span>
                       <input
+                        id="checkout-phone"
+                        name="phone"
                         type="tel"
                         inputMode="numeric"
+                        autoComplete="tel-national"
                         required
                         maxLength={10}
                         value={phone}
                         onChange={(e) =>
                           setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
                         }
+                        onBlur={() => markTouched('phone')}
+                        aria-invalid={shouldShowError('phone')}
                         placeholder="10-digit mobile"
                         className={`w-full rounded-r-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none focus:ring-2 focus:ring-[#8C6D42]/15 transition-all duration-200 ${
-                          showFieldErrors && smartReport.errors.phone
+                          shouldShowError('phone')
                             ? 'bg-rose-50/40 border-rose-300 focus:border-rose-500'
                             : 'bg-[#FAF7F2] border-[#E4DACB] focus:border-[#1C1611] focus:bg-white'
                         }`}
                       />
                     </div>
-                    {showFieldErrors && smartReport.errors.phone && (
+                    {shouldShowError('phone') && (
                       <p className="text-[11px] text-rose-600 mt-1">
                         {smartReport.errors.phone}
                       </p>
@@ -757,23 +986,36 @@ export default function CheckoutClient({ products }: Props) {
                   </div>
 
                   {/* Street Address */}
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-[#5E544A] mb-1.5">
-                      Delivery Address
-                    </label>
+                  <div className="sm:col-span-2" data-field="addressLine1">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label
+                        htmlFor="checkout-address"
+                        className="block text-xs font-medium text-[#5E544A]"
+                      >
+                        Delivery Address
+                      </label>
+                      {addressLine1.trim().length >= 6 && !smartReport.errors.addressLine1 && (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#4A6B53]" />
+                      )}
+                    </div>
                     <input
+                      id="checkout-address"
+                      name="addressLine1"
                       type="text"
+                      autoComplete="street-address"
                       required
                       value={addressLine1}
                       onChange={(e) => setAddressLine1(e.target.value)}
+                      onBlur={() => markTouched('addressLine1')}
+                      aria-invalid={shouldShowError('addressLine1')}
                       placeholder="House / Flat No., Building, Street & Landmark"
                       className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none focus:ring-2 focus:ring-[#8C6D42]/15 transition-all duration-200 ${
-                        showFieldErrors && smartReport.errors.addressLine1
+                        shouldShowError('addressLine1')
                           ? 'bg-rose-50/40 border-rose-300 focus:border-rose-500'
                           : 'bg-[#FAF7F2] border-[#E4DACB] focus:border-[#1C1611] focus:bg-white'
                       }`}
                     />
-                    {showFieldErrors && smartReport.errors.addressLine1 && (
+                    {shouldShowError('addressLine1') && (
                       <p className="text-[11px] text-rose-600 mt-1">
                         {smartReport.errors.addressLine1}
                       </p>
@@ -781,37 +1023,46 @@ export default function CheckoutClient({ products }: Props) {
                   </div>
 
                   {/* 6-Digit PIN Auto-Detect */}
-                  <div className="sm:col-span-2">
+                  <div className="sm:col-span-2" data-field="pincode">
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-xs font-medium text-[#5E544A]">
+                      <label
+                        htmlFor="checkout-pincode"
+                        className="block text-xs font-medium text-[#5E544A]"
+                      >
                         PIN Code
                       </label>
                       {pinLookupLoading && (
                         <span className="inline-flex items-center gap-1 text-[11px] text-[#8C6D42]">
                           <Loader2 className="w-3 h-3 animate-spin" />
-                          Detecting...
+                          Detecting region...
                         </span>
                       )}
                       {!pinLookupLoading && pinDetectedInfo && (
                         <span className="inline-flex items-center gap-1 text-[11px] text-[#4A6B53] font-medium">
                           <CheckCircle2 className="w-3 h-3" />
+                          {pinDetectedInfo.postOffice ? `${pinDetectedInfo.postOffice}, ` : ''}
                           {pinDetectedInfo.city}, {pinDetectedInfo.state}
                         </span>
                       )}
                     </div>
 
                     <input
+                      id="checkout-pincode"
+                      name="pincode"
                       type="text"
                       inputMode="numeric"
+                      autoComplete="postal-code"
                       required
                       maxLength={6}
                       value={pincode}
                       onChange={(e) =>
                         setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))
                       }
+                      onBlur={() => markTouched('pincode')}
+                      aria-invalid={Boolean(shouldShowError('pincode') || pinLookupError)}
                       placeholder="6-digit PIN code (auto-fills city & state)"
                       className={`w-full rounded-xl px-3.5 py-2.5 text-xs text-[#1C1611] border focus:outline-none focus:ring-2 focus:ring-[#8C6D42]/15 transition-all duration-200 ${
-                        (showFieldErrors && smartReport.errors.pincode) || pinLookupError
+                        shouldShowError('pincode') || pinLookupError
                           ? 'bg-rose-50/40 border-rose-300 focus:border-rose-500'
                           : 'bg-[#FAF7F2] border-[#E4DACB] focus:border-[#1C1611] focus:bg-white'
                       }`}
@@ -819,7 +1070,7 @@ export default function CheckoutClient({ products }: Props) {
                     {pinLookupError && (
                       <p className="text-[11px] text-rose-600 mt-1">{pinLookupError}</p>
                     )}
-                    {showFieldErrors && smartReport.errors.pincode && !pinLookupError && (
+                    {shouldShowError('pincode') && !pinLookupError && (
                       <p className="text-[11px] text-rose-600 mt-1">
                         {smartReport.errors.pincode}
                       </p>
@@ -827,32 +1078,83 @@ export default function CheckoutClient({ products }: Props) {
                   </div>
 
                   {/* State Dropdown */}
-                  <ScrollSelect
-                    label="State"
-                    placeholder="Select State"
-                    searchPlaceholder="Search Indian State..."
-                    value={selectedState}
-                    options={ALL_INDIAN_STATES}
-                    error={showFieldErrors ? smartReport.errors.state : undefined}
-                    onChange={handleStateChange}
-                  />
+                  <div data-field="state">
+                    <ScrollSelect
+                      label="State"
+                      placeholder="Select State"
+                      searchPlaceholder="Search Indian State..."
+                      value={selectedState}
+                      options={ALL_INDIAN_STATES}
+                      error={shouldShowError('state') ? smartReport.errors.state : undefined}
+                      onChange={(val) => {
+                        markTouched('state');
+                        handleStateChange(val);
+                      }}
+                    />
+                  </div>
 
                   {/* City Dropdown */}
-                  <ScrollSelect
-                    label="City"
-                    placeholder={selectedState ? 'Select City' : 'Select State First'}
-                    searchPlaceholder="Search city..."
-                    value={city}
-                    options={availableCities}
-                    disabled={!selectedState}
-                    error={showFieldErrors ? smartReport.errors.city : undefined}
-                    onChange={(val) => setCity(val)}
-                  />
+                  <div data-field="city">
+                    <ScrollSelect
+                      label="City"
+                      placeholder={selectedState ? 'Select City' : 'Select State First'}
+                      searchPlaceholder="Search city..."
+                      value={city}
+                      options={availableCities}
+                      disabled={!selectedState}
+                      error={shouldShowError('city') ? smartReport.errors.city : undefined}
+                      onChange={(val) => {
+                        markTouched('city');
+                        setCity(val);
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* CLEAN PAYMENT ACTION */}
-              <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-6 space-y-3.5 shadow-sm">
+              {/* STEP 2: NATIVE RAZORPAY SECURE PAYMENT */}
+              <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm">
+                <div className="flex items-center justify-between pb-3 border-b border-[#EFE8DC]">
+                  <h2 className="text-base font-serif text-[#1C1611]">
+                    2. Payment
+                  </h2>
+                  <span className="inline-flex items-center gap-1 text-[11px] text-[#3F6349] bg-emerald-50/80 border border-emerald-200 px-2.5 py-0.5 rounded-full font-medium">
+                    <ShieldCheck className="w-3 h-3" />
+                    256-bit Encrypted
+                  </span>
+                </div>
+
+                {/* Live Delivery Preview Strip once Details are complete */}
+                {smartReport.valid && (
+                  <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E6DDD0] flex items-start gap-2.5 text-xs">
+                    <MapPin className="w-4 h-4 text-[#4A6B53] shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <p className="font-medium text-[#1C1611] truncate">
+                        Delivering to {fullName.trim()} · +91 {normalizeIndianMobile(phone)}
+                      </p>
+                      <p className="text-[11px] text-[#6E6358] truncate">
+                        {addressLine1.trim()}, {city.trim()}, {selectedState.trim()} — {pincode.trim()}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Supported Payment Options via Razorpay Checkout Modal */}
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE1D3] flex items-center justify-center gap-1.5 text-[11px] text-[#4E453C] font-medium">
+                    <Smartphone className="w-3.5 h-3.5 text-[#8C6D42] shrink-0" />
+                    <span className="truncate">UPI / QR</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE1D3] flex items-center justify-center gap-1.5 text-[11px] text-[#4E453C] font-medium">
+                    <CreditCard className="w-3.5 h-3.5 text-[#8C6D42] shrink-0" />
+                    <span className="truncate">Cards</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE1D3] flex items-center justify-center gap-1.5 text-[11px] text-[#4E453C] font-medium">
+                    <Building2 className="w-3.5 h-3.5 text-[#8C6D42] shrink-0" />
+                    <span className="truncate">NetBanking</span>
+                  </div>
+                </div>
+
                 {errorMsg && (
                   <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200 text-rose-800 text-xs flex items-start gap-2 animate-fade-in">
                     <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
@@ -878,26 +1180,17 @@ export default function CheckoutClient({ products }: Props) {
                   ) : (
                     <>
                       <Lock className="w-3.5 h-3.5 text-[#DFCBB5]" />
-                      <span>Pay ₹{totalPayableAmount}</span>
+                      <span>Pay ₹{totalPayableAmount} via Razorpay</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
                 </button>
 
-                <p className="text-[11px] text-[#7D7165] text-center">
-                  UPI, Cards, NetBanking &amp; Wallets via Razorpay
+                <p className="text-[11px] text-[#7D7165] text-center leading-relaxed">
+                  Opens official Razorpay checkout (GPay, PhonePe, Paytm, Visa/Mastercard, NetBanking &amp; Wallets) right on this page.
                 </p>
               </div>
-            </form>
-
-            {/* EXPRESS RAZORPAY PAYMENT BUTTON */}
-            <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-4 sm:p-5 space-y-2.5 shadow-sm text-center">
-              <span className="text-[10px] uppercase tracking-[0.18em] text-[#8C8073] block">
-                Or Instant Pay with Razorpay Button
-              </span>
-              <RazorpayPaymentButton buttonId="pl_UGmBLnT5HXFufw" />
             </div>
-          </div>
 
             {/* RIGHT COLUMN: Calm Minimal Order Summary */}
             <div className="lg:col-span-5">
@@ -1090,6 +1383,7 @@ export default function CheckoutClient({ products }: Props) {
               </div>
             </div>
           </div>
+        </form>
       </main>
     </div>
   );
