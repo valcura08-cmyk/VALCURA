@@ -17,6 +17,12 @@ function Remove-WorkspaceJunk {
                 Write-Host "Removed junk file: $($_.FullName)" -ForegroundColor DarkYellow
             }
     }
+    if (Test-Path "scripts/clean-unused.mjs") {
+        node scripts/clean-unused.mjs --fix
+        if ($LASTEXITCODE -ne 0) {
+            throw "Unused modules detected! Clean them before deploying."
+        }
+    }
 }
 
 function Invoke-ValcuraSync {

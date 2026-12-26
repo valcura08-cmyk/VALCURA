@@ -50,8 +50,8 @@ const PRODUCT_PROFILES: Record<string, ProductCopyProfile> = {
         alt: 'VALCURA Cacao Citrine - Golden Hour Marble Still Life',
       },
       {
-        src: '/products/cacao-citrine-2-v3.jpg',
-        alt: 'VALCURA Cacao Citrine - Gilded Mirror and Silk Display',
+        src: '/products/cacao-citrine-2-v4.jpg',
+        alt: 'VALCURA Cacao Citrine - Authentic Bottle & Box Showcase',
       },
       {
         src: '/products/cacao-citrine-3-v3.jpg',

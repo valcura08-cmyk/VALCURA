@@ -39,6 +39,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Unused Assets, Code & Junk Pipeline Check
+        run: npm run clean:check
+
       - name: Run TypeScript typecheck
         run: npm run typecheck
 
