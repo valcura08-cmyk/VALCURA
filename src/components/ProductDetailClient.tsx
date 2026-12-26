@@ -81,7 +81,7 @@ const PRODUCT_PROFILES: Record<string, ProductCopyProfile> = {
         alt: 'VALCURA Scarlet Passage - Crimson Silk & Pomegranate Still Life',
       },
       {
-        src: '/editorial/postcard-from-elsewhere.jpg',
+        src: '/editorial/postcard-from-elsewhere-clean.jpg',
         alt: 'VALCURA Postcard from Elsewhere - Scarlet Passage Editorial Composition',
       },
     ],

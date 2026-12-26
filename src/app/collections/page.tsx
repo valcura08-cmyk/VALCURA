@@ -98,7 +98,7 @@ export default function CollectionsOverviewPage() {
           >
             <div className="relative aspect-[4/3] w-full bg-[#F4ECE1] overflow-hidden">
               <Image
-                src="/editorial/postcard-from-elsewhere.jpg"
+                src="/editorial/postcard-from-elsewhere-clean.jpg"
                 alt="Postcard from Elsewhere by VALCURA"
                 fill
                 sizes="(max-width: 640px) 100vw, 250px"

@@ -1,6 +1,6 @@
 import React from 'react';
 import { getEffectiveProducts } from '@/lib/cloudDb';
-import CacaoCitrineClient from '@/components/CacaoCitrineClient';
+import ProductDetailClient from '@/components/ProductDetailClient';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,5 +14,5 @@ export default async function CacaoCitrineProductPage() {
   const products = await getEffectiveProducts();
   const product = products.find((p) => p.id === 'cacao-citrine') || products[0];
 
-  return <CacaoCitrineClient product={product} />;
+  return <ProductDetailClient product={product} />;
 }

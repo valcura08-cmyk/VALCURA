@@ -23,7 +23,7 @@ export default async function PostcardCollectionPage() {
       {/* Warm Soft Collection Hero */}
       <section className="relative w-full h-[180px] sm:h-[230px] lg:h-[270px] bg-[#1C1611] overflow-hidden">
         <Image
-          src="/editorial/postcard-from-elsewhere.jpg"
+          src="/editorial/postcard-from-elsewhere-clean.jpg"
           alt="Postcard from Elsewhere - VALCURA Collection"
           fill
           className="object-cover object-center opacity-80"
