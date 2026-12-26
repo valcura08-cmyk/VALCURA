@@ -195,7 +195,7 @@ export function evaluateFragranceRecommendation(
   // Generate intelligent explanation
   const noteDesc =
     bestProduct.id === 'scarlet-passage'
-      ? 'crimson saffron, Damascus rose & velvet amber'
+      ? 'red and dark berries, jasmine, violet & amber woods'
       : answers.notes === 'Creamy and Nutty'
       ? 'creamy chocolate & vanilla nuance'
       : answers.notes === 'Citrus and Fresh'
@@ -207,7 +207,7 @@ export function evaluateFragranceRecommendation(
 
   const explanation =
     bestProduct.id === 'scarlet-passage'
-      ? `Based on your preference for ${moodDesc} impressions suited for ${occasionDesc}, Scarlet Passage from Postcard from Elsewhere is your signature match. Its composition opens with crimson saffron and blood orange before folding into spiced Damascus rose, pomegranate, and velvet amber.`
+      ? `Based on your preference for ${moodDesc} impressions suited for ${occasionDesc}, Scarlet Passage from Postcard from Elsewhere is your signature match. Its composition opens with red and dark berries before folding into jasmine and violet over a smooth base of amber, musk, and woods.`
       : `Based on your preference for ${moodDesc} impressions suited for ${occasionDesc}, ${bestProduct.name} is an exceptional match. Its composition features bright citrus freshness evolving seamlessly into comforting creamy chocolate and vanilla — delivering the ${answers.direction.toLowerCase()} character you desire.`;
 
   return {

@@ -75,9 +75,8 @@ export default async function PostcardCollectionPage() {
                   alt={product.name}
                   fill
                   sizes="(max-width: 640px) 100vw, 320px"
-                  className="object-cover blur-md scale-110 opacity-90 transition-transform duration-500 group-hover:scale-115"
+                  className="object-cover blur-[3px] scale-105 opacity-95 transition-transform duration-500 group-hover:scale-110"
                 />
-                <div className="absolute inset-0 bg-[#FAF7F2]/20 backdrop-blur-[2px]" />
                 <div className="absolute top-2.5 left-2.5">
                   <span className="text-[9px] font-mono tracking-widest uppercase px-2.5 py-0.5 bg-[#FAF7F2]/95 text-[#1C1611] border border-[#DED4C6] rounded-full font-medium">
                     {product.category} · {product.volume}
@@ -98,9 +97,11 @@ export default async function PostcardCollectionPage() {
                   <h2 className="text-lg sm:text-xl font-serif font-medium tracking-wide text-[#1C1611] group-hover:text-[#8C6D42] transition-colors">
                     {product.name}
                   </h2>
-                  <p className="text-xs text-[#6E6358] line-clamp-2 font-light">
-                    {product.shortDescription || 'In slow maceration — arriving soon.'}
-                  </p>
+                  {product.shortDescription && (
+                    <p className="text-xs text-[#6E6358] line-clamp-2 font-light">
+                      {product.shortDescription}
+                    </p>
+                  )}
                 </div>
 
                 <div className="pt-3 border-t border-[#EDE6DA]">

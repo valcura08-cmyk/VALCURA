@@ -74,24 +74,24 @@ const PRODUCT_PROFILES: Record<string, ProductCopyProfile> = {
   'scarlet-passage': {
     collectionSlug: '/collections/postcard-from-elsewhere',
     tagline:
-      'Sun-warmed saffron & blood orange folding into spiced Damascus rose, pomegranate skin, and velvet amber.',
+      'Red and dark berries unfolding into luminous jasmine and violet over a smooth base of amber, musk, and woods.',
     gallery: [
       {
         src: '/products/scarlet-passage.jpg',
-        alt: 'VALCURA Scarlet Passage - Crimson Silk & Pomegranate Still Life',
+        alt: 'VALCURA Scarlet Passage - Postcard from Elsewhere Still Life',
       },
       {
         src: '/editorial/postcard-from-elsewhere-clean.jpg',
-        alt: 'VALCURA Postcard from Elsewhere - Scarlet Passage Editorial Composition',
+        alt: 'VALCURA Postcard from Elsewhere - Editorial Still Life',
       },
     ],
     notes: {
-      top: 'Crimson Saffron & Blood Orange',
-      heart: 'Spiced Damask Rose & Pomegranate',
-      base: 'Velvet Amber & Warm Cedar',
+      top: 'Red & Dark Berries (Strawberry, Raspberry, Blackberry, Blueberry, Blackcurrant)',
+      heart: 'Jasmine & Violet',
+      base: 'Amber, Musk & Woods',
     },
     sillageDetail:
-      'Expressive velvet sillage opening with bright blood orange before settling into rose, saffron & amber.',
+      'Luminous fruity-floral sillage opening with crisp red & dark berries before settling into jasmine, violet, amber, musk & woods.',
     moodOrder: ['after-hours', 'light-up', 'coffee-date', 'little-indulgence', 'slow-moments'],
   },
 };

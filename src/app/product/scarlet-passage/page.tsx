@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 export const metadata = {
   title: 'Scarlet Passage (Coming Soon) | VALCURA',
   description:
-    'Scarlet Passage from Postcard from Elsewhere by VALCURA — saffron, blood orange, spiced Damascus rose, pomegranate & velvet amber. Coming Soon.',
+    'Scarlet Passage from Postcard from Elsewhere by VALCURA — Red and dark berries, jasmine and violet, over amber, musk, and woods. Coming Soon.',
 };
 
 export default function ScarletPassageProductPage() {
@@ -38,7 +38,7 @@ export default function ScarletPassageProductPage() {
         </Link>
       </div>
 
-      {/* Soft Minimal Coming Soon Card with Blurred Perfume Reveal */}
+      {/* Soft Minimal Coming Soon Card with Light Teaser Blur */}
       <div className="max-w-xl mx-auto px-4 pt-10 sm:pt-14">
         <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-6 sm:p-10 text-center space-y-6 shadow-sm">
           <div className="relative w-56 sm:w-64 aspect-square mx-auto bg-[#F4EEE4] border border-[#EAE1D3] rounded-2xl overflow-hidden shadow-sm">
@@ -47,10 +47,9 @@ export default function ScarletPassageProductPage() {
               alt="Scarlet Passage - Postcard from Elsewhere"
               fill
               sizes="(max-width: 640px) 224px, 256px"
-              className="object-cover blur-md scale-110 opacity-90"
+              className="object-cover blur-[3px] scale-105 opacity-95"
               priority
             />
-            <div className="absolute inset-0 bg-[#FAF7F2]/20 backdrop-blur-[2px]" />
             <div className="absolute top-2.5 left-2.5">
               <span className="text-[10px] tracking-widest uppercase px-2.5 py-0.5 bg-[#FAF7F2]/95 text-[#1C1611] border border-[#DED4C6] rounded-full font-medium">
                 Unisex · 50 ML
@@ -58,7 +57,7 @@ export default function ScarletPassageProductPage() {
             </div>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             <span className="text-[10px] tracking-[0.2em] uppercase text-[#8C6D42] font-medium block">
               Postcard from Elsewhere
             </span>
@@ -67,18 +66,38 @@ export default function ScarletPassageProductPage() {
               Scarlet Passage
             </h1>
 
-            <p className="text-xs sm:text-sm text-[#5E544A] leading-relaxed font-light max-w-sm mx-auto">
-              Crimson saffron, blood orange, spiced Damascus rose &amp; velvet amber — currently in private preparation.
-            </p>
-
             <div className="pt-1">
               <span className="inline-block py-1.5 px-5 bg-[#F5EFE6] border border-[#E2D8C9] text-[11px] tracking-[0.18em] uppercase text-[#7D613D] font-medium rounded-full">
                 Coming Soon
               </span>
             </div>
+
+            {/* Clean Pyramid Notes */}
+            <div className="mt-4 pt-4 border-t border-[#EDE6DA] divide-y divide-[#EFE8DC] text-left font-serif text-sm max-w-md mx-auto">
+              <div className="flex items-baseline gap-3 py-2">
+                <span className="text-[10px] uppercase tracking-widest text-[#8C6D42] w-20 shrink-0 font-sans">
+                  Top Notes
+                </span>
+                <span className="text-[#1C1611]">
+                  Red and dark berries (strawberry, raspberry, blackberry, blueberry, blackcurrant)
+                </span>
+              </div>
+              <div className="flex items-baseline gap-3 py-2">
+                <span className="text-[10px] uppercase tracking-widest text-[#8C6D42] w-20 shrink-0 font-sans">
+                  Heart Notes
+                </span>
+                <span className="text-[#1C1611]">Jasmine and violet</span>
+              </div>
+              <div className="flex items-baseline gap-3 py-2">
+                <span className="text-[10px] uppercase tracking-widest text-[#8C6D42] w-20 shrink-0 font-sans">
+                  Base Notes
+                </span>
+                <span className="text-[#1C1611]">Amber, musk, and woods</span>
+              </div>
+            </div>
           </div>
 
-          <div className="pt-5 border-t border-[#EDE6DA] flex flex-col sm:flex-row items-center justify-center gap-3">
+          <div className="pt-4 border-t border-[#EDE6DA] flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
               href="/product/cacao-citrine"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#1C1611] hover:bg-[#7D613D] text-[#FAF7F2] text-xs tracking-[0.18em] uppercase py-3 px-6 rounded-xl font-medium transition-colors"

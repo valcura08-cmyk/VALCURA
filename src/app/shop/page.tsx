@@ -134,15 +134,12 @@ export default async function ShopAllFragrancesPage() {
                     alt={product.name}
                     fill
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 33vw, 400px"
-                    className={`object-cover opacity-90 ${
+                    className={`object-cover opacity-95 ${
                       (product.collection || '').toLowerCase() === 'postcard from elsewhere'
-                        ? 'blur-md scale-110'
+                        ? 'blur-[3px] scale-105'
                         : ''
                     }`}
                   />
-                  {(product.collection || '').toLowerCase() === 'postcard from elsewhere' && (
-                    <div className="absolute inset-0 bg-[#FAF7F2]/15 backdrop-blur-[1px]" />
-                  )}
                   <div className="absolute top-2 left-2">
                     <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-white/90 text-[#110D09] border border-[#D5CDC2] font-bold rounded-full">
                       {product.category}

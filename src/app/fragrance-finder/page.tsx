@@ -188,7 +188,7 @@ export default function FragranceFinderPage() {
                 className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E8DFD3] hover:border-[#8C6D42] transition-colors flex items-center gap-3"
               >
                 <div className="relative w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-[#F4ECE1]">
-                  <Image src="/products/scarlet-passage.jpg" alt="Scarlet Passage" fill sizes="48px" className="object-cover blur-sm scale-110 opacity-90" />
+                  <Image src="/products/scarlet-passage.jpg" alt="Scarlet Passage" fill sizes="48px" className="object-cover blur-[2px] scale-105 opacity-95" />
                 </div>
                 <div className="min-w-0">
                   <span className="text-[9px] font-mono uppercase tracking-wider text-[#8C6D42] block">Coming Soon · Postcard from Elsewhere</span>

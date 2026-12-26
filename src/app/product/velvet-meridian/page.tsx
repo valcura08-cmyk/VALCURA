@@ -5,8 +5,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 
 export const metadata = {
   title: 'Velvet Meridian (Coming Soon) | VALCURA',
-  description:
-    'Velvet Meridian from Postcard from Elsewhere by VALCURA — softly balanced iris veil, cardamom mist, and skin musk. Coming Soon.',
+  description: 'Velvet Meridian from Postcard from Elsewhere by VALCURA — Coming Soon.',
 };
 
 export default function VelvetMeridianPage() {
@@ -38,7 +37,7 @@ export default function VelvetMeridianPage() {
         </Link>
       </div>
 
-      {/* Soft Minimal Coming Soon Card */}
+      {/* Soft Minimal Coming Soon Card - Name + Coming Soon only */}
       <div className="max-w-xl mx-auto px-4 pt-10 sm:pt-14">
         <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-6 sm:p-10 text-center space-y-6 shadow-sm">
           <div className="relative w-56 sm:w-64 aspect-square mx-auto bg-[#F4EEE4] border border-[#EAE1D3] rounded-2xl overflow-hidden shadow-sm">
@@ -47,10 +46,9 @@ export default function VelvetMeridianPage() {
               alt="Velvet Meridian - Postcard from Elsewhere"
               fill
               sizes="(max-width: 640px) 224px, 256px"
-              className="object-cover blur-md scale-110 opacity-90"
+              className="object-cover blur-[3px] scale-105 opacity-95"
               priority
             />
-            <div className="absolute inset-0 bg-[#FAF7F2]/20 backdrop-blur-[2px]" />
             <div className="absolute top-2.5 left-2.5">
               <span className="text-[10px] tracking-widest uppercase px-2.5 py-0.5 bg-[#FAF7F2]/95 text-[#1C1611] border border-[#DED4C6] rounded-full font-medium">
                 Unisex · 50 ML
@@ -66,10 +64,6 @@ export default function VelvetMeridianPage() {
             <h1 className="text-3xl sm:text-4xl font-serif font-medium tracking-wide text-[#1C1611]">
               Velvet Meridian
             </h1>
-
-            <p className="text-xs sm:text-sm text-[#5E544A] leading-relaxed font-light max-w-sm mx-auto">
-              Cardamom mist, powdery iris, and warm velvet sandalwood—currently resting in slow maceration.
-            </p>
 
             <div className="pt-1">
               <span className="inline-block py-1.5 px-5 bg-[#F5EFE6] border border-[#E2D8C9] text-[11px] tracking-[0.18em] uppercase text-[#7D613D] font-medium rounded-full">

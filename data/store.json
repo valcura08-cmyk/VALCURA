@@ -100,11 +100,11 @@
       "images": [
         "/products/scarlet-passage.jpg"
       ],
-      "shortDescription": "Sun-warmed saffron & blood orange folding into spiced Damascus rose, pomegranate skin, and velvet amber.",
+      "shortDescription": "Red and dark berries unfolding into luminous jasmine and violet over a smooth base of amber, musk, and woods.",
       "notes": [
-        "Crimson Saffron & Blood Orange",
-        "Spiced Damask Rose & Pomegranate",
-        "Velvet Amber & Warm Cedar"
+        "Red & Dark Berries (Strawberry, Raspberry, Blackberry, Blueberry, Blackcurrant)",
+        "Jasmine & Violet",
+        "Amber, Musk & Woods"
       ],
       "inventory": 0,
       "featured": false
@@ -128,12 +128,8 @@
       "images": [
         "/products/velvet-meridian-teaser.jpg"
       ],
-      "shortDescription": "Soft iris veil, warm cardamom mist, and skin-musk stillness crafted for quiet horizons.",
-      "notes": [
-        "Cardamom Mist & Bergamot",
-        "Powdery Iris & White Tea",
-        "Velvet Musk & Soft Sandalwood"
-      ],
+      "shortDescription": "",
+      "notes": [],
       "inventory": 0,
       "featured": false
     }
