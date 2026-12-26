@@ -47,9 +47,10 @@ export default function VelvetMeridianPage() {
               alt="Velvet Meridian - Postcard from Elsewhere"
               fill
               sizes="(max-width: 640px) 224px, 256px"
-              className="object-cover"
+              className="object-cover blur-md scale-110 opacity-90"
               priority
             />
+            <div className="absolute inset-0 bg-[#FAF7F2]/20 backdrop-blur-[2px]" />
             <div className="absolute top-2.5 left-2.5">
               <span className="text-[10px] tracking-widest uppercase px-2.5 py-0.5 bg-[#FAF7F2]/95 text-[#1C1611] border border-[#DED4C6] rounded-full font-medium">
                 Unisex · 50 ML
@@ -79,10 +80,10 @@ export default function VelvetMeridianPage() {
 
           <div className="pt-5 border-t border-[#EDE6DA] flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
-              href="/product/scarlet-passage"
+              href="/product/cacao-citrine"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#1C1611] hover:bg-[#7D613D] text-[#FAF7F2] text-xs tracking-[0.18em] uppercase py-3 px-6 rounded-xl font-medium transition-colors"
             >
-              <span>Shop Scarlet Passage</span>
+              <span>Discover Cacao Citrine</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
             <Link

@@ -87,19 +87,18 @@
       "collection": "Postcard from Elsewhere",
       "category": "Unisex",
       "volume": "50 ML",
-      "status": "Available",
-      "isAvailable": true,
+      "status": "Coming Soon",
+      "isAvailable": false,
       "isPreorder": false,
-      "isComingSoon": false,
-      "standardPrice": 599,
-      "fullPrice": 499,
-      "preorderFullPrice": 499,
-      "reserveTotal": 499,
-      "depositToday": 499,
-      "balanceRemaining": 0,
+      "isComingSoon": true,
+      "standardPrice": null,
+      "fullPrice": null,
+      "preorderFullPrice": null,
+      "reserveTotal": null,
+      "depositToday": null,
+      "balanceRemaining": null,
       "images": [
-        "/products/scarlet-passage.jpg",
-        "/editorial/postcard-from-elsewhere.jpg"
+        "/products/scarlet-passage.jpg"
       ],
       "shortDescription": "Sun-warmed saffron & blood orange folding into spiced Damascus rose, pomegranate skin, and velvet amber.",
       "notes": [
@@ -107,8 +106,8 @@
         "Spiced Damask Rose & Pomegranate",
         "Velvet Amber & Warm Cedar"
       ],
-      "inventory": 100,
-      "featured": true
+      "inventory": 0,
+      "featured": false
     },
     {
       "id": "velvet-meridian",
@@ -164,9 +163,10 @@
       "recommendedProductId": "cacao-citrine",
       "recommendedProductIds": [
         "cacao-citrine",
-        "silken-sambac"
+        "silken-sambac",
+        "velvet-meridian"
       ],
-      "storySnippet": "For quiet mornings bathed in soft golden sun and the comfort of your favourite corner. Silken Sambac is formulated for personal tranquility, blending dewy white sambac petals with delicate cocoa butter and airy silk musks."
+      "storySnippet": "For quiet mornings bathed in soft golden sun and the comfort of your favourite corner. Cacao Citrine softens effortlessly on skin while upcoming florals and musks await release."
     },
     {
       "id": "after-hours",
@@ -175,13 +175,13 @@
       "visualDirection": "An evening dinner setting, chocolate dessert, intimate conversations and sophisticated ambience.",
       "description": "For evenings that deserve a little more character.",
       "image": "/moods/after-hours.jpg",
-      "recommendedProductId": "scarlet-passage",
+      "recommendedProductId": "cacao-citrine",
       "recommendedProductIds": [
-        "scarlet-passage",
         "cacao-citrine",
+        "scarlet-passage",
         "roasted-zest"
       ],
-      "storySnippet": "As dusk descends and the atmosphere deepens, an evening calls for quiet confidence and magnetic warmth. Scarlet Passage unfolds with crimson saffron and Damascus rose over velvet amber, alongside the sparkling cacao glow of Cacao Citrine."
+      "storySnippet": "As dusk descends and the atmosphere deepens, an evening calls for quiet confidence and magnetic warmth — grounded by the warm cocoa glow of Cacao Citrine alongside upcoming Scarlet Passage."
     },
     {
       "id": "little-indulgence",
@@ -197,7 +197,7 @@
         "silken-sambac",
         "roasted-zest"
       ],
-      "storySnippet": "An exquisite sensory celebration of everyday luxury and unhurried pleasure — bringing together creamy citrus and chocolate in Cacao Citrine alongside spiced damask rose and amber in Scarlet Passage."
+      "storySnippet": "An exquisite sensory celebration of everyday luxury and unhurried pleasure — led by creamy citrus and chocolate in Cacao Citrine, with upcoming releases coming soon."
     },
     {
       "id": "light-up",
@@ -206,13 +206,13 @@
       "visualDirection": "A flick of flame illuminating glossy red lips, midnight allure, and spontaneous sparks.",
       "description": "For electric nights sparked by bold confidence and magnetic warmth.",
       "image": "/moods/light-up.jpg",
-      "recommendedProductId": "scarlet-passage",
+      "recommendedProductId": "cacao-citrine",
       "recommendedProductIds": [
-        "scarlet-passage",
         "cacao-citrine",
+        "scarlet-passage",
         "roasted-zest"
       ],
-      "storySnippet": "A sudden spark in the velvet dark. Scarlet Passage radiates with spiced Damascus rose, pomegranate, and crimson saffron over glowing amber, paired with the vibrant cocoa warmth of Cacao Citrine."
+      "storySnippet": "A sudden spark in the velvet dark. Cacao Citrine captures luminous contrast while upcoming Scarlet Passage and Roasted Zest prepare to join the house."
     }
   ],
   "orders": [

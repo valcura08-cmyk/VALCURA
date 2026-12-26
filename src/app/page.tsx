@@ -134,7 +134,7 @@ export default function HomePage() {
                   Explore All Collections
                 </h3>
                 <p className="text-[11px] sm:text-xs text-[#110D09]/70 font-light leading-relaxed line-clamp-2">
-                  Discover Cacaoaveil and Postcard from Elsewhere — curated scent chapters featuring Cacao Citrine &amp; Scarlet Passage.
+                  Discover our signature Cacaoaveil Collection and upcoming Postcard from Elsewhere (Coming Soon).
                 </p>
               </div>
 

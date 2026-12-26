@@ -328,9 +328,9 @@ export default function Navbar() {
                 {(() => {
                   const searchableTags = [
                     { name: 'Cacao Citrine', keywords: 'cacao citrine perfume citrus chocolate vanilla 50ml', href: '/product/cacao-citrine' },
-                    { name: 'Scarlet Passage', keywords: 'scarlet passage perfume saffron blood orange pomegranate damask rose amber 50ml postcard', href: '/product/scarlet-passage' },
+                    { name: 'Scarlet Passage (Coming Soon)', keywords: 'scarlet passage perfume coming soon saffron blood orange pomegranate damask rose amber postcard', href: '/product/scarlet-passage' },
                     { name: 'Velvet Meridian (Coming Soon)', keywords: 'velvet meridian coming soon postcard elsewhere cardamom iris sandalwood', href: '/product/velvet-meridian' },
-                    { name: 'Postcard from Elsewhere', keywords: 'postcard from elsewhere collection scarlet passage velvet meridian', href: '/collections/postcard-from-elsewhere' },
+                    { name: 'Postcard from Elsewhere (Coming Soon)', keywords: 'postcard from elsewhere coming soon collection scarlet passage velvet meridian', href: '/collections/postcard-from-elsewhere' },
                     { name: 'Cacaoaveil Collection', keywords: 'cacaoaveil collection trilogy', href: '/collections/cacaoaveil' },
                     { name: 'Calabrian Bergamot', keywords: 'bergamot citrus top note fresh', href: '/product/cacao-citrine' },
                     { name: 'Crimson Saffron & Rose', keywords: 'saffron blood orange pomegranate damask rose amber', href: '/product/scarlet-passage' },

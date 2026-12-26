@@ -91,10 +91,10 @@ export default function CollectionsOverviewPage() {
             </div>
           </Link>
 
-          {/* Postcard from Elsewhere */}
+          {/* Postcard from Elsewhere - Coming Soon */}
           <Link
             href="/collections/postcard-from-elsewhere"
-            className="group w-full max-w-[250px] bg-[#FAF6EE] border border-[#E8DFD3] hover:border-[#110D09] rounded-2xl transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-0.5 overflow-hidden flex flex-col"
+            className="group w-full max-w-[250px] bg-[#FAF6EE] border border-[#E8DFD3] hover:border-[#8C6D42] rounded-2xl transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-0.5 overflow-hidden flex flex-col"
           >
             <div className="relative aspect-[4/3] w-full bg-[#F4ECE1] overflow-hidden">
               <Image
@@ -102,9 +102,14 @@ export default function CollectionsOverviewPage() {
                 alt="Postcard from Elsewhere by VALCURA"
                 fill
                 sizes="(max-width: 640px) 100vw, 250px"
-                className="object-cover transition-transform duration-500 group-hover:scale-105"
+                className="object-cover transition-transform duration-500 group-hover:scale-105 opacity-90"
                 priority
               />
+              <div className="absolute top-2.5 left-2.5">
+                <span className="text-[9px] font-mono tracking-widest uppercase px-2.5 py-0.5 bg-[#FAF7F2]/95 text-[#7D613D] border border-[#DED4C6] rounded-full font-bold">
+                  Coming Soon
+                </span>
+              </div>
             </div>
 
             <div className="p-3.5 flex flex-col text-center space-y-1 bg-[#FAF6EE] flex-1 justify-between">
@@ -113,7 +118,7 @@ export default function CollectionsOverviewPage() {
                   Postcard from Elsewhere
                 </h3>
                 <p className="text-[10px] font-mono text-[#8C6D42] uppercase tracking-wider">
-                  2 Fragrances · 50 ML EDP
+                  2 Fragrances · Coming Soon
                 </p>
                 <p className="text-[11px] text-[#5E544A] font-light leading-snug pt-0.5">
                   Scarlet Passage · Velvet Meridian
@@ -121,8 +126,8 @@ export default function CollectionsOverviewPage() {
               </div>
 
               <div className="pt-2">
-                <div className="w-full inline-flex items-center justify-center space-x-1 py-1.5 px-3 bg-[#110D09] group-hover:bg-[#8C6D42] text-[#FAF7F2] text-[10px] font-mono font-bold uppercase tracking-wider rounded-lg transition-all duration-200">
-                  <span>Open Collection</span>
+                <div className="w-full inline-flex items-center justify-center space-x-1 py-1.5 px-3 bg-[#F5EFE6] group-hover:bg-[#110D09] text-[#7D613D] group-hover:text-[#FAF7F2] border border-[#E2D8C9] text-[10px] font-mono font-bold uppercase tracking-wider rounded-lg transition-all duration-200">
+                  <span>Coming Soon · Preview</span>
                   <ArrowRight className="w-2.5 h-2.5 transition-transform group-hover:translate-x-0.5" />
                 </div>
               </div>

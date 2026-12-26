@@ -438,8 +438,15 @@ export default function MoodDetailPageClient({ mood, recommendedProducts }: Prop
                       src={product.images[0]}
                       alt={product.name}
                       fill
-                      className="object-cover opacity-90 transition-transform duration-500 group-hover:scale-105"
+                      className={`object-cover opacity-90 transition-transform duration-500 ${
+                        (product.collection || '').toLowerCase() === 'postcard from elsewhere'
+                          ? 'blur-md scale-110'
+                          : 'group-hover:scale-105'
+                      }`}
                     />
+                    {(product.collection || '').toLowerCase() === 'postcard from elsewhere' && (
+                      <div className="absolute inset-0 bg-[#FAF7F2]/15 backdrop-blur-[1px]" />
+                    )}
                     <div className="absolute top-2 left-2">
                       <span className="text-[8px] font-mono tracking-widest uppercase px-2 py-0.5 bg-[#FAF7F2]/95 text-[#110D09] border border-[#D5CDC2] rounded-full font-bold">
                         {product.category}
