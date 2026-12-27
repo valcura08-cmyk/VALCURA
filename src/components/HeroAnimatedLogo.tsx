@@ -39,13 +39,13 @@ export default function HeroAnimatedLogo() {
   const isCtaVisible = stage >= 3;
 
   return (
-    <section className="relative flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 text-center pt-5 sm:pt-6 pb-5 sm:pb-6 overflow-hidden bg-[#FBF3E5]">
+    <section className="relative flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 text-center pt-3 sm:pt-4 pb-3 sm:pb-4 overflow-hidden bg-[#FBF3E5]">
       
       {/* Soft Vignette Gradients */}
       <div className="absolute inset-0 bg-gradient-to-b from-[#FBF3E5]/40 via-transparent to-[#FBF3E5] pointer-events-none" />
 
       {/* Replay Pill Button (Discreet, Top Right) */}
-      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-30">
+      <div className="absolute top-3 right-3 sm:top-4 sm:right-6 z-30">
         <button
           type="button"
           onClick={handleReplay}
@@ -62,7 +62,7 @@ export default function HeroAnimatedLogo() {
         {/* ============================================================ */}
         {/* HERO LOGO: ADJUSTED PROPORTIONED V EMBLEM + POP OUT VALCURA */}
         {/* ============================================================ */}
-        <div className="relative flex flex-col items-center justify-center w-full my-1.5 select-none">
+        <div className="relative flex flex-col items-center justify-center w-full my-1 select-none">
           
           {/* 1. TOP: THE ICONIC V EMBLEM (Refined Size) */}
           <div
@@ -83,7 +83,7 @@ export default function HeroAnimatedLogo() {
           </div>
 
           {/* 2. BELOW THE LOGO: "VAL" and "CURA" POP OUT DOWNWARDS (Refined Height) */}
-          <div className="relative flex items-center justify-center h-7 sm:h-9 md:h-10 lg:h-11 w-full max-w-xs sm:max-w-sm md:max-w-md -mt-1 sm:-mt-1.5 z-10 overflow-visible">
+          <div className="relative flex items-center justify-center h-7 sm:h-9 md:h-10 w-full max-w-xs sm:max-w-sm md:max-w-md -mt-1 sm:-mt-1.5 z-10 overflow-visible">
             
             {/* "VAL" POPS DOWN-LEFT */}
             <div
@@ -134,7 +134,7 @@ export default function HeroAnimatedLogo() {
 
         {/* Brand Tagline: "A scent for every side of you." */}
         <div
-          className={`mt-2.5 sm:mt-3 max-w-lg transition-all duration-1000 ease-out ${
+          className={`mt-2 max-w-lg transition-all duration-1000 ease-out ${
             isTaglineVisible
               ? 'opacity-100 translate-y-0 filter-none'
               : 'opacity-0 translate-y-3 blur-sm'
@@ -147,7 +147,7 @@ export default function HeroAnimatedLogo() {
 
         {/* Primary CTAs: Explore By Scents & Explore By Moods */}
         <div
-          className={`mt-4 sm:mt-5 flex flex-col sm:flex-row items-center gap-3 transition-all duration-700 ease-out ${
+          className={`mt-3.5 sm:mt-4 flex flex-col sm:flex-row items-center gap-3 transition-all duration-700 ease-out ${
             isCtaVisible
               ? 'opacity-100 translate-y-0'
               : 'opacity-0 translate-y-3'
@@ -155,41 +155,19 @@ export default function HeroAnimatedLogo() {
         >
           <Link
             href="/shop"
-            className="w-full sm:w-auto btn-luxury-primary flex items-center justify-center space-x-2.5 group px-6 py-3 text-xs shadow-md hover:shadow-lg cursor-pointer"
+            className="w-full sm:w-auto btn-luxury-primary flex items-center justify-center space-x-2.5 group px-6 py-2.5 text-xs shadow-md hover:shadow-lg cursor-pointer"
           >
             <span>Explore By Scents</span>
             <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
           </Link>
           <Link
             href="/moods"
-            className="w-full sm:w-auto btn-luxury-outline flex items-center justify-center space-x-2 px-6 py-3 text-xs bg-white/70 hover:bg-white cursor-pointer"
+            className="w-full sm:w-auto btn-luxury-outline flex items-center justify-center space-x-2 px-6 py-2.5 text-xs bg-white/70 hover:bg-white cursor-pointer"
           >
             <Compass className="w-3.5 h-3.5 text-[#8C6D42]" />
             <span>Explore By Moods</span>
           </Link>
         </div>
-
-        {/* Scroll Down Indicator - Positioned cleanly below CTAs with no overlap */}
-        <button
-          type="button"
-          onClick={() => {
-            const target = document.getElementById('discovery-gateways');
-            if (target) {
-              target.scrollIntoView({ behavior: 'smooth' });
-            } else {
-              window.scrollTo({ top: window.innerHeight * 0.75, behavior: 'smooth' });
-            }
-          }}
-          className={`mt-5 sm:mt-6 flex flex-col items-center space-y-1.5 transition-all duration-700 cursor-pointer group ${
-            isCtaVisible ? 'opacity-60 hover:opacity-100' : 'opacity-0'
-          }`}
-          title="Scroll down to discover"
-        >
-          <span className="text-[9px] sm:text-[10px] tracking-luxury uppercase text-[#18120E]/60 font-mono group-hover:text-[#8C6D42] transition-colors">
-            Scroll To Discover
-          </span>
-          <div className="w-px h-6 sm:h-8 bg-gradient-to-b from-[#18120E] to-transparent animate-pulse group-hover:from-[#8C6D42]" />
-        </button>
       </div>
     </section>
   );

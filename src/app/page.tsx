@@ -30,7 +30,7 @@ export default async function HomePage() {
       <HomeCacaoBanner initialProduct={cacaoCitrine} />
 
       {/* 3. DISCOVERY GATEWAYS: 3 PORTALS (MOODS, SCENTS, ALL COLLECTIONS) */}
-      <section id="discovery-gateways" className="py-4 sm:py-6 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+      <section id="discovery-gateways" className="pt-2 pb-5 sm:pt-3 sm:pb-6 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
         <div className="text-center max-w-xl mx-auto mb-3 sm:mb-5 space-y-1">
           <span className="text-[10px] tracking-[0.25em] uppercase text-[#8C6D42] font-mono font-bold block">
             Begin Your Fragrance Journey
