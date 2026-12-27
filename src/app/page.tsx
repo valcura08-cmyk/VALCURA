@@ -3,6 +3,10 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import HeroAnimatedLogo from '@/components/HeroAnimatedLogo';
+import HomeCacaoBanner from '@/components/HomeCacaoBanner';
+import { getEffectiveProducts } from '@/lib/cloudDb';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'VALCURA | A Scent for Every Side of You',
@@ -10,13 +14,22 @@ export const metadata = {
     'VALCURA is a modern fragrance house built around individuality, moods, and personal expression. Explore by moods, explore by scents, and discover Cacaoaveil.',
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  const products = await getEffectiveProducts();
+  const cacaoCitrine =
+    products.find((p) => p.id === 'cacao-citrine' || p.slug === 'cacao-citrine') ||
+    products[0] ||
+    null;
+
   return (
     <div className="bg-[#FAF7F2] text-[#110D09] overflow-hidden">
       {/* 1. HERO OPENING: ANIMATED VALCURA LOGO */}
       <HeroAnimatedLogo />
 
-      {/* 2. DISCOVERY GATEWAYS: 3 PORTALS (MOODS, SCENTS, ALL COLLECTIONS) */}
+      {/* 2. CAMPAIGN BANNER: BACKEND-CONNECTED CACAO AVEIL FEATURE */}
+      <HomeCacaoBanner initialProduct={cacaoCitrine} />
+
+      {/* 3. DISCOVERY GATEWAYS: 3 PORTALS (MOODS, SCENTS, ALL COLLECTIONS) */}
       <section id="discovery-gateways" className="py-4 sm:py-6 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
         <div className="text-center max-w-xl mx-auto mb-3 sm:mb-5 space-y-1">
           <span className="text-[10px] tracking-[0.25em] uppercase text-[#8C6D42] font-mono font-bold block">
