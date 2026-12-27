@@ -76,11 +76,11 @@ export default function HomePage() {
           >
             <div className="relative aspect-[16/10] sm:aspect-[4/3] bg-[#F4ECE1] overflow-hidden">
               <Image
-                src="/editorial/explore-by-scents-banner-v4.jpg"
+                src="/editorial/explore-by-scents-banner-v5.jpg"
                 alt="Explore By Scents - VALCURA"
                 fill
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 33vw, 380px"
-                className="object-cover object-[center_20%] transition-transform duration-700 group-hover:scale-105"
+                className="object-cover object-[center_52%] transition-transform duration-700 group-hover:scale-105"
                 priority
               />
             </div>
