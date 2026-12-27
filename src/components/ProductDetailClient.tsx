@@ -8,10 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowRight,
-  Heart,
-  MessageCircle,
-  Share2,
-  Bookmark,
   Check,
   ShoppingBag,
   Bell,
@@ -153,9 +149,6 @@ export default function ProductDetailClient({ product }: Props) {
 
   // Editorial mood gallery state
   const [activeMoodIndex, setActiveMoodIndex] = useState(0);
-  const [isLiked, setIsLiked] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
-  const [shareFeedback, setShareFeedback] = useState(false);
 
   const fallbackCollectionSlug = product.collection?.toLowerCase().includes('postcard')
     ? '/collections/postcard-from-elsewhere'
@@ -206,25 +199,6 @@ export default function ProductDetailClient({ product }: Props) {
 
   const handlePrevMood = () => {
     setActiveMoodIndex((prev) => (prev - 1 + moodSlides.length) % moodSlides.length);
-  };
-
-  const handleShare = async () => {
-    const shareUrl = `https://www.valcura.shop/product/${product.slug}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `${product.name} — VALCURA`,
-          text: `${moodSlides[activeMoodIndex].tag}: ${product.name} — For Every Mood.`,
-          url: shareUrl,
-        });
-      } catch {
-        // share dialog cancelled
-      }
-    } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(shareUrl);
-      setShareFeedback(true);
-      setTimeout(() => setShareFeedback(false), 2000);
-    }
   };
 
   const handleAddToCart = () => {
@@ -663,7 +637,7 @@ export default function ProductDetailClient({ product }: Props) {
                               className="object-contain p-0.5 invert"
                             />
                           </div>
-                          <span className="text-[11px] font-medium text-[#1C1611] truncate">valcura__</span>
+                          <span className="text-[11px] font-medium text-[#1C1611] truncate">valcura.fragnances</span>
                         </div>
 
                         <div className="flex items-center space-x-1 shrink-0">
@@ -695,41 +669,6 @@ export default function ProductDetailClient({ product }: Props) {
                           sizes="(max-width: 640px) 100vw, 40vw"
                           className="object-cover transition-opacity duration-500"
                         />
-                      </div>
-
-                      <div className="p-2 bg-white flex items-center justify-between text-[#1C1611] border-t border-[#EFE8DC]">
-                        <div className="flex items-center space-x-2.5">
-                          <button
-                            type="button"
-                            onClick={() => setIsLiked(!isLiked)}
-                            className={`transition-colors cursor-pointer ${isLiked ? 'text-rose-600' : 'hover:text-[#8C6D42]'}`}
-                            aria-label="Like"
-                          >
-                            <Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-rose-600' : ''}`} />
-                          </button>
-                          <Link href={`/moods/${moodSlides[activeMoodIndex].slug}`} aria-label="Explore mood">
-                            <MessageCircle className="w-3.5 h-3.5 hover:text-[#8C6D42]" />
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={handleShare}
-                            aria-label="Share"
-                            className="cursor-pointer"
-                          >
-                            <Share2 className="w-3.5 h-3.5 hover:text-[#8C6D42]" />
-                          </button>
-                          {shareFeedback && (
-                            <span className="text-[10px] text-[#4A6B53]">Copied</span>
-                          )}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setIsSaved(!isSaved)}
-                          className={`transition-colors cursor-pointer ${isSaved ? 'text-[#8C6D42]' : 'hover:text-[#8C6D42]'}`}
-                          aria-label="Save"
-                        >
-                          <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-[#8C6D42]' : ''}`} />
-                        </button>
                       </div>
                     </div>
                   </div>
