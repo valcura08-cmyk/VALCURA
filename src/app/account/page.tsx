@@ -113,7 +113,7 @@ export default function AccountPage() {
   };
 
   const getProductImage = (productId: string) => {
-    if (productId === 'cacao-citrine') return '/products/cacao-citrine-1-v3.jpg';
+    if (productId === 'cacao-citrine') return '/products/cacao-citrine-2-v4.jpg';
     if (productId === 'scarlet-passage') return '/products/scarlet-passage.jpg';
     if (productId === 'velvet-meridian') return '/products/velvet-meridian-teaser.jpg';
     if (productId === 'silken-sambac') return '/products/silken-sambac-teaser.jpg';

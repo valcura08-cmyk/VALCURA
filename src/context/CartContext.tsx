@@ -75,7 +75,7 @@ function normalizeCartItem(raw: AddToCartInput): CartItem {
     productId: raw.productId,
     name: raw.name,
     slug: raw.slug || raw.productId,
-    image: raw.image || '/products/cacao-citrine-1-v3.jpg',
+    image: raw.image || '/products/cacao-citrine-2-v4.jpg',
     category: raw.category,
     volume: raw.volume,
     quantity: Math.max(1, Math.min(10, Number(raw.quantity) || 1)),

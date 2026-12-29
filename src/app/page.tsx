@@ -2,7 +2,6 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
-import HeroAnimatedLogo from '@/components/HeroAnimatedLogo';
 import HomeCacaoBanner from '@/components/HomeCacaoBanner';
 import { getEffectiveProducts } from '@/lib/cloudDb';
 
@@ -23,13 +22,10 @@ export default async function HomePage() {
 
   return (
     <div className="bg-[#FAF7F2] text-[#110D09] overflow-hidden">
-      {/* 1. HERO OPENING: ANIMATED VALCURA LOGO */}
-      <HeroAnimatedLogo />
-
-      {/* 2. CAMPAIGN BANNER: BACKEND-CONNECTED CACAO AVEIL FEATURE */}
+      {/* 1. CAMPAIGN BANNER: BACKEND-CONNECTED CACAO AVEIL FEATURE */}
       <HomeCacaoBanner initialProduct={cacaoCitrine} />
 
-      {/* 3. DISCOVERY GATEWAYS: 3 PORTALS (MOODS, SCENTS, ALL COLLECTIONS) */}
+      {/* 2. DISCOVERY GATEWAYS: 3 PORTALS (MOODS, SCENTS, ALL COLLECTIONS) */}
       <section id="discovery-gateways" className="pt-2 pb-5 sm:pt-3 sm:pb-6 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
         <div className="text-center max-w-xl mx-auto mb-3 sm:mb-5 space-y-1">
           <span className="text-[10px] tracking-[0.25em] uppercase text-[#8C6D42] font-mono font-bold block">

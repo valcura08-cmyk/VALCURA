@@ -12,7 +12,7 @@ interface HomeCacaoBannerProps {
 export default function HomeCacaoBanner({ initialProduct }: HomeCacaoBannerProps) {
   const [product, setProduct] = useState<Product | null>(initialProduct);
 
-  // Sync live backend stock & price cleanly without adding extra UI bars
+  // Sync live backend stock & price cleanly
   useEffect(() => {
     let active = true;
     fetch('/api/products?id=cacao-citrine', { cache: 'no-store' })
@@ -23,7 +23,7 @@ export default function HomeCacaoBanner({ initialProduct }: HomeCacaoBannerProps
         }
       })
       .catch(() => {
-        // Ignore network errors cleanly and retain SSR state
+        // Fallback smoothly to SSR state
       });
     return () => {
       active = false;
@@ -39,19 +39,19 @@ export default function HomeCacaoBanner({ initialProduct }: HomeCacaoBannerProps
   return (
     <section
       aria-label="Cacao Aveil Featured Banner"
-      className="px-3 sm:px-6 lg:px-8 w-full max-w-4xl mx-auto mt-1 mb-3 sm:mb-4"
+      className="px-3 sm:px-6 lg:px-8 w-full max-w-[820px] mx-auto pt-3 sm:pt-5 mb-2 sm:mb-3"
     >
-      <div className="relative w-full aspect-[1024/419] rounded-xl sm:rounded-2xl overflow-hidden border border-[#E8DFD3] shadow-[0_10px_30px_-12px_rgba(17,13,9,0.16)] hover:border-[#8C6D42] transition-colors duration-500 bg-[#23140B] group">
+      <div className="relative w-full aspect-[1024/365] rounded-xl sm:rounded-2xl overflow-hidden border border-[#E8DFD3] shadow-[0_10px_28px_-12px_rgba(17,13,9,0.16)] hover:border-[#8C6D42] transition-colors duration-500 bg-[#23140B] group">
         <Image
-          src="/brand/home-banner-cacao-aveil-v2.jpg"
+          src="/brand/home-banner-cacao-aveil-v3.jpg"
           alt={bannerLabel}
           fill
-          sizes="(max-width: 768px) 100vw, 896px"
+          sizes="(max-width: 768px) 100vw, 820px"
           className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.01]"
           priority
         />
 
-        {/* Whole Banner Click -> Live Cacao Citrine Product & Purchase Flow */}
+        {/* Whole Banner Click -> Live Cacao Citrine Product Page */}
         <Link
           href="/product/cacao-citrine"
           className="absolute inset-0 z-10 cursor-pointer"
@@ -59,10 +59,10 @@ export default function HomeCacaoBanner({ initialProduct }: HomeCacaoBannerProps
           title={bannerLabel}
         />
 
-        {/* Precision Hotspot aligned over the artwork's 'EXPLORE NOW' button -> Cacao Aveil Collection */}
+        {/* Precision Hotspot over 'EXPLORE NOW' inside artwork -> Cacao Aveil Collection */}
         <Link
           href="/collections/cacaoaveil"
-          className="absolute left-[6%] bottom-[8%] w-[21%] h-[16%] z-20 rounded hover:bg-white/10 transition-colors cursor-pointer"
+          className="absolute left-[6%] bottom-[3%] w-[21%] h-[18%] z-20 rounded hover:bg-white/10 transition-colors cursor-pointer"
           aria-label="Explore Cacao Aveil Collection"
           title="Explore Cacao Aveil Collection"
         />

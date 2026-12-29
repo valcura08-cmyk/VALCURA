@@ -42,20 +42,8 @@ const PRODUCT_PROFILES: Record<string, ProductCopyProfile> = {
       'Sunlit bergamot & citrus opening into velvety chocolate, soft Madagascar vanilla, and warm rose.',
     gallery: [
       {
-        src: '/products/cacao-citrine-1-v3.jpg',
-        alt: 'VALCURA Cacao Citrine - Golden Hour Marble Still Life',
-      },
-      {
         src: '/products/cacao-citrine-2-v4.jpg',
         alt: 'VALCURA Cacao Citrine - Authentic Bottle & Box Showcase',
-      },
-      {
-        src: '/products/cacao-citrine-3-v3.jpg',
-        alt: 'VALCURA Cacao Citrine - Tactile Cocoa and Coffee Flatlay',
-      },
-      {
-        src: '/products/cacao-citrine-4-v3.jpg',
-        alt: 'VALCURA Cacao Citrine - Travertine Plinth and Silk Perspective',
       },
     ],
     notes: {
@@ -162,7 +150,7 @@ export default function ProductDetailClient({ product }: Props) {
     gallery:
       product.images && product.images.length > 0
         ? product.images.map((src, i) => ({ src, alt: `${product.name} - View ${i + 1}` }))
-        : [{ src: '/products/cacao-citrine-1-v3.jpg', alt: product.name }],
+        : [{ src: '/products/cacao-citrine-2-v4.jpg', alt: product.name }],
     notes: {
       top: product.notes?.[0] || 'Sparkling Top Accord',
       heart: product.notes?.[1] || 'Velvet Heart Accord',
@@ -183,7 +171,7 @@ export default function ProductDetailClient({ product }: Props) {
 
   const unitSavings = Math.max(0, standardPrice - fullPrice);
   const totalFull = fullPrice * quantity;
-  const primaryImage = images[0]?.src || product.images[0] || '/products/cacao-citrine-1-v3.jpg';
+  const primaryImage = images[0]?.src || product.images[0] || '/products/cacao-citrine-2-v4.jpg';
 
   const handleNextImage = () => {
     setActiveImageIndex((prev) => (prev + 1) % images.length);
