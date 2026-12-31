@@ -3,6 +3,7 @@ import './globals.css';
 import { CartProvider } from '@/context/CartContext';
 import { AuthProvider } from '@/context/AuthContext';
 import Navbar from '@/components/Navbar';
+import NewYearPookieBand from '@/components/NewYearPookieBand';
 import CartDrawer from '@/components/CartDrawer';
 import AuthModal from '@/components/AuthModal';
 import Footer from '@/components/Footer';
@@ -58,7 +59,10 @@ export default function RootLayout({
             <Navbar />
             <CartDrawer />
             <AuthModal />
-            <main className="flex-1 pt-12 sm:pt-14 overflow-x-hidden w-full max-w-full">{children}</main>
+            <main className="flex-1 pt-[54px] sm:pt-[66px] overflow-x-hidden w-full max-w-full">
+              <NewYearPookieBand />
+              {children}
+            </main>
             <Footer />
           </CartProvider>
         </AuthProvider>

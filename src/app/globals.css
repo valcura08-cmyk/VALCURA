@@ -123,12 +123,35 @@
   animation: fadeInSmooth 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes pookieMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-pookie-marquee {
+  display: flex;
+  width: max-content;
+  animation: pookieMarquee 24s linear infinite;
+  will-change: transform;
+}
+
+.pookie-band:hover .animate-pookie-marquee {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   .animate-fade-in {
     animation: none;
+  }
+  .animate-pookie-marquee {
+    animation: pookieMarquee 45s linear infinite;
   }
 }
 
