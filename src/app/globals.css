@@ -135,7 +135,7 @@
 .animate-pookie-marquee {
   display: flex;
   width: max-content;
-  animation: pookieMarquee 24s linear infinite;
+  animation: pookieMarquee 38s linear infinite;
   will-change: transform;
 }
 
@@ -151,7 +151,7 @@
     animation: none;
   }
   .animate-pookie-marquee {
-    animation: pookieMarquee 45s linear infinite;
+    animation: pookieMarquee 60s linear infinite;
   }
 }
 

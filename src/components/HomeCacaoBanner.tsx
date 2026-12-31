@@ -39,7 +39,7 @@ export default function HomeCacaoBanner({ initialProduct }: HomeCacaoBannerProps
   return (
     <section
       aria-label="Cacao Aveil Featured Banner"
-      className="px-3 sm:px-6 lg:px-8 w-full max-w-[820px] mx-auto pt-2 sm:pt-3 mb-2 sm:mb-3"
+      className="px-3 sm:px-6 lg:px-8 w-full max-w-[820px] mx-auto pt-3 sm:pt-4 mb-2 sm:mb-3"
     >
       <div className="relative w-full aspect-[1024/365] rounded-xl sm:rounded-2xl overflow-hidden border border-[#E8DFD3] shadow-[0_10px_28px_-12px_rgba(17,13,9,0.16)] hover:border-[#8C6D42] transition-colors duration-500 bg-[#23140B] group">
         <Image
