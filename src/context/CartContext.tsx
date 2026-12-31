@@ -71,11 +71,16 @@ function normalizeCartItem(raw: AddToCartInput): CartItem {
       ? Number(raw.standardUnitPrice)
       : Math.max(DEFAULT_STANDARD_PRICE, unitSell);
 
+  const resolvedImage =
+    raw.productId === 'cacao-citrine' && (!raw.image || raw.image.includes('cacao-citrine-'))
+      ? '/products/cacao-citrine-1-v5.jpg'
+      : raw.image || '/products/cacao-citrine-1-v5.jpg';
+
   return {
     productId: raw.productId,
     name: raw.name,
     slug: raw.slug || raw.productId,
-    image: raw.image || '/products/cacao-citrine-2-v4.jpg',
+    image: resolvedImage,
     category: raw.category,
     volume: raw.volume,
     quantity: Math.max(1, Math.min(10, Number(raw.quantity) || 1)),

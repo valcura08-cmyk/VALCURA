@@ -29,7 +29,7 @@ interface Props {
 interface ProductCopyProfile {
   collectionSlug: string;
   tagline: string;
-  gallery: { src: string; alt: string }[];
+  gallery: { src: string; alt: string; objectPosition?: string }[];
   notes: { top: string; heart: string; base: string };
   sillageDetail: string;
   moodOrder: string[];
@@ -42,8 +42,17 @@ const PRODUCT_PROFILES: Record<string, ProductCopyProfile> = {
       'Sunlit bergamot & citrus opening into velvety chocolate, soft Madagascar vanilla, and warm rose.',
     gallery: [
       {
-        src: '/products/cacao-citrine-2-v4.jpg',
-        alt: 'VALCURA Cacao Citrine - Authentic Bottle & Box Showcase',
+        src: '/products/cacao-citrine-1-v5.jpg',
+        alt: 'VALCURA Cacao Citrine - Eau de Parfum Splash with Citrus, Chocolate, Coffee & Vanilla',
+      },
+      {
+        src: '/products/cacao-citrine-2-v5.png',
+        alt: 'VALCURA Cacao Citrine - Scent Profile, Longevity & Wear Highlights',
+      },
+      {
+        src: '/products/cacao-citrine-3-v5.jpg',
+        alt: 'VALCURA Cacao Citrine - 50 ml Sunlit Bottle Showcase',
+        objectPosition: 'object-[center_72%]',
       },
     ],
     notes: {
@@ -150,7 +159,7 @@ export default function ProductDetailClient({ product }: Props) {
     gallery:
       product.images && product.images.length > 0
         ? product.images.map((src, i) => ({ src, alt: `${product.name} - View ${i + 1}` }))
-        : [{ src: '/products/cacao-citrine-2-v4.jpg', alt: product.name }],
+        : [{ src: '/products/cacao-citrine-1-v5.jpg', alt: product.name }],
     notes: {
       top: product.notes?.[0] || 'Sparkling Top Accord',
       heart: product.notes?.[1] || 'Velvet Heart Accord',
@@ -171,7 +180,7 @@ export default function ProductDetailClient({ product }: Props) {
 
   const unitSavings = Math.max(0, standardPrice - fullPrice);
   const totalFull = fullPrice * quantity;
-  const primaryImage = images[0]?.src || product.images[0] || '/products/cacao-citrine-2-v4.jpg';
+  const primaryImage = images[0]?.src || product.images[0] || '/products/cacao-citrine-1-v5.jpg';
 
   const handleNextImage = () => {
     setActiveImageIndex((prev) => (prev + 1) % images.length);
@@ -307,7 +316,7 @@ export default function ProductDetailClient({ product }: Props) {
                         alt={img.alt}
                         fill
                         sizes="80px"
-                        className="object-cover"
+                        className={`object-cover ${img.objectPosition || 'object-center'}`}
                       />
                     </button>
                   ))}
@@ -322,7 +331,7 @@ export default function ProductDetailClient({ product }: Props) {
                   alt={images[activeImageIndex]?.alt || product.name}
                   fill
                   sizes="(max-width: 768px) 100vw, 540px"
-                  className="object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+                  className={`object-cover ${images[activeImageIndex]?.objectPosition || 'object-center'} transition-transform duration-700 group-hover:scale-[1.02]`}
                   priority
                 />
 
@@ -331,7 +340,7 @@ export default function ProductDetailClient({ product }: Props) {
                     <button
                       type="button"
                       onClick={handlePrevImage}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#FAF7F2]/85 backdrop-blur-sm border border-[#E6DDD0] text-[#1C1611] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#FAF7F2]/85 backdrop-blur-sm border border-[#E6DDD0] text-[#1C1611] flex items-center justify-center opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
                       aria-label="Previous image"
                     >
                       <ChevronLeft className="w-4 h-4" />
@@ -339,7 +348,7 @@ export default function ProductDetailClient({ product }: Props) {
                     <button
                       type="button"
                       onClick={handleNextImage}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#FAF7F2]/85 backdrop-blur-sm border border-[#E6DDD0] text-[#1C1611] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#FAF7F2]/85 backdrop-blur-sm border border-[#E6DDD0] text-[#1C1611] flex items-center justify-center opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
                       aria-label="Next image"
                     >
                       <ChevronRight className="w-4 h-4" />

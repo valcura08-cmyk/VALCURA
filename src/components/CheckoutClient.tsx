@@ -488,7 +488,7 @@ export default function CheckoutClient({ products }: Props) {
       productId: cacaoCitrine.id,
       name: cacaoCitrine.name,
       slug: cacaoCitrine.slug,
-      image: cacaoCitrine.images[0] || '/products/cacao-citrine-2-v4.jpg',
+      image: cacaoCitrine.images[0] || '/products/cacao-citrine-1-v5.jpg',
       category: cacaoCitrine.category,
       volume: cacaoCitrine.volume,
       quantity: 1,
@@ -720,7 +720,7 @@ export default function CheckoutClient({ products }: Props) {
       productId: prod.id,
       name: prod.name,
       slug: prod.slug,
-      image: prod.images[0] || '/products/cacao-citrine-2-v4.jpg',
+      image: prod.images[0] || '/products/cacao-citrine-1-v5.jpg',
       category: prod.category,
       volume: prod.volume,
       quantity: 1,
@@ -1225,7 +1225,7 @@ export default function CheckoutClient({ products }: Props) {
                         >
                           <div className="relative w-14 h-16 rounded-lg bg-[#F4ECE1] border border-[#EAE1D3] shrink-0 overflow-hidden">
                             <Image
-                              src={item.image || '/products/cacao-citrine-2-v4.jpg'}
+                              src={item.image || '/products/cacao-citrine-1-v5.jpg'}
                               alt={item.name}
                               fill
                               sizes="56px"
@@ -1306,7 +1306,7 @@ export default function CheckoutClient({ products }: Props) {
                       <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EAE1D3] flex items-center gap-3">
                         <div className="relative w-12 h-14 rounded-lg bg-[#F4ECE1] shrink-0 overflow-hidden">
                           <Image
-                            src={cacaoCitrine.images[0] || '/products/cacao-citrine-2-v4.jpg'}
+                            src={cacaoCitrine.images[0] || '/products/cacao-citrine-1-v5.jpg'}
                             alt={cacaoCitrine.name}
                             fill
                             sizes="48px"

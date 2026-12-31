@@ -176,7 +176,7 @@ export default function FragranceFinderPage() {
                 className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E8DFD3] hover:border-[#8C6D42] transition-colors flex items-center gap-3"
               >
                 <div className="relative w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-[#F4ECE1]">
-                  <Image src="/products/cacao-citrine-2-v4.jpg" alt="Cacao Citrine" fill sizes="48px" className="object-cover" />
+                  <Image src="/products/cacao-citrine-1-v5.jpg" alt="Cacao Citrine" fill sizes="48px" className="object-cover" />
                 </div>
                 <div className="min-w-0">
                   <span className="text-[9px] font-mono uppercase tracking-wider text-[#8C6D42] block">Cacaoaveil</span>
