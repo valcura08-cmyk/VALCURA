@@ -258,12 +258,42 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pr
               ))}
             </div>
 
-            <div className="p-3.5 bg-[#FAF8F5] border border-[#E8E2D8] rounded-xl flex items-center justify-between text-xs font-mono">
-              <span className="text-[#554D45]">Total Amount Settled:</span>
-              <strong className="text-emerald-800 font-bold text-sm sm:text-base">
-                ₹{order.amountPaidToday || 499}
-              </strong>
-            </div>
+            {(() => {
+              const itemsSubtotal = order.items.reduce(
+                (sum, item) => sum + Number(item.totalItemValue || item.paidToday || 0),
+                0
+              );
+              const discountAmount =
+                Number(order.discountAmount) ||
+                Math.max(0, itemsSubtotal - Number(order.amountPaidToday || 0));
+
+              return (
+                <div className="p-3.5 bg-[#FAF8F5] border border-[#E8E2D8] rounded-xl space-y-2 text-xs font-mono">
+                  {discountAmount > 0 && (
+                    <>
+                      <div className="flex items-center justify-between text-[#554D45]">
+                        <span>Items Subtotal:</span>
+                        <span>₹{order.subtotalBeforeDiscount || itemsSubtotal}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-emerald-700 font-semibold">
+                        <span>
+                          Promo Discount
+                          {order.promoCode ? ` (${order.promoCode})` : ''}:
+                        </span>
+                        <span>-₹{discountAmount}</span>
+                      </div>
+                      <div className="border-t border-[#E8E2D8]" />
+                    </>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#554D45]">Total Amount Settled:</span>
+                    <strong className="text-emerald-800 font-bold text-sm sm:text-base">
+                      ₹{order.amountPaidToday || 499}
+                    </strong>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Customer & Shipping Summary */}

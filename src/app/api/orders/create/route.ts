@@ -11,6 +11,7 @@ import {
   verifySameOrigin,
 } from '@/lib/security';
 import { validateOrderSmartly } from '@/lib/smartValidator';
+import { evaluatePromoCode, normalizePromoCode } from '@/lib/promos';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest) {
     } catch {
       return NextResponse.json({ success: false, error: 'Invalid JSON request payload.' }, { status: 400 });
     }
-    const { customer, items } = body;
+    const { customer, items, promoCode: rawPromoCode } = body;
 
     const fullName = sanitizeString(customer?.fullName, 100);
     const email = sanitizeString(customer?.email, 254).toLowerCase();
@@ -101,8 +102,7 @@ export async function POST(req: NextRequest) {
     const db = getDb();
     const liveProducts = await getEffectiveProducts();
     const orderItems: OrderItem[] = [];
-    let overallPaidToday = 0;
-    let overallTotalValue = 0;
+    let overallSubtotal = 0;
     let totalBottleQty = 0;
 
     for (const [productId, requestedQty] of Array.from(mergedQuantities.entries())) {
@@ -161,8 +161,7 @@ export async function POST(req: NextRequest) {
         totalItemValue: lineTotal,
       });
 
-      overallPaidToday += lineTotal;
-      overallTotalValue += lineTotal;
+      overallSubtotal += lineTotal;
     }
 
     if (totalBottleQty < 1) {
@@ -172,9 +171,38 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Validate optional Promo Code strictly on server against authoritative subtotal
+    const normalizedPromo = normalizePromoCode(rawPromoCode);
+    let appliedPromoCode = '';
+    let discountAmount = 0;
+    let overallPaidToday = overallSubtotal;
+
+    if (normalizedPromo) {
+      const promoResult = evaluatePromoCode(normalizedPromo, overallSubtotal);
+      if (!promoResult.valid) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: promoResult.error || `Promo code ${normalizedPromo} cannot be applied.`,
+            promoError: promoResult.error,
+          },
+          { status: 400 }
+        );
+      }
+      appliedPromoCode = promoResult.code;
+      discountAmount = promoResult.discountAmount;
+      overallPaidToday = promoResult.finalTotal;
+    }
+
+    const overallTotalValue = overallPaidToday;
     const orderId = generateSecureOrderId();
     const orderToken = createOrderAccessToken(orderId);
     const fullAddress = `${addressLine1}, ${city}, ${state} - ${pincode}`;
+
+    const promoNote =
+      appliedPromoCode && discountAmount > 0
+        ? ` Promo ${appliedPromoCode} applied (-₹${discountAmount} off subtotal ₹${overallSubtotal}).`
+        : '';
 
     const newOrder: Order = {
       id: orderId,
@@ -192,6 +220,9 @@ export async function POST(req: NextRequest) {
       items: orderItems,
       plan: 'standard_full',
       totalQuantity: totalBottleQty,
+      subtotalBeforeDiscount: overallSubtotal,
+      ...(appliedPromoCode ? { promoCode: appliedPromoCode } : {}),
+      ...(discountAmount > 0 ? { discountAmount } : {}),
       amountPaidToday: overallPaidToday,
       remainingBalance: 0,
       totalOrderValue: overallTotalValue,
@@ -204,7 +235,7 @@ export async function POST(req: NextRequest) {
         {
           status: 'Payment Pending',
           timestamp: new Date().toISOString(),
-          note: `Order initialized via Smart Checkout for Razorpay. Payable total: ₹${overallPaidToday}.`,
+          note: `Order initialized via Smart Checkout for Razorpay. Payable total: ₹${overallPaidToday}.${promoNote}`,
         },
       ],
     };
@@ -218,6 +249,9 @@ export async function POST(req: NextRequest) {
       success: true,
       orderId,
       orderToken,
+      subtotalBeforeDiscount: overallSubtotal,
+      promoCode: appliedPromoCode || null,
+      discountAmount,
       amountPayableToday: overallPaidToday,
       remainingBalance: 0,
       totalOrderValue: overallTotalValue,

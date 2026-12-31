@@ -143,6 +143,8 @@ export async function POST(req: NextRequest) {
         customerName: order.customer.fullName || '',
         customerPhone: order.customer.phone || '',
         customerEmail: order.customer.email || '',
+        ...(order.promoCode ? { promoCode: order.promoCode } : {}),
+        ...(order.discountAmount ? { discountAmount: `₹${order.discountAmount}` } : {}),
       },
     });
 

@@ -24,6 +24,7 @@ import {
   Building2,
   MapPin,
   RotateCcw,
+  Tag,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
@@ -33,6 +34,7 @@ import {
   getCitiesForState,
 } from '@/data/indiaLocations';
 import { validateOrderSmartly, normalizeIndianMobile } from '@/lib/smartValidator';
+import { PROMO_OFFERS, evaluatePromoCode, normalizePromoCode } from '@/lib/promos';
 
 declare global {
   interface Window {
@@ -210,14 +212,19 @@ export default function CheckoutClient({ products }: Props) {
   const mrpPrice = cacaoCitrine?.standardPrice || 599;
   const bottleCount = totalQuantity > 0 ? totalQuantity : 1;
 
-  const { totalPayableAmount, standardTotalValue, totalSavings } = useMemo(() => {
+  // Promo & Offers State
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromoCode, setAppliedPromoCode] = useState('');
+  const [promoFeedback, setPromoFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+
+  const { cartSubtotal, standardTotalValue } = useMemo(() => {
     if (items.length === 0) {
-      const payable = unitPrice;
-      const std = mrpPrice;
       return {
-        totalPayableAmount: payable,
-        standardTotalValue: std,
-        totalSavings: Math.max(0, std - payable),
+        cartSubtotal: unitPrice,
+        standardTotalValue: mrpPrice,
       };
     }
 
@@ -233,11 +240,90 @@ export default function CheckoutClient({ products }: Props) {
     }
 
     return {
-      totalPayableAmount: payable,
+      cartSubtotal: payable,
       standardTotalValue: std,
-      totalSavings: Math.max(0, std - payable),
     };
   }, [items, products, unitPrice, mrpPrice]);
+
+  const promoEvaluation = useMemo(
+    () => evaluatePromoCode(appliedPromoCode, cartSubtotal),
+    [appliedPromoCode, cartSubtotal]
+  );
+
+  const promoDiscount = promoEvaluation.valid ? promoEvaluation.discountAmount : 0;
+  const totalPayableAmount = promoEvaluation.valid ? promoEvaluation.finalTotal : cartSubtotal;
+  const totalSavings = Math.max(0, standardTotalValue - totalPayableAmount);
+
+  const handleApplyPromo = (rawCode?: string) => {
+    const candidate = normalizePromoCode(rawCode ?? promoInput);
+    if (!candidate) {
+      setPromoFeedback({ type: 'error', message: 'Please enter a valid promo code.' });
+      return;
+    }
+
+    const result = evaluatePromoCode(candidate, cartSubtotal);
+    if (!result.valid) {
+      setPromoInput(candidate);
+      setPromoFeedback({
+        type: 'error',
+        message: result.error || `Promo code "${candidate}" cannot be applied.`,
+      });
+      return;
+    }
+
+    setAppliedPromoCode(result.code);
+    setPromoInput(result.code);
+    setPendingOrder(null);
+    setErrorMsg('');
+    setPromoFeedback({
+      type: 'success',
+      message: `${result.code} applied · ₹${result.discountAmount} (${result.offer?.discountPercent}% off) saved on your order.`,
+    });
+  };
+
+  const handleRemovePromo = () => {
+    setAppliedPromoCode('');
+    setPromoInput('');
+    setPromoFeedback(null);
+    setPendingOrder(null);
+  };
+
+  const handleUnlockPromoWithBottle = () => {
+    if (!cacaoCitrine) return;
+    const qtyToAdd = items.length === 0 ? 2 : 1;
+    const addPrice = Number(cacaoCitrine.fullPrice) || unitPrice;
+    const projectedSubtotal = (items.length === 0 ? 0 : cartSubtotal) + addPrice * qtyToAdd;
+
+    addToCart(
+      {
+        productId: cacaoCitrine.id,
+        name: cacaoCitrine.name,
+        slug: cacaoCitrine.slug,
+        image: cacaoCitrine.images[0] || '/products/cacao-citrine-1-v5.jpg',
+        category: cacaoCitrine.category,
+        volume: cacaoCitrine.volume,
+        quantity: qtyToAdd,
+        paymentPlan: 'standard_full',
+        standardUnitPrice: cacaoCitrine.standardPrice || 599,
+        fullUnitPrice: cacaoCitrine.fullPrice || 499,
+      },
+      'standard_full',
+      { openDrawer: false }
+    );
+
+    const previewEval = evaluatePromoCode('NEWYEAR2K27', projectedSubtotal);
+    if (previewEval.valid) {
+      setAppliedPromoCode('NEWYEAR2K27');
+      setPromoInput('NEWYEAR2K27');
+      setPromoFeedback({
+        type: 'success',
+        message: `NEWYEAR2K27 applied · ₹${previewEval.discountAmount} (20% off) saved on your order.`,
+      });
+    } else {
+      setPromoFeedback(null);
+    }
+    setPendingOrder(null);
+  };
 
   // Mandatory Customer Details State
   const [fullName, setFullName] = useState(user?.fullName || '');
@@ -562,7 +648,12 @@ export default function CheckoutClient({ products }: Props) {
       state: selectedState.trim(),
       pincode: pincode.trim(),
     };
-    const fingerprint = JSON.stringify({ customerPayload, orderItems });
+    const activePromoCode = promoEvaluation.valid ? promoEvaluation.code : '';
+    const fingerprint = JSON.stringify({
+      customerPayload,
+      orderItems,
+      promoCode: activePromoCode,
+    });
 
     try {
       let orderId = pendingOrder?.fingerprint === fingerprint ? pendingOrder.orderId : '';
@@ -576,6 +667,7 @@ export default function CheckoutClient({ products }: Props) {
           body: JSON.stringify({
             customer: customerPayload,
             items: orderItems,
+            ...(activePromoCode ? { promoCode: activePromoCode } : {}),
           }),
         });
 
@@ -617,7 +709,9 @@ export default function CheckoutClient({ products }: Props) {
         amount: rzpData.amount,
         currency: rzpData.currency || 'INR',
         name: 'VALCURA',
-        description: `Order #${orderId} • ${bottleCount} × 50 ML Eau de Parfum`,
+        description: activePromoCode
+          ? `Order #${orderId} • ${bottleCount} × 50 ML EDP (${activePromoCode})`
+          : `Order #${orderId} • ${bottleCount} × 50 ML Eau de Parfum`,
         image:
           typeof window !== 'undefined'
             ? `${window.location.origin}/brand/valcura-emblem-dark.png`
@@ -767,7 +861,7 @@ export default function CheckoutClient({ products }: Props) {
             </p>
           </div>
 
-          {/* Subtle 2-step flow indicator */}
+          {/* Subtle 3-step flow indicator */}
           <div className="inline-flex items-center gap-2 text-[11px] bg-[#FDFBF8] border border-[#EAE1D3] rounded-full px-3.5 py-1.5 w-fit">
             <span className="inline-flex items-center gap-1 font-medium text-[#1C1611]">
               <span
@@ -784,6 +878,23 @@ export default function CheckoutClient({ products }: Props) {
             <span className="text-[#C7BBA9]">→</span>
             <span
               className={`inline-flex items-center gap-1 ${
+                promoEvaluation.valid ? 'font-medium text-[#3F6349]' : 'text-[#8C8073]'
+              }`}
+            >
+              <span
+                className={`w-4 h-4 rounded-full text-[10px] inline-flex items-center justify-center ${
+                  promoEvaluation.valid
+                    ? 'bg-[#4A6B53] text-white'
+                    : 'bg-[#EFE8DC] text-[#7D7165]'
+                }`}
+              >
+                {promoEvaluation.valid ? '✓' : '2'}
+              </span>
+              Offers
+            </span>
+            <span className="text-[#C7BBA9]">→</span>
+            <span
+              className={`inline-flex items-center gap-1 ${
                 smartReport.valid ? 'font-medium text-[#1C1611]' : 'text-[#8C8073]'
               }`}
             >
@@ -794,7 +905,7 @@ export default function CheckoutClient({ products }: Props) {
                     : 'bg-[#EFE8DC] text-[#7D7165]'
                 }`}
               >
-                2
+                3
               </span>
               Razorpay Pay
             </span>
@@ -1112,11 +1223,171 @@ export default function CheckoutClient({ products }: Props) {
                 </div>
               </div>
 
-              {/* STEP 2: NATIVE RAZORPAY SECURE PAYMENT */}
+              {/* STEP 2: PROMOS & OFFERS */}
+              <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-6 space-y-3.5 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#EFE8DC]">
+                  <div className="flex items-center gap-2">
+                    <Tag className="w-4 h-4 text-[#8C6D42]" />
+                    <h2 className="text-base font-serif text-[#1C1611]">
+                      2. Promos &amp; Offers
+                    </h2>
+                  </div>
+
+                  {promoEvaluation.valid ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] text-[#3F6349] bg-emerald-50/80 border border-emerald-200 px-2.5 py-0.5 rounded-full font-medium">
+                      <CheckCircle2 className="w-3 h-3" />
+                      Saved ₹{promoDiscount}
+                    </span>
+                  ) : (
+                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#FAF7F2] border border-[#E4DACB] text-[#8C6D42] font-medium">
+                      New Year Sale
+                    </span>
+                  )}
+                </div>
+
+                {/* Coupon Code Input */}
+                <div className="flex items-center gap-2">
+                  <input
+                    id="checkout-promo-code"
+                    type="text"
+                    value={promoInput}
+                    onChange={(e) => {
+                      setPromoInput(e.target.value.toUpperCase());
+                      if (promoFeedback?.type === 'error') {
+                        setPromoFeedback(null);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (promoEvaluation.valid) {
+                          handleRemovePromo();
+                        } else {
+                          handleApplyPromo();
+                        }
+                      }
+                    }}
+                    disabled={promoEvaluation.valid}
+                    placeholder="Enter promo code (e.g. NEWYEAR2K27)"
+                    className={`flex-1 rounded-xl px-3.5 py-2.5 text-xs uppercase tracking-wider font-mono text-[#1C1611] border focus:outline-none focus:ring-2 focus:ring-[#8C6D42]/15 transition-all duration-200 ${
+                      promoEvaluation.valid
+                        ? 'bg-emerald-50/40 border-emerald-300 font-semibold text-[#2E5238]'
+                        : 'bg-[#FAF7F2] border-[#E4DACB] focus:border-[#1C1611] focus:bg-white'
+                    }`}
+                  />
+
+                  {promoEvaluation.valid ? (
+                    <button
+                      type="button"
+                      onClick={handleRemovePromo}
+                      className="px-4 py-2.5 rounded-xl border border-[#DDD3C3] bg-white hover:border-rose-300 hover:text-rose-700 text-xs font-medium text-[#5E544A] transition-colors cursor-pointer shrink-0"
+                    >
+                      Remove
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleApplyPromo()}
+                      className="px-5 py-2.5 rounded-xl bg-[#1C1611] hover:bg-[#7D613D] text-[#FAF7F2] text-xs font-medium tracking-wider uppercase transition-colors cursor-pointer shrink-0"
+                    >
+                      Apply
+                    </button>
+                  )}
+                </div>
+
+                {/* Live Promo Status Message */}
+                {appliedPromoCode && !promoEvaluation.valid && promoEvaluation.error && (
+                  <div className="p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-900 text-[11px] flex items-start gap-2">
+                    <AlertCircle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
+                    <span>{promoEvaluation.error}</span>
+                  </div>
+                )}
+
+                {(!appliedPromoCode || promoEvaluation.valid) && promoFeedback && (
+                  <div
+                    className={`p-2.5 rounded-xl text-[11px] flex items-start gap-2 border ${
+                      promoFeedback.type === 'success'
+                        ? 'bg-emerald-50/70 border-emerald-200 text-[#2E5238]'
+                        : 'bg-rose-50/70 border-rose-200 text-rose-800'
+                    }`}
+                  >
+                    {promoFeedback.type === 'success' ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#4A6B53] shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
+                    )}
+                    <span>{promoFeedback.message}</span>
+                  </div>
+                )}
+
+                {/* Available New Year Promo Voucher */}
+                <div className="space-y-2 pt-1">
+                  {PROMO_OFFERS.filter((offer) => offer.active).map((offer) => {
+                    const isApplied = promoEvaluation.valid && promoEvaluation.code === offer.code;
+                    const isEligible = cartSubtotal >= offer.minOrderAmount;
+                    const remaining = Math.max(0, offer.minOrderAmount - cartSubtotal);
+
+                    return (
+                      <div
+                        key={offer.code}
+                        className={`p-3 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                          isApplied
+                            ? 'bg-emerald-50/50 border-emerald-200'
+                            : 'bg-[#FAF7F2] border-dashed border-[#D3C3AB]'
+                        }`}
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-mono text-[11px] font-bold tracking-wider px-2 py-0.5 rounded bg-white border border-[#DFD2BE] text-[#1C1611]">
+                              {offer.code}
+                            </span>
+                            <span className="text-[11px] font-medium text-[#8C6D42]">
+                              {offer.discountPercent}% Off · Orders ₹{offer.minOrderAmount}+
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-[#5E544A]">
+                            {isEligible
+                              ? `${offer.description} — saves ₹${Math.round((cartSubtotal * offer.discountPercent) / 100)} today.`
+                              : `Add ₹${remaining} more to unlock flat ${offer.discountPercent}% off (current subtotal ₹${cartSubtotal}).`}
+                          </p>
+                        </div>
+
+                        {isApplied ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#3F6349] shrink-0">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Applied
+                          </span>
+                        ) : isEligible ? (
+                          <button
+                            type="button"
+                            onClick={() => handleApplyPromo(offer.code)}
+                            className="px-3 py-1.5 rounded-lg bg-white border border-[#D8CBB7] hover:border-[#1C1611] text-[11px] font-medium text-[#1C1611] transition-colors cursor-pointer shrink-0 w-fit"
+                          >
+                            Apply Code
+                          </button>
+                        ) : (
+                          cacaoCitrine &&
+                          (cacaoCitrine.isAvailable || cacaoCitrine.isPreorder) && (
+                            <button
+                              type="button"
+                              onClick={handleUnlockPromoWithBottle}
+                              className="px-3 py-1.5 rounded-lg bg-white border border-[#D8CBB7] hover:border-[#8C6D42] text-[11px] font-medium text-[#8C6D42] hover:text-[#1C1611] transition-colors cursor-pointer shrink-0 w-fit"
+                            >
+                              + Add Bottle &amp; Apply
+                            </button>
+                          )
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* STEP 3: NATIVE RAZORPAY SECURE PAYMENT */}
               <div className="bg-[#FDFBF8] border border-[#EAE1D3] rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm">
                 <div className="flex items-center justify-between pb-3 border-b border-[#EFE8DC]">
                   <h2 className="text-base font-serif text-[#1C1611]">
-                    2. Payment
+                    3. Payment
                   </h2>
                   <span className="inline-flex items-center gap-1 text-[11px] text-[#3F6349] bg-emerald-50/80 border border-emerald-200 px-2.5 py-0.5 rounded-full font-medium">
                     <ShieldCheck className="w-3 h-3" />
@@ -1359,6 +1630,20 @@ export default function CheckoutClient({ products }: Props) {
 
                 {/* Calm Totals */}
                 <div className="space-y-2 pt-3 border-t border-[#EFE8DC] text-xs">
+                  <div className="flex justify-between text-[#6E6358]">
+                    <span>Subtotal</span>
+                    <span className="font-medium text-[#1C1611]">₹{cartSubtotal}</span>
+                  </div>
+
+                  {promoDiscount > 0 && promoEvaluation.valid && (
+                    <div className="flex justify-between text-[#3F6349] font-medium">
+                      <span>
+                        Promo ({promoEvaluation.code} · {promoEvaluation.offer?.discountPercent}% Off)
+                      </span>
+                      <span>-₹{promoDiscount}</span>
+                    </div>
+                  )}
+
                   <div className="flex justify-between text-[#6E6358]">
                     <span>Shipping</span>
                     <span className="text-[#4A6B53] font-medium">Free</span>

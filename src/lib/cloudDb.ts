@@ -780,6 +780,27 @@ function mapCloudRowToOrder(r: any): Order {
 
   const isDelivered = Boolean(r.is_delivered) || r.order_status === 'Delivered';
 
+  const historyEntries = Array.isArray(r.history) ? r.history : [];
+  const itemsSubtotal = items.reduce(
+    (sum: number, item: any) => sum + Number(item?.totalItemValue || item?.paidToday || 0),
+    0
+  );
+  const inferredDiscount = itemsSubtotal > paidToday ? itemsSubtotal - paidToday : 0;
+  let parsedPromoCode: string | undefined;
+  let parsedDiscountAmount: number | undefined;
+  for (const h of historyEntries) {
+    const note = typeof h?.note === 'string' ? h.note : '';
+    const match = note.match(/Promo\s+([A-Z0-9_-]+)\s+applied\s+\(-₹(\d+)/i);
+    if (match) {
+      parsedPromoCode = match[1].toUpperCase();
+      parsedDiscountAmount = Number(match[2]) || inferredDiscount;
+      break;
+    }
+  }
+  if (!parsedDiscountAmount && inferredDiscount > 0) {
+    parsedDiscountAmount = inferredDiscount;
+  }
+
   return {
     id: r.id,
     createdAt: r.created_at,
@@ -795,6 +816,9 @@ function mapCloudRowToOrder(r: any): Order {
     plan: r.plan || 'preorder_full',
     items,
     totalQuantity: totalQty,
+    ...(itemsSubtotal > 0 ? { subtotalBeforeDiscount: itemsSubtotal } : {}),
+    ...(parsedPromoCode ? { promoCode: parsedPromoCode } : {}),
+    ...(parsedDiscountAmount ? { discountAmount: parsedDiscountAmount } : {}),
     amountPaidToday: paidToday,
     remainingBalance: remaining,
     totalOrderValue: totalValue,
@@ -810,7 +834,7 @@ function mapCloudRowToOrder(r: any): Order {
     balanceTransactionId: r.balance_transaction_id || undefined,
     availabilityNotified: Boolean(r.availability_notified),
     availabilityNotifiedAt: r.availability_notified_at || undefined,
-    history: Array.isArray(r.history) ? r.history : [],
+    history: historyEntries,
     isDelivered,
   };
 }

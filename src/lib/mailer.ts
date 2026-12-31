@@ -58,6 +58,21 @@ export async function sendOrderConfirmationEmail(order: Order): Promise<{ succes
     )
     .join('');
 
+  const itemsSubtotal = order.items.reduce(
+    (sum, item) => sum + Number(item.totalItemValue || item.paidToday || 0),
+    0
+  );
+  const discountAmount =
+    Number(order.discountAmount) ||
+    Math.max(0, itemsSubtotal - Number(order.amountPaidToday || 0));
+  const discountRow =
+    discountAmount > 0
+      ? `<tr>
+          <td style="padding:8px 0;border-bottom:1px solid #E8DFD3;color:#15803d;">Promo Discount${order.promoCode ? ` (${escapeHtml(order.promoCode)})` : ''}</td>
+          <td style="padding:8px 0;border-bottom:1px solid #E8DFD3;text-align:right;font-weight:bold;color:#15803d;">-₹${discountAmount}</td>
+        </tr>`
+      : '';
+
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;border:1px solid #E8DFD3;border-radius:12px;background:#FAF7F2;color:#110D09;">
       <div style="border-bottom:2px solid #8C6D42;padding-bottom:12px;margin-bottom:20px;">
@@ -70,6 +85,7 @@ export async function sendOrderConfirmationEmail(order: Order): Promise<{ succes
       </p>
       <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;">
         ${itemLines}
+        ${discountRow}
         <tr>
           <td style="padding:10px 0;font-weight:bold;">Total Paid (${escapeHtml(order.paymentMethod)})</td>
           <td style="padding:10px 0;text-align:right;font-weight:bold;color:#15803d;">₹${order.amountPaidToday}</td>

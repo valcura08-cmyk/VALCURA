@@ -84,6 +84,9 @@ export interface Order {
   items: OrderItem[];
   plan: PaymentPlanMode;
   totalQuantity: number;
+  subtotalBeforeDiscount?: number;
+  promoCode?: string;
+  discountAmount?: number;
   amountPaidToday: number;
   remainingBalance: number;
   totalOrderValue: number;
