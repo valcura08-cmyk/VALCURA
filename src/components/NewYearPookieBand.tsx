@@ -20,7 +20,7 @@ export default function NewYearPookieBand() {
           Flat 20% Off
         </span>
         <span className="mx-1.5 sm:mx-2 font-serif italic text-[13px] sm:text-[14px] text-[#3B2E22] tracking-wide">
-          on New Year&apos;s Eve
+          on New Year
         </span>
         <span
           className="ml-8 sm:ml-12 inline-block w-4 h-px bg-[#8C6D42]/35"
@@ -33,7 +33,7 @@ export default function NewYearPookieBand() {
     <div className="w-full bg-[#FAF7F2]">
       <Link
         href="/product/cacao-citrine"
-        aria-label="Flat 20% Off on New Year's Eve — Shop Cacao Citrine"
+        aria-label="Flat 20% Off on New Year — Shop Cacao Citrine"
         className="pookie-band group relative block w-full overflow-hidden border-y border-[#E6DAC8] bg-[#F4ECE0]/85 hover:bg-[#EFE5D5] transition-colors duration-500 py-1.5 sm:py-2"
       >
         <span
